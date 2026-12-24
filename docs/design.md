@@ -25,7 +25,7 @@
 ## Look
 Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, soft cards, a floating
 pill nav with a round add button, and a large amount over a keypad. The identity is our own: the
-mascot is drawn from the owner's cat, whose orange collar is the main color and lime tag the accent.
+mascot, Yuki, is drawn from the owner's cat, whose orange collar is the main color and lime tag the accent.
 When happy it waves a paw and holds a coin like a lucky cat, floating 12px over 6 seconds, the same
 motion as Tarsi's mascot; otherwise it sits. The cat's face follows the budget: asleep before the semester, happy, alert when low, worried when over.
 The artwork is SVG in `src/ui/catArt.ts`; `npm run icons` redraws the app icons from it.

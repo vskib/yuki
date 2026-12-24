@@ -72,6 +72,7 @@ const scenarios = {
     const server = await serve()
     const { page, context } = await open(server, 'records', { date: '2026-01-05T09:00:00' })
     await page.getByText('Set up your semester').waitFor()
+    await page.getByText('Yuki', { exact: true }).waitFor()
     await shot(page, '1-first-open')
     await page.getByRole('button', { name: 'Set up my plan' }).click()
     await page.getByLabel('Starts').fill('2026-01-05')

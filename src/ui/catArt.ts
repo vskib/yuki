@@ -1,9 +1,11 @@
 /**
- * The mascot, drawn from the owner's cat: white coat with soft cream shading, tall pink ears, a pink
+ * Yuki, the mascot, drawn from the owner's cat: white coat with soft cream shading, tall pink ears, a pink
  * nose with a few brown freckles, and an orange collar with a lime tab and steel ring.
  * When happy it raises a paw and holds a coin, like a lucky cat.
  * Plain SVG text so the app and the icon script share one drawing.
  */
+export const CAT_NAME = 'Yuki'
+
 export type Mood = 'asleep' | 'happy' | 'alert' | 'worried'
 
 const LINE = '#5a3d36'

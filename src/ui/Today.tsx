@@ -7,6 +7,7 @@ import { catSays } from '../core/message'
 import { formatMoney } from '../core/money'
 import type { AppData, Expense } from '../core/types'
 import { ExpenseList } from './ExpenseList'
+import { CAT_NAME } from './catArt'
 import { Mascot } from './Mascot'
 import { PopIcon } from './PopIcon'
 
@@ -46,6 +47,7 @@ export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props
           className="relative mr-4 mb-4 ml-3 flex-1 rounded-[22px] bg-card px-4 py-3 shadow-soft"
         >
           <span aria-hidden className="absolute bottom-7 -left-1.5 size-4 rotate-45 rounded-[3px] bg-card" />
+          <p className="relative font-display font-bold text-accent">{CAT_NAME}</p>
           <p role="status" className={`relative leading-snug font-semibold ${worried ? 'text-bad' : ''}`}>{message.text}</p>
         </motion.div>
       </section>
