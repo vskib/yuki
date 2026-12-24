@@ -44,4 +44,6 @@ mascot, Yuki, is drawn from the owner's cat in a grey hoodie. The orange collar 
 the lime tag the accent.
 When happy it waves a paw and holds a coin like a lucky cat, floating 12px over 6 seconds, the same
 motion as Tarsi's mascot; otherwise it sits. The cat's face follows the budget: happy, alert when low, worried when over.
-The artwork is SVG in `src/ui/catArt.ts`; `npm run icons` redraws the app icons from it.
+The artwork is SVG in `src/ui/catArt.ts`.
+The logo is separate and plainer: a dark wallet with cat ears and an orange clasp, on cream. It is drawn in
+`scripts/make-icons.mjs`, and `npm run icons` redraws every app icon.

@@ -109,11 +109,3 @@ export const catArt = (mood: Mood): string =>
   mood === 'happy'
     ? svg('', -16, `<ellipse class="cat-shadow" cx="122" cy="270" rx="74" ry="6" fill="#2a1408" opacity=".28"/><g class="cat-float">${BODY + RAISED + FEET + HOOD + COIN + COIN_PAW + COLLAR + head(mood)}</g>`)
     : svg('cat-sit', 6, BODY + FEET + PAWS_DOWN + HOOD + COLLAR + head(mood))
-
-/** Head only, placed inside a square for the app icon. `scale` is the head's share of the square. */
-export const catIcon = (scale: number, radius: number): string => {
-  const s = (512 * scale) / 206
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${DEFS}
-  <rect width="512" height="512" rx="${radius}" fill="#f47a14"/>
-  <g transform="translate(${256 - 120 * s} ${256 - 93 * s}) scale(${s})">${head('happy')}</g></svg>`
-}
