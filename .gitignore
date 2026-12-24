@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.browser-check/
+*.local
+# never commit exported budget data
+budget-backup-*.json
