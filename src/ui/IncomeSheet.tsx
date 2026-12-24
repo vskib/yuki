@@ -4,13 +4,14 @@ import { computeBudget } from '../core/budget'
 import { addDays } from '../core/dates'
 import { MAX_NOTE, validateIncome, validateUntil, type Errors } from '../core/forms'
 import { centavosToInput, formatMoney } from '../core/money'
-import { EMPTY_PLAN, type AppData, type Income, type Reserve } from '../core/types'
+import { EMPTY_PLAN, type AppData, type Income, type Reserve, type Wallet } from '../core/types'
 import { addIncome, deleteIncome, updateIncome } from '../db'
 import { AmountInput, Keypad } from './AmountPad'
 import { Confirm } from './Confirm'
 import { SheetHeader } from './Sheet'
 import { UntilPicker } from './UntilPicker'
 import { useOnce } from './useOnce'
+import { WalletPicker } from './wallets'
 
 interface Props {
   income?: Income
@@ -25,6 +26,7 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
   const source = income ?? waiting
   const [amount, setAmount] = useState(source ? centavosToInput(source.amount) : '')
   const [note, setNote] = useState(income?.note ?? waiting?.name ?? '')
+  const [wallet, setWallet] = useState<Wallet>(income?.wallet ?? data.incomes[0]?.wallet ?? 'Cash')
   const [pickedDate, setPickedDate] = useState<string | null>(income?.date ?? null)
   const [until, setUntil] = useState(data.plan?.until && data.plan.until >= today ? data.plan.until : addDays(today, 6))
   const [errors, setErrors] = useState<Errors>({})
@@ -38,7 +40,7 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
     clear('amount')
   }
 
-  const fields = validateIncome({ amount, note, date }, today)
+  const fields = validateIncome({ amount, note, date, wallet }, today)
   const last = validateUntil(until, today)
   const preview =
     !income && fields.ok && last.ok
@@ -58,6 +60,9 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
     <form onSubmit={submit} noValidate>
       <SheetHeader title={income ? 'Edit money' : 'Add money'} onDelete={income && (() => setConfirming(true))} deleteLabel="Delete money" />
       <AmountInput value={amount} onChange={changeAmount} error={errors.amount} />
+
+      <h3 className="mt-3 mb-1.5 text-sm font-bold">Goes into</h3>
+      <WalletPicker label="Goes into" value={wallet} onChange={setWallet} />
 
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
         <input aria-label="Note (optional)" placeholder="Note, like 1st give" value={note} maxLength={MAX_NOTE} onChange={(e) => setNote(e.target.value)} className="field min-w-0" />

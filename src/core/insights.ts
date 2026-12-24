@@ -52,7 +52,7 @@ export function streak(expenses: readonly Expense[], today: string): number {
   return count
 }
 
-export type QuickPick = Pick<Expense, 'amount' | 'category' | 'note'>
+export type QuickPick = Pick<Expense, 'amount' | 'category' | 'note' | 'wallet'>
 
 /** Expenses logged at least twice in the last 45 days, for adding again in one tap. */
 export function quickPicks(expenses: readonly Expense[], today: string, limit = 4): QuickPick[] {
@@ -72,5 +72,5 @@ export function quickPicks(expenses: readonly Expense[], today: string, limit = 
     .filter((g) => g.count >= 2)
     .sort((a, b) => b.count - a.count || b.latest.createdAt - a.latest.createdAt)
     .slice(0, limit)
-    .map(({ latest: { amount, category, note } }) => ({ amount, category, note }))
+    .map(({ latest: { amount, category, note, wallet } }) => ({ amount, category, note, wallet }))
 }

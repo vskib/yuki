@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
+import { walletBalances } from './core/wallets'
 import type { AppData, Expense } from './core/types'
-import { addExpense, addIncome, addReserve, deleteExpense, deleteIncome, getSnapshot, removeReserve, replaceAll, setPlan, updateExpense, updateIncome } from './db'
+import { addExpense, addIncome, addReserve, addTransfer, correctWallet, deleteExpense, deleteIncome, deleteTransfer, getSnapshot, removeReserve, replaceAll, setPlan, updateExpense, updateIncome } from './db'
 
-const empty: AppData = { plan: null, incomes: [], expenses: [] }
-const fields = { date: '2026-01-05', amount: 100, category: 'Food' as const, note: '' }
-const money = { date: '2026-01-05', amount: 50000, note: '1st give' }
+const empty: AppData = { plan: null, incomes: [], expenses: [], transfers: [] }
+const fields = { date: '2026-01-05', amount: 100, category: 'Food' as const, note: '', wallet: 'Cash' as const }
+const money = { date: '2026-01-05', amount: 50000, note: '1st give', wallet: 'GCash' as const }
 const other: Expense = { id: 'new', ...fields, createdAt: 1 }
 
 beforeEach(() => replaceAll(empty))
@@ -68,4 +69,20 @@ it('keeps the old data when an import fails part-way', async () => {
   const before = await getSnapshot()
   await expect(replaceAll({ ...empty, expenses: [other, { ...other }] })).rejects.toThrow()
   expect(await getSnapshot()).toEqual(before)
+})
+it('correcting a wallet records the difference as money or spending', async () => {
+  const balance = async () => walletBalances(await getSnapshot(), '2026-01-10').Maya
+  await correctWallet('Maya', 30000, '2026-01-10')
+  expect(await balance()).toBe(30000)
+  await correctWallet('Maya', 12000, '2026-01-10')
+  expect(await balance()).toBe(12000)
+  await correctWallet('Maya', 12000, '2026-01-10')
+  expect(await getSnapshot()).toMatchObject({ incomes: [{ amount: 30000, wallet: 'Maya' }], expenses: [{ amount: 18000, wallet: 'Maya', category: 'Other' }] })
+})
+it('moves money between wallets, and can take it back', async () => {
+  await addTransfer({ date: '2026-01-10', amount: 500, from: 'GCash', to: 'Cash' })
+  const { transfers } = await getSnapshot()
+  expect(transfers).toMatchObject([{ amount: 500, from: 'GCash', to: 'Cash' }])
+  await deleteTransfer(transfers[0]!.id)
+  expect((await getSnapshot()).transfers).toEqual([])
 })

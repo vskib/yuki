@@ -1,11 +1,13 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { planFromVersion2 } from './core/backup'
-import { EMPTY_PLAN, type AppData, type Expense, type ExpenseFields, type Income, type IncomeFields, type Plan, type ReserveFields } from './core/types'
+import { EMPTY_PLAN, type AppData, type Expense, type ExpenseFields, type Income, type IncomeFields, type Plan, type ReserveFields, type Transfer, type TransferFields, type Wallet } from './core/types'
+import { walletCorrection } from './core/wallets'
 
 // Every site under username.github.io shares one storage area, so the name must be distinctive.
 export const db = new Dexie('self-daily-budget-planner') as Dexie & {
   expenses: EntityTable<Expense, 'id'>
   incomes: EntityTable<Income, 'id'>
+  transfers: EntityTable<Transfer, 'id'>
   settings: EntityTable<{ key: string; plan: Plan }, 'key'>
 }
 db.version(1).stores({ expenses: 'id, date', settings: 'key' })
@@ -17,6 +19,12 @@ db.version(3).stores({ incomes: 'id, date' }).upgrade((tx) =>
     record.plan = planFromVersion2(record.plan)
   }),
 )
+
+// Everything recorded before wallets existed counts as cash.
+db.version(4).stores({ transfers: 'id, date' }).upgrade(async (tx) => {
+  await tx.table('expenses').toCollection().modify({ wallet: 'Cash' })
+  await tx.table('incomes').toCollection().modify({ wallet: 'Cash' })
+})
 
 export type ReserveList = 'setAside' | 'waiting'
 
@@ -73,23 +81,43 @@ export const updateIncome = (id: string, fields: IncomeFields): Promise<void> =>
     await db.incomes.put({ ...existing, ...fields })
   })
 
+/** Makes a wallet match what it really holds, recording the difference as money or as spending. */
+export const correctWallet = (wallet: Wallet, actual: number, today: string): Promise<void> =>
+  db.transaction('rw', db.expenses, db.incomes, db.transfers, db.settings, async () => {
+    const amount = walletCorrection(await getSnapshot(), wallet, actual, today)
+    const record = { date: today, amount: Math.abs(amount), note: `${wallet} balance update`, wallet, ...stamp() }
+    if (amount > 0) await db.incomes.add(record)
+    if (amount < 0) await db.expenses.add({ ...record, category: 'Other' })
+  })
+
+export async function addTransfer(fields: TransferFields): Promise<void> {
+  await db.transfers.add({ ...fields, ...stamp() })
+}
+
+export const deleteTransfer = (id: string): Promise<void> => db.transfers.delete(id)
 export const deleteExpense = (id: string): Promise<void> => db.expenses.delete(id)
 export const deleteIncome = (id: string): Promise<void> => db.incomes.delete(id)
 
-const newestFirst = (a: Income, b: Income) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt
+const newestFirst = (a: Transfer | Income, b: Transfer | Income) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt
 
 /** Newest day first, and newest entry first within a day. */
 export const getSnapshot = (): Promise<AppData> =>
-  db.transaction('r', db.expenses, db.incomes, db.settings, async () => {
-    const [expenses, incomes, record] = await Promise.all([db.expenses.toArray(), db.incomes.toArray(), db.settings.get('plan')])
-    return { plan: record?.plan ?? null, incomes: incomes.sort(newestFirst), expenses: expenses.sort(newestFirst) }
+  db.transaction('r', db.expenses, db.incomes, db.transfers, db.settings, async () => {
+    const [expenses, incomes, transfers, record] = await Promise.all([db.expenses.toArray(), db.incomes.toArray(), db.transfers.toArray(), db.settings.get('plan')])
+    return {
+      plan: record?.plan ?? null,
+      incomes: incomes.sort(newestFirst),
+      expenses: expenses.sort(newestFirst),
+      transfers: transfers.sort(newestFirst),
+    }
   })
 
 /** Replaces everything in one transaction. If any write fails, the old data stays. */
-export const replaceAll = ({ plan, incomes, expenses }: AppData): Promise<void> =>
-  db.transaction('rw', db.expenses, db.incomes, db.settings, async () => {
-    await Promise.all([db.expenses.clear(), db.incomes.clear(), db.settings.clear()])
+export const replaceAll = ({ plan, incomes, expenses, transfers }: AppData): Promise<void> =>
+  db.transaction('rw', db.expenses, db.incomes, db.transfers, db.settings, async () => {
+    await Promise.all([db.expenses.clear(), db.incomes.clear(), db.transfers.clear(), db.settings.clear()])
     await db.incomes.bulkAdd(incomes)
+    await db.transfers.bulkAdd(transfers)
     await db.expenses.bulkAdd(expenses)
     if (plan) await db.settings.put({ key: 'plan', plan })
   })

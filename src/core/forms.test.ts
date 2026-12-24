@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { validateExpense, validateIncome, validateReserve, validateSavings, validateUntil } from './forms'
 
-const expense = { date: '2026-01-05', amount: '45.50', category: 'Food', note: '  lunch ' }
-const income = { date: '2026-01-05', amount: '1,000', note: ' 1st give ' }
+const expense = { date: '2026-01-05', amount: '45.50', category: 'Food', note: '  lunch ', wallet: 'GCash' }
+const income = { date: '2026-01-05', amount: '1,000', note: ' 1st give ', wallet: 'Maya' }
 const fields = (r: { ok: true } | { ok: false; errors: object }) => (r.ok ? [] : Object.keys(r.errors))
 
 describe('validateExpense', () => {
   it('returns clean values', () =>
-    expect(validateExpense(expense)).toEqual({ ok: true, value: { date: '2026-01-05', amount: 4550, category: 'Food', note: 'lunch' } }))
+    expect(validateExpense(expense)).toEqual({ ok: true, value: { date: '2026-01-05', amount: 4550, category: 'Food', note: 'lunch', wallet: 'GCash' } }))
   it.each([
     ['amount', { amount: '0' }], ['amount', { amount: 'x' }], ['date', { date: '' }], ['date', { date: '2026-02-30' }],
-    ['category', { category: '' }], ['category', { category: 'toString' }], ['note', { note: 'x'.repeat(201) }],
+    ['category', { category: '' }], ['wallet', { wallet: 'PayPal' }], ['category', { category: 'toString' }], ['note', { note: 'x'.repeat(201) }],
   ])('flags a bad %s in %j', (field, over) => expect(fields(validateExpense({ ...expense, ...over }))).toEqual([field]))
 })
 
 describe('validateIncome', () => {
   it('returns clean values', () =>
-    expect(validateIncome(income, '2026-01-05')).toEqual({ ok: true, value: { date: '2026-01-05', amount: 100000, note: '1st give' } }))
+    expect(validateIncome(income, '2026-01-05')).toEqual({ ok: true, value: { date: '2026-01-05', amount: 100000, note: '1st give', wallet: 'Maya' } }))
   it.each([['amount', { amount: '0' }], ['date', { date: '2026-01-06' }], ['date', { date: 'x' }], ['note', { note: 'x'.repeat(201) }]])(
     'flags a bad %s in %j', (field, over) => expect(fields(validateIncome({ ...income, ...over }, '2026-01-05'))).toEqual([field]))
 })

@@ -1,6 +1,6 @@
 import { daysBetween, isValidDate } from './dates'
 import { parseMoney } from './money'
-import { isCategory, type ExpenseFields, type IncomeFields, type ReserveFields } from './types'
+import { isCategory, isWallet, type ExpenseFields, type IncomeFields, type ReserveFields } from './types'
 
 export const MAX_NOTE = 200
 export const MAX_NAME = 60
@@ -14,6 +14,7 @@ export interface IncomeDraft {
   date: string
   amount: string
   note: string
+  wallet: string
 }
 
 export interface ExpenseDraft extends IncomeDraft {
@@ -35,7 +36,9 @@ function entry(draft: IncomeDraft, errors: Errors): IncomeFields {
   const note = draft.note.trim()
   if (!isValidDate(draft.date)) errors.date = 'Choose a valid date.'
   if (note.length > MAX_NOTE) errors.note = `Keep the note under ${MAX_NOTE} characters.`
-  return { date: draft.date, amount: money(draft.amount, 'amount', errors), note }
+  const wallet = isWallet(draft.wallet) ? draft.wallet : 'Cash'
+  if (wallet !== draft.wallet) errors.wallet = 'Choose a wallet.'
+  return { date: draft.date, amount: money(draft.amount, 'amount', errors), note, wallet }
 }
 
 export function validateExpense(draft: ExpenseDraft): Result<ExpenseFields> {

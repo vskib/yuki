@@ -1,14 +1,17 @@
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
 import { catArt, type Mood } from './catArt'
+import { HOODIES } from './look'
+import { useLook } from './useLook'
 
 /** Waves a paw and floats when happy, otherwise sits.
  *  The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
 export function Mascot({ mood, className }: { mood: Mood; className?: string }) {
-  const html = useMemo(() => ({ __html: catArt(mood) }), [mood])
+  const { hoodie } = useLook()
+  const html = useMemo(() => ({ __html: catArt(mood, HOODIES[hoodie]) }), [mood, hoodie])
   return (
     <motion.div
-      key={mood}
+      key={mood + hoodie}
       aria-hidden
       className={className}
       style={{ originY: 1 }}

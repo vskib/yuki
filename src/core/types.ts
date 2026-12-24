@@ -1,6 +1,9 @@
 export const CATEGORIES = ['Food', 'Transport', 'School', 'Load/Data', 'Boarding', 'Personal', 'Other'] as const
 export type Category = (typeof CATEGORIES)[number]
 
+export const WALLETS = ['Cash', 'GCash', 'Maya', 'GoTyme'] as const
+export type Wallet = (typeof WALLETS)[number]
+
 /** All amounts are integer centavos. All dates are local calendar days, YYYY-MM-DD. */
 export interface ReserveFields {
   name: string
@@ -28,6 +31,8 @@ export interface IncomeFields {
   date: string
   amount: number
   note: string
+  /** Where the money went in or came out. */
+  wallet: Wallet
 }
 
 export interface Income extends IncomeFields {
@@ -44,10 +49,25 @@ export interface Expense extends ExpenseFields {
   createdAt: number
 }
 
+/** Moving money between wallets. It never changes the budget. */
+export interface TransferFields {
+  date: string
+  amount: number
+  from: Wallet
+  to: Wallet
+}
+
+export interface Transfer extends TransferFields {
+  id: string
+  createdAt: number
+}
+
 export interface AppData {
   plan: Plan | null
   incomes: Income[]
   expenses: Expense[]
+  transfers: Transfer[]
 }
 
 export const isCategory = (v: unknown): v is Category => (CATEGORIES as readonly unknown[]).includes(v)
+export const isWallet = (v: unknown): v is Wallet => (WALLETS as readonly unknown[]).includes(v)

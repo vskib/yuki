@@ -3,7 +3,7 @@ import { quickPicks, spendingReport, streak } from './insights'
 import type { Category, Expense } from './types'
 
 let n = 0
-const spend = (date: string, amount: number, category: Category = 'Food', note = ''): Expense => ({ id: `e${n++}`, date, amount, category, note, createdAt: n })
+const spend = (date: string, amount: number, category: Category = 'Food', note = ''): Expense => ({ id: `e${n++}`, date, amount, category, note, wallet: 'Cash', createdAt: n })
 
 describe('spendingReport', () => {
   const today = '2026-01-14'

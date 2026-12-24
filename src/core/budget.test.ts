@@ -3,11 +3,11 @@ import { computeBudget, isCounted, overspend } from './budget'
 import type { AppData, Expense, Income, Plan } from './types'
 
 let n = 0
-const got = (date: string, amount: number): Income => ({ id: `i${n++}`, date, amount, note: '', createdAt: n })
-const spend = (date: string, amount: number): Expense => ({ id: `e${n++}`, date, amount, category: 'Food', note: '', createdAt: n })
+const got = (date: string, amount: number): Income => ({ id: `i${n++}`, date, amount, note: '', wallet: 'Cash', createdAt: n })
+const spend = (date: string, amount: number): Expense => ({ id: `e${n++}`, date, amount, category: 'Food', note: '', wallet: 'Cash', createdAt: n })
 const plan = (over: Partial<Plan> = {}): Plan => ({ until: '2026-01-14', setAside: [], savings: 0, waiting: [], ...over })
 /** ₱1,000 on Monday Jan 5 to last 10 days. */
-const data = (over: Partial<AppData> = {}): AppData => ({ plan: plan(), incomes: [got('2026-01-05', 100000)], expenses: [], ...over })
+const data = (over: Partial<AppData> = {}): AppData => ({ plan: plan(), incomes: [got('2026-01-05', 100000)], expenses: [], transfers: [], ...over })
 const active = (d: AppData, today: string) => {
   const b = computeBudget(d, today)
   if (b.status !== 'active') throw new Error(`expected active, got ${b.status}`)

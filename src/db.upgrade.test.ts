@@ -11,5 +11,5 @@ it('keeps expenses, bills and savings when upgrading from the fixed-allowance ve
   await old.table('settings').put({ key: 'plan', plan: { startDate: '2026-01-05', allowance: 1, frequency: 'daily', fixedCosts: [bill], savingsGoal: 5 } })
   old.close()
   const { getSnapshot } = await import('./db')
-  expect(await getSnapshot()).toEqual({ plan: { until: null, setAside: [bill], savings: 5, waiting: [] }, incomes: [], expenses: [expense] })
+  expect(await getSnapshot()).toEqual({ plan: { until: null, setAside: [bill], savings: 5, waiting: [] }, incomes: [], expenses: [{ ...expense, wallet: 'Cash' }], transfers: [] })
 })

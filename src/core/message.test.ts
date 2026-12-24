@@ -4,8 +4,8 @@ import { pressKey } from './keypad'
 import { catSays } from './message'
 import type { AppData, Expense } from './types'
 
-const spend = (amount: number): Expense[] => [{ id: 'e', date: '2026-01-05', amount, category: 'Food', note: '', createdAt: 1 }]
-const base: AppData = { plan: { until: '2026-01-14', setAside: [], savings: 0, waiting: [] }, incomes: [{ id: 'i', date: '2026-01-05', amount: 100000, note: '', createdAt: 1 }], expenses: [] }
+const spend = (amount: number): Expense[] => [{ id: 'e', date: '2026-01-05', amount, category: 'Food', note: '', wallet: 'Cash', createdAt: 1 }]
+const base: AppData = { plan: { until: '2026-01-14', setAside: [], savings: 0, waiting: [] }, incomes: [{ id: 'i', date: '2026-01-05', amount: 100000, note: '', wallet: 'Cash', createdAt: 1 }], expenses: [], transfers: [] }
 const says = (over: Partial<AppData> = {}, today = '2026-01-05') => catSays(computeBudget({ ...base, ...over }, today))
 
 it('invites money first', () => expect(says({ incomes: [] })).toMatchObject({ mood: 'happy', text: expect.stringMatching(/add the money/i) }))

@@ -3,21 +3,23 @@ import { ChartColumn, History as HistoryIcon, House, Plus, Wallet, type LucideIc
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import type { Expense, Income, Reserve } from './core/types'
+import type { Expense, Income, Reserve, Wallet as WalletName } from './core/types'
 import { getSnapshot } from './db'
 import { ExpenseForm } from './ui/ExpenseSheet'
 import { History } from './ui/History'
 import { IncomeForm } from './ui/IncomeSheet'
 import { Insights } from './ui/Insights'
+import { LookPicker } from './ui/LookSheet'
 import { MoneyScreen } from './ui/MoneyScreen'
 import { PopIcon } from './ui/PopIcon'
 import { Sheet } from './ui/Sheet'
 import { Today } from './ui/Today'
 import { useToast } from './ui/Toast'
+import { BalanceForm, TransferForm } from './ui/WalletSheets'
 import { useToday } from './ui/useToday'
 
 type Tab = 'today' | 'history' | 'insights' | 'money'
-type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve } | { kind: 'income'; income?: Income; waiting?: Reserve }
+type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' } | { kind: 'design' }
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'today', label: 'Today', icon: House },
   { id: 'history', label: 'History', icon: HistoryIcon },
@@ -63,7 +65,7 @@ export function App() {
         </div>
       )}
       <main>
-        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} />}
+        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} onDesign={() => show({ kind: 'design' })} />}
         {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
         {tab === 'insights' && <Insights data={data} today={today} />}
         {/* Stays mounted so half-typed entries survive switching tabs. */}
@@ -74,6 +76,8 @@ export function App() {
             onAddMoney={addMoney}
             onEditMoney={(income) => show({ kind: 'income', income })}
             onArrived={(waiting) => show({ kind: 'income', waiting })}
+            onWallet={(wallet) => show({ kind: 'wallet', wallet })}
+            onTransfer={() => show({ kind: 'transfer' })}
             onPay={(bill) => show({ kind: 'expense', bill })}
           />
         </div>
@@ -113,11 +117,11 @@ export function App() {
       </div>
 
       <Sheet open={open} onClose={close}>
-        {form.kind === 'expense' ? (
-          <ExpenseForm expense={form.expense} bill={form.bill} incomes={data.incomes} today={today} onClose={close} />
-        ) : (
-          <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />
-        )}
+        {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} data={data} today={today} onClose={close} />}
+        {form.kind === 'income' && <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />}
+        {form.kind === 'wallet' && <BalanceForm wallet={form.wallet} data={data} today={today} onClose={close} />}
+        {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}
+        {form.kind === 'design' && <LookPicker />}
       </Sheet>
     </div>
   )

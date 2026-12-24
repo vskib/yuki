@@ -20,7 +20,7 @@ export type Budget =
 
 export const sum = (items: readonly { amount: number }[]): number => items.reduce((t, i) => t + i.amount, 0)
 
-const firstDay = (incomes: readonly Income[]): string | null =>
+export const firstDay = (incomes: readonly Income[]): string | null =>
   incomes.reduce<string | null>((first, i) => (first === null || i.date < first ? i.date : first), null)
 
 /** Expenses from before the first money are kept but not counted. */

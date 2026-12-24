@@ -1,31 +1,49 @@
 import { isValidDate } from './dates'
 import { MAX_NAME, MAX_NOTE, MAX_RESERVES } from './forms'
 import { isMoney } from './money'
-import { isCategory, type AppData, type Expense, type Income, type Plan, type Reserve } from './types'
+import { isCategory, isWallet, type AppData, type Expense, type Income, type Plan, type Reserve, type Transfer } from './types'
 
 const APP = 'self-daily-budget-planner'
-const VERSION = 3
+const VERSION = 4
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024
 const MAX_RECORDS = 50_000
 
 export type BackupResult = { ok: true; data: AppData } | { ok: false; errors: string[] }
 
-export const createBackup = ({ plan, incomes, expenses }: AppData, now: Date): string =>
-  JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), plan, incomes, expenses }, null, 2)
+export const createBackup = ({ plan, incomes, expenses, transfers }: AppData, now: Date): string =>
+  JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), plan, incomes, expenses, transfers }, null, 2)
 
 type Raw = Record<string, unknown>
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isId = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 100
 
-function readIncome(raw: unknown): Income | string {
+type Entry = Pick<Income, 'id' | 'date' | 'amount' | 'createdAt'>
+
+function readEntry(raw: unknown): Entry | string {
   if (!isObject(raw)) return 'is not a record'
-  const { id, date, amount, note, createdAt } = raw
+  const { id, date, amount, createdAt } = raw
   if (!isId(id)) return 'has no valid id'
   if (!isValidDate(date)) return 'has an invalid date'
   if (!isMoney(amount, 1)) return 'has an invalid amount'
-  if (typeof note !== 'string' || note.length > MAX_NOTE) return 'has an invalid note'
   if (typeof createdAt !== 'number' || !Number.isSafeInteger(createdAt) || createdAt < 0) return 'has an invalid creation time'
-  return { id, date, amount, note, createdAt }
+  return { id, date, amount, createdAt }
+}
+
+function readIncome(raw: unknown): Income | string {
+  const entry = readEntry(raw)
+  if (typeof entry === 'string') return entry
+  const { note, wallet } = raw as Raw
+  if (typeof note !== 'string' || note.length > MAX_NOTE) return 'has an invalid note'
+  if (!isWallet(wallet)) return 'has an unknown wallet'
+  return { ...entry, note, wallet }
+}
+
+function readTransfer(raw: unknown): Transfer | string {
+  const entry = readEntry(raw)
+  if (typeof entry === 'string') return entry
+  const { from, to } = raw as Raw
+  if (!isWallet(from) || !isWallet(to) || from === to) return 'has invalid wallets'
+  return { ...entry, from, to }
 }
 
 function readExpense(raw: unknown): Expense | string {
@@ -104,12 +122,16 @@ export function parseBackup(text: string): BackupResult {
     return reject('This file is not readable as a backup.')
   }
   if (!isObject(raw) || raw.app !== APP) return reject('This file is not a backup from this app.')
-  if (raw.version !== VERSION && raw.version !== 2) return reject('This backup was made by a different version of the app.')
+  if (raw.version !== VERSION && raw.version !== 3 && raw.version !== 2) return reject('This backup was made by a different version of the app.')
 
-  const old = raw.version === 2
+  const beforeMoney = raw.version === 2
+  const beforeWallets = raw.version !== VERSION
+  /** Records from before wallets existed count as cash. */
+  const placed = (item: unknown) => (beforeWallets && isObject(item) ? { ...item, wallet: 'Cash' } : item)
   const errors: string[] = []
-  const plan = readPlan(old ? planFromVersion2(raw.plan) : raw.plan, errors)
-  const incomes = old ? [] : readRecords(raw.incomes, 'Money', readIncome, errors)
-  const expenses = readRecords(raw.expenses, 'Expense', readExpense, errors)
-  return errors.length ? { ok: false, errors } : { ok: true, data: { plan, incomes, expenses } }
+  const plan = readPlan(beforeMoney ? planFromVersion2(raw.plan) : raw.plan, errors)
+  const incomes = beforeMoney ? [] : readRecords(raw.incomes, 'Money', (item) => readIncome(placed(item)), errors)
+  const expenses = readRecords(raw.expenses, 'Expense', (item) => readExpense(placed(item)), errors)
+  const transfers = beforeWallets ? [] : readRecords(raw.transfers, 'Transfer', readTransfer, errors)
+  return errors.length ? { ok: false, errors } : { ok: true, data: { plan, incomes, expenses, transfers } }
 }

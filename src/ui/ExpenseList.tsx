@@ -20,7 +20,7 @@ export function ExpenseList({ expenses, onEdit }: { expenses: Expense[]; onEdit:
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{e.note || e.category}</span>
-                {e.note && <span className="block text-sm text-soft">{e.category}</span>}
+                <span className="block text-sm text-soft">{e.note ? `${e.category}, ${e.wallet}` : e.wallet}</span>
               </span>
               <span className="font-display text-lg font-bold">{formatMoney(e.amount)}</span>
               <span className="sr-only">Edit</span>

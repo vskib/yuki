@@ -4,18 +4,19 @@ import type { AppData } from './types'
 
 const data: AppData = {
   plan: { until: '2026-01-14', setAside: [{ id: 'f1', name: 'Boarding', amount: 800000 }], savings: 5000, waiting: [{ id: 'w1', name: '2nd give', amount: 50000 }] },
-  incomes: [{ id: 'i1', date: '2026-01-05', amount: 50000, note: '1st give', createdAt: 1 }, { id: 'i2', date: '2026-01-07', amount: 100, note: '', createdAt: 3 }],
+  incomes: [{ id: 'i1', date: '2026-01-05', amount: 50000, note: '1st give', wallet: 'GCash', createdAt: 1 }, { id: 'i2', date: '2026-01-07', amount: 100, note: '', wallet: 'GCash', createdAt: 3 }],
   expenses: [
-    { id: 'e1', date: '2026-01-05', amount: 4550, category: 'Food', note: 'lunch', createdAt: 1 },
-    { id: 'e2', date: '2026-01-06', amount: 1300, category: 'Load/Data', note: '', createdAt: 2 },
+    { id: 'e1', date: '2026-01-05', amount: 4550, category: 'Food', note: 'lunch', wallet: 'GCash', createdAt: 1 },
+    { id: 'e2', date: '2026-01-06', amount: 1300, category: 'Load/Data', note: '', wallet: 'GCash', createdAt: 2 },
   ],
+  transfers: [{ id: 't1', date: '2026-01-06', amount: 500, from: 'GCash', to: 'Cash', createdAt: 4 }],
 }
 const good = () => JSON.parse(createBackup(data, new Date(0)))
 const parse = (o: unknown) => parseBackup(JSON.stringify(o))
 
 it('round-trips a backup', () => expect(parse(good())).toEqual({ ok: true, data }))
 it('round-trips an empty app', () => {
-  const empty: AppData = { plan: null, incomes: [], expenses: [] }
+  const empty: AppData = { plan: null, incomes: [], expenses: [], transfers: [] }
   expect(parseBackup(createBackup(empty, new Date(0)))).toEqual({ ok: true, data: empty })
 })
 it('drops unknown fields', () => {
@@ -25,16 +26,23 @@ it('drops unknown fields', () => {
   b.plan.evil = 1
   expect(parse(b)).toEqual({ ok: true, data })
 })
+const withoutWallet = ({ wallet: _, ...rest }: any) => rest
+const inCash = <T extends object>(r: T) => ({ ...r, wallet: 'Cash' })
+it('reads a version 3 backup, putting everything in cash', () => {
+  const old = { ...good(), version: 3, transfers: undefined, incomes: data.incomes.map(withoutWallet), expenses: data.expenses.map(withoutWallet) }
+  expect(parse(old)).toEqual({ ok: true, data: { ...data, incomes: data.incomes.map(inCash), expenses: data.expenses.map(inCash), transfers: [] } })
+})
 it('reads a version 2 backup, keeping its bills and savings', () => {
   const plan = { startDate: '2026-01-05', allowance: 100, frequency: 'weekly', fixedCosts: data.plan!.setAside, savingsGoal: 5000 }
-  expect(parse({ ...good(), version: 2, incomes: undefined, plan })).toEqual({
-    ok: true, data: { plan: { until: null, setAside: data.plan!.setAside, savings: 5000, waiting: [] }, incomes: [], expenses: data.expenses } })
+  const old = { ...good(), version: 2, incomes: undefined, transfers: undefined, plan, expenses: data.expenses.map(withoutWallet) }
+  expect(parse(old)).toEqual({
+    ok: true, data: { plan: { until: null, setAside: data.plan!.setAside, savings: 5000, waiting: [] }, incomes: [], expenses: data.expenses.map(inCash), transfers: [] } })
 })
 
 describe('rejects the whole file when', () => {
   const cases: [string, (b: any) => void][] = [
     ['the app name differs', (b) => { b.app = 'other' }],
-    ['the version is newer', (b) => { b.version = 4 }],
+    ['the version is newer', (b) => { b.version = 5 }],
     ['it came from the semester version', (b) => { b.version = 1 }],
     ['expenses is missing', (b) => { delete b.expenses }],
     ['plan is missing', (b) => { delete b.plan }],
@@ -56,6 +64,11 @@ describe('rejects the whole file when', () => {
     ['a bill is bad', (b) => { b.plan.setAside[0].amount = null }],
     ['bill ids repeat', (b) => { b.plan.setAside.push(b.plan.setAside[0]) }],
     ['waiting is missing', (b) => { delete b.plan.waiting }],
+    ['a wallet is unknown', (b) => { b.expenses[1].wallet = 'PayPal' }],
+    ['a wallet is missing', (b) => { delete b.incomes[1].wallet }],
+    ['transfers is missing', (b) => { delete b.transfers }],
+    ['a transfer goes nowhere', (b) => { b.transfers[0].to = 'GCash' }],
+    ['a transfer amount is zero', (b) => { b.transfers[0].amount = 0 }],
     ['incomes is missing', (b) => { delete b.incomes }],
     ['an income is fractional', (b) => { b.incomes[1].amount = 1.5 }],
     ['an income date does not exist', (b) => { b.incomes[1].date = '2026-02-30' }],

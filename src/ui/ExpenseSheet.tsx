@@ -6,7 +6,8 @@ import { isCounted } from '../core/budget'
 import { isValidDate } from '../core/dates'
 import { MAX_NOTE, validateExpense, type Errors } from '../core/forms'
 import { centavosToInput, formatMoney } from '../core/money'
-import { CATEGORIES, type Expense, type Income, type Reserve } from '../core/types'
+import { CATEGORIES, type AppData, type Expense, type Reserve } from '../core/types'
+import { lastWallet } from '../core/wallets'
 import { addExpense, deleteExpense, updateExpense } from '../db'
 import { AmountInput, Keypad } from './AmountPad'
 import { CATEGORY_STYLE } from './categories'
@@ -14,21 +15,23 @@ import { Confirm } from './Confirm'
 import { PopIcon } from './PopIcon'
 import { SheetHeader } from './Sheet'
 import { useOnce } from './useOnce'
+import { WalletPicker } from './wallets'
 
 interface Props {
   expense?: Expense
   /** A set-aside bill being paid. Saving also takes it off the list. */
   bill?: Reserve
-  incomes: Income[]
+  data: AppData
   today: string
   onClose: () => void
 }
 
-export function ExpenseForm({ expense, bill, incomes, today, onClose }: Props) {
+export function ExpenseForm({ expense, bill, data: { incomes, expenses }, today, onClose }: Props) {
   const source = expense ?? bill
   const [amount, setAmount] = useState(source ? centavosToInput(source.amount) : '')
   const [category, setCategory] = useState<string>(expense?.category ?? '')
   const [note, setNote] = useState(expense?.note ?? bill?.name ?? '')
+  const [wallet, setWallet] = useState(() => expense?.wallet ?? lastWallet(expenses))
   // Until a date is picked, a new expense follows "today", even across midnight.
   const [pickedDate, setPickedDate] = useState<string | null>(expense?.date ?? null)
   const [errors, setErrors] = useState<Errors>({})
@@ -45,7 +48,7 @@ export function ExpenseForm({ expense, bill, incomes, today, onClose }: Props) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    const result = validateExpense({ amount, category, note, date })
+    const result = validateExpense({ amount, category, note, date, wallet })
     if (!result.ok) return setErrors(result.errors)
     if (expense) void once(() => updateExpense(expense.id, result.value), 'Expense updated', onClose)
     else void once(() => addExpense(result.value, bill?.id), bill ? 'Bill paid' : 'Expense added', onClose)
@@ -78,6 +81,9 @@ export function ExpenseForm({ expense, bill, incomes, today, onClose }: Props) {
         })}
       </RadioGroup.Root>
       {errors.category && <p className="mt-1.5 text-sm font-semibold text-bad">{errors.category}</p>}
+
+      <h3 className="mt-3 mb-1.5 text-sm font-bold">Paid from</h3>
+      <WalletPicker label="Paid from" value={wallet} onChange={setWallet} />
 
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
         <input aria-label="Note (optional)" placeholder="Note (optional)" value={note} maxLength={MAX_NOTE} onChange={(e) => setNote(e.target.value)} className="field min-w-0" />

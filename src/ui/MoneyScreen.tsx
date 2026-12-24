@@ -1,16 +1,18 @@
-import { CalendarClock, Check, HandCoins, Hourglass, PiggyBank, Plus, ReceiptText, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, CalendarClock, Check, HandCoins, Hourglass, PiggyBank, Plus, ReceiptText, Trash2, Wallet as WalletIcon, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { sum } from '../core/budget'
 import { formatDay } from '../core/dates'
 import { MAX_NAME, MAX_RESERVES, validateReserve, validateSavings, validateUntil, type Errors } from '../core/forms'
 import { centavosToInput, formatMoney } from '../core/money'
-import { EMPTY_PLAN, type AppData, type Income, type Reserve } from '../core/types'
-import { addReserve, removeReserve, setPlan, type ReserveList } from '../db'
+import { EMPTY_PLAN, WALLETS, type AppData, type Income, type Reserve, type Wallet } from '../core/types'
+import { walletBalances } from '../core/wallets'
+import { addReserve, deleteTransfer, removeReserve, setPlan, type ReserveList } from '../db'
 import { BackupSection } from './BackupSection'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
 import { UntilPicker } from './UntilPicker'
 import { useOnce } from './useOnce'
+import { WalletBadge } from './wallets'
 
 interface Props {
   data: AppData
@@ -19,18 +21,22 @@ interface Props {
   onEditMoney: (income: Income) => void
   onArrived: (waiting: Reserve) => void
   onPay: (bill: Reserve) => void
+  onWallet: (wallet: Wallet) => void
+  onTransfer: () => void
 }
 
 const wideButton = 'mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent'
 const SHORT_LIST = 5
 
-export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, onPay }: Props) {
+export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, onPay, onWallet, onTransfer }: Props) {
   const plan = data.plan ?? EMPTY_PLAN
   const [all, setAll] = useState(false)
 
   return (
     <div className="space-y-4 px-4">
       <h1 className="px-1 text-[28px] font-bold">Money</h1>
+
+      <Wallets data={data} today={today} onWallet={onWallet} onTransfer={onTransfer} />
 
       <Section icon={HandCoins} title="Money you got">
         {data.incomes.length === 0 && <p className="text-soft">Add money on the day it reaches you, in any amount. Leftovers carry over.</p>}
@@ -40,7 +46,7 @@ export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, o
               <button type="button" onClick={() => onEditMoney(income)} className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{income.note || 'Money'}</span>
-                  <span className="block text-sm text-soft">{formatDay(income.date, 'short')}</span>
+                  <span className="block text-sm text-soft">{formatDay(income.date, 'short')}, {income.wallet}</span>
                 </span>
                 <span className="font-display text-lg font-bold text-good">+{formatMoney(income.amount)}</span>
                 <span className="sr-only">Edit</span>
@@ -71,6 +77,45 @@ export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, o
       <Savings saved={plan.savings} />
       <BackupSection data={data} />
     </div>
+  )
+}
+
+function Wallets({ data, today, onWallet, onTransfer }: Pick<Props, 'data' | 'today' | 'onWallet' | 'onTransfer'>) {
+  const balances = walletBalances(data, today)
+  const total = WALLETS.reduce((t, w) => t + balances[w], 0)
+  const once = useOnce()
+  return (
+    <Section icon={WalletIcon} title="Your wallets">
+      <p className="font-display text-3xl font-bold">{formatMoney(total)}</p>
+      <p className="text-sm text-soft">Total, including bills and savings. Tap a wallet to enter what it really has.</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {WALLETS.map((wallet) => (
+          <button key={wallet} type="button" onClick={() => onWallet(wallet)} className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-well p-3 text-left">
+            <WalletBadge wallet={wallet} />
+            <span className="min-w-0">
+              <span className="block text-sm text-soft">{wallet}</span>
+              <span className={`block font-display font-bold break-words ${balances[wallet] < 0 ? 'text-bad' : ''}`}>{formatMoney(balances[wallet])}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      <button type="button" onClick={onTransfer} className={wideButton}>
+        <PopIcon icon={ArrowLeftRight} size={20} pop={data.transfers.length} /> Move money between wallets
+      </button>
+      {data.transfers.length > 0 && (
+        <ul className="mt-2">
+          {data.transfers.slice(0, 3).map((t) => (
+            <li key={t.id} className="flex min-h-12 items-center gap-2 border-line text-sm not-first:border-t">
+              <span className="min-w-0 flex-1">{t.from} to {t.to} <span className="text-soft">{formatDay(t.date, 'short')}</span></span>
+              <span className="font-display font-bold">{formatMoney(t.amount)}</span>
+              <button type="button" aria-label={`Undo ${t.from} to ${t.to}, ${formatMoney(t.amount)}`} onClick={() => void once(() => deleteTransfer(t.id), 'Move undone')} className="grid size-11 place-items-center rounded-full text-bad">
+                <Trash2 size={18} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
   )
 }
 
