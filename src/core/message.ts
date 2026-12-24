@@ -9,7 +9,7 @@ export interface CatMessage {
 /** What the cat says about the budget right now. */
 export function catSays(budget: Budget): CatMessage {
   if (budget.status === 'no-plan') {
-    return { mood: 'alert', text: "Set up your semester and I'll work out what you can spend each day." }
+    return { mood: 'happy', text: "Set up your semester and I'll work out what you can spend each day." }
   }
   const over = overspend(budget)
   if (over) {

@@ -8,7 +8,7 @@ const plan: Plan = { startDate: '2026-01-05', endDate: '2026-01-14', allowance: 
 const spend = (amount: number): Expense[] => [{ id: 'e', date: '2026-01-05', amount, category: 'Food', note: '', createdAt: 1 }]
 const says = (e: Expense[], today = '2026-01-05', p: Plan | null = plan) => catSays(computeBudget(p, e, today))
 
-it('invites a plan first', () => expect(says([], '2026-01-05', null)).toMatchObject({ mood: 'alert', text: expect.stringMatching(/set up/i) }))
+it('invites a plan first', () => expect(says([], '2026-01-05', null)).toMatchObject({ mood: 'happy', text: expect.stringMatching(/set up/i) }))
 it('sleeps before the start', () => {
   expect(says([], '2026-01-01')).toEqual({ mood: 'asleep', text: '4 days until the semester starts. Plan on ₱100.00 a day.' })
   expect(says([], '2026-01-04').text).toMatch(/^1 day until/)

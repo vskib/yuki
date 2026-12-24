@@ -1,10 +1,11 @@
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
-import { catSitting, type Mood } from './catArt'
+import { catLeaping, catSitting, type Mood } from './catArt'
 
-/** The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
+/** Leaps and floats when happy, otherwise sits.
+ *  The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
 export function Mascot({ mood, className }: { mood: Mood; className?: string }) {
-  const html = useMemo(() => ({ __html: catSitting(mood) }), [mood])
+  const html = useMemo(() => ({ __html: mood === 'happy' ? catLeaping() : catSitting(mood) }), [mood])
   return (
     <motion.div
       key={mood}

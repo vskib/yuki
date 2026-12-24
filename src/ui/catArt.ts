@@ -71,8 +71,33 @@ const BODY = `
   <path d="M92 282c-4-16 2-25 13-25s17 9 14 25M121 282c-3-16 3-25 14-25s17 9 13 25" fill="#fffdf9" stroke="${LINE}" stroke-width="4.5"/>
   <path d="M102 273v9M110 273v9M131 273v9M139 273v9" ${stroke(3)}/>`
 
+/** A limb: a thick outline with a slightly thinner coat-colored line on top. */
+const limb = (d: string, width: number) => `<path d="${d}" ${stroke(width)}/><path d="${d}" ${stroke(width - 9, '#fbf2ea')}/>`
+
+/** A raised paw showing its pink pads, drawn on the left and mirrored for the right. */
+const raisedArm = (cls: string, flip = false) => `<g${flip ? ' transform="translate(240 0) scale(-1 1)"' : ''}><g class="${cls}">
+  ${limb('M94 208C58 214 18 196 2 156', 32)}
+  <path d="M-19 146c-8-6-7-17 1-19-2-10 9-16 16-9 7-7 18-1 16 8 9 1 12 12 5 19 3 14-7 23-18 23s-22-9-20-22z" fill="#fffdf9" stroke="${LINE}" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M-9 151c0-8 5-11 9-11s10 3 10 10c0 6-5 8-10 8s-9-2-9-7z" fill="#f2a0a0"/>
+  <g fill="#f2a0a0"><circle cx="-12" cy="135" r="3.6"/><circle cx="-1" cy="129" r="3.8"/><circle cx="11" cy="134" r="3.6"/></g></g></g>`
+
+/** Mid-leap with both paws in the air. */
+const LEAP = `
+  <g class="cat-tail-leap">${limb('M160 262c40 22 74 2 70-30-2-18-20-22-26-10', 25)}</g>
+  ${raisedArm('cat-arm-l')}${raisedArm('cat-arm-r', true)}
+  <g class="cat-leg">${limb('M98 262c-8 16-12 28-10 42', 36)}<path d="M74 308c-4 14 4 20 15 20s18-7 15-20" fill="#fffdf9" stroke="${LINE}" stroke-width="4.5" stroke-linecap="round"/><path d="M84 320v7M94 320v7" ${stroke(3)}/></g>
+  <path d="M80 180c-14 24-18 52-10 76 8 22 30 30 52 29 26-1 46-12 50-36 4-24-2-48-12-69z" fill="url(#cat-fur)" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M98 208c-8 20-8 42 2 58 12 10 34 9 44-1 8-17 7-38-1-57-14 8-30 8-45 0z" fill="#fffdfa"/>
+  ${limb('M150 262c14 4 28 12 34 22', 36)}<path d="M178 268c14-2 24 4 24 15s-9 18-20 16-18-9-16-17" fill="#fffdf9" stroke="${LINE}" stroke-width="4.5" stroke-linecap="round"/><path d="M193 280l7-1M192 290l7 2" ${stroke(3)}/>`
+
+const svg = (viewBox: string, cls: string, content: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" class="${cls}">${DEFS}${content}</svg>`
+
 export const catSitting = (mood: Mood): string =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 4 230 278">${DEFS}${BODY}${COLLAR}${catHead(mood)}</svg>`
+  svg('8 4 230 278', 'cat-sit', BODY + COLLAR + catHead(mood))
+
+export const catLeaping = (): string =>
+  svg('-26 4 292 330', 'cat-float', LEAP + COLLAR + catHead('happy'))
 
 /** Head only, placed inside a square for the app icon. `scale` is the head's share of the square. */
 export const catIcon = (scale: number, radius: number): string => {

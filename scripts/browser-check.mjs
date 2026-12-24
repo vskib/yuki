@@ -247,6 +247,13 @@ const scenarios = {
     const { page, context } = await open(server, 'animation')
     const now = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)
     await load(page, { ...plan, startDate: now, endDate: now }, [])
+    const frames = []
+    for (let i = 0; i < 4; i++) {
+      frames.push(await page.locator('.cat-float').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f))
+      await page.screenshot({ path: `${OUT}/15-leap-${i}.png`, clip: { x: 0, y: 0, width: 390, height: 300 } })
+      await page.waitForTimeout(700)
+    }
+    assert.ok(Math.max(...frames) - Math.min(...frames) > 3, `the happy cat floats, got ${frames}`)
     await add(page, '125', 'Personal')
     await page.getByText('more than your whole semester budget').waitFor()
     await page.waitForTimeout(1500)
