@@ -8,9 +8,19 @@ import { Mascot } from './Mascot'
 
 const PAGE = 30
 
+function groupByDate(expenses: Expense[]): [string, Expense[]][] {
+  const groups = new Map<string, Expense[]>()
+  for (const e of expenses) {
+    const group = groups.get(e.date)
+    if (group) group.push(e)
+    else groups.set(e.date, [e])
+  }
+  return [...groups]
+}
+
 export function History({ data: { plan, expenses }, today, onEdit }: { data: AppData; today: string; onEdit: (e: Expense) => void }) {
   const [shown, setShown] = useState(PAGE)
-  const groups = useMemo(() => [...Map.groupBy(expenses, (e) => e.date)], [expenses])
+  const groups = useMemo(() => groupByDate(expenses), [expenses])
 
   return (
     <div className="px-4">

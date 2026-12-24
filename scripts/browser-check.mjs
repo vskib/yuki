@@ -10,17 +10,19 @@ const OUT = '.browser-check'
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
 
 async function serve() {
+  const site = { newVersion: false }
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://x').pathname
     if (!path.startsWith('/repo-name/')) return res.writeHead(404).end()
     try {
       const file = normalize(path.slice('/repo-name/'.length) || 'index.html')
-      const body = await readFile(join('dist', file))
+      let body = await readFile(join('dist', file))
+      if (site.newVersion && file === 'sw.js') body = Buffer.concat([body, Buffer.from('\n// new version')])
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body)
     } catch { res.writeHead(404).end() }
   })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
-  return { url: `http://localhost:${server.address().port}/repo-name/`, stop: () => new Promise((r) => { server.close(r); server.closeAllConnections() }) }
+  return { site, url: `http://localhost:${server.address().port}/repo-name/`, stop: () => new Promise((r) => { server.close(r); server.closeAllConnections() }) }
 }
 
 await mkdir(OUT, { recursive: true })
@@ -160,6 +162,65 @@ const scenarios = {
     await main(page, '₱154.50')
     await page.reload()
     await main(page, '₱154.50')
+    await context.close()
+    await server.stop()
+  },
+
+  async history() {
+    const server = await serve()
+    const { page, context } = await open(server, 'history', { date: '2026-01-07T09:00:00' })
+    await load(page, plan, [expense('a', '2026-01-06', 5000, 'Food', 'Lunch'), expense('b', '2026-01-06', 1000, 'Transport'), expense('c', '2026-01-05', 700, 'School', 'Pens')])
+    await tab(page, 'History')
+    const day = (name) => page.locator('section').filter({ has: page.getByRole('heading', { name }) })
+    await day('Tuesday, January 6').getByText('₱60.00').waitFor()
+    await page.getByRole('button', { name: /Lunch/ }).click()
+    await page.getByLabel('Amount in pesos').fill('75.25')
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await day('Tuesday, January 6').getByText('₱85.25').waitFor()
+    await page.getByRole('button', { name: /Pens/ }).click()
+    await page.getByRole('button', { name: 'Delete expense' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await day('Monday, January 5').waitFor({ state: 'detached' })
+    await context.close()
+    await server.stop()
+  },
+
+  async update() {
+    const server = await serve()
+    const { page, context } = await open(server, 'update')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await add(page, '15', 'Food', { note: 'Kept' })
+    await page.reload()
+    await page.waitForFunction(() => navigator.serviceWorker.controller)
+    await page.getByText('Kept').waitFor()
+    assert.equal(await page.getByText('A new version is ready').count(), 0)
+    server.site.newVersion = true
+    await page.evaluate(async () => { window.beforeUpdate = true; await (await navigator.serviceWorker.ready).update() })
+    await page.getByText('A new version is ready').waitFor()
+    assert.ok(await page.evaluate(() => window.beforeUpdate), 'it waits for permission to reload')
+    await page.getByRole('button', { name: 'Update' }).click()
+    await page.waitForFunction(() => !window.beforeUpdate)
+    await page.getByText('Kept').waitFor()
+    assert.equal(await page.getByText('A new version is ready').count(), 0)
+    await context.close()
+    await server.stop()
+  },
+
+  async smallLeap() {
+    const server = await serve()
+    const { page, context } = await open(server, 'smallLeap', { width: 320, height: 640 })
+    const gaps = []
+    for (let i = 0; i < 12; i++) {
+      gaps.push(await page.evaluate(() => {
+        const paws = ['.cat-arm-l', '.cat-arm-r'].map((s) => document.querySelector(s).getBoundingClientRect())
+        const bubble = document.querySelector('[aria-label="Budget status"] [role=status]').parentElement.getBoundingClientRect()
+        return Math.min(Math.min(...paws.map((p) => p.left)), bubble.left - Math.max(...paws.map((p) => p.right)))
+      }))
+      await page.waitForTimeout(280)
+    }
+    await page.screenshot({ path: `${OUT}/16-small-leap.png` })
+    console.log(`      smallest gap around the waving paws: ${Math.min(...gaps).toFixed(1)}px`)
+    assert.ok(Math.min(...gaps) >= 0, 'paws stay on screen and clear of the speech bubble')
     await context.close()
     await server.stop()
   },
