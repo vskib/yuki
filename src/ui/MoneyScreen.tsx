@@ -9,6 +9,7 @@ import { walletBalances } from '../core/wallets'
 import { addReserve, deleteTransfer, removeReserve, setPlan, type ReserveList } from '../db'
 import { BackupSection } from './BackupSection'
 import { Goals } from './Goals'
+import { LockSection } from './LockSection'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
 import { UntilPicker } from './UntilPicker'
@@ -80,6 +81,7 @@ export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, o
       <Goals goals={plan.goals ?? []} onOpen={onGoal} onBuy={onPay} />
       <Savings saved={plan.savings} />
       <BackupSection data={data} />
+      <LockSection />
       <button type="button" onClick={onTour} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-card font-bold text-accent shadow-soft">
         <PopIcon icon={PawPrint} size={20} /> Watch Yuki's tour again
       </button>

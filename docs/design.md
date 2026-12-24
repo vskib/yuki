@@ -32,6 +32,8 @@
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.
 - "Can I afford this?" only calculates. It saves nothing unless the user goes on to add the expense.
+- The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
+  checked on the phone with no server. It hides the screens but does not encrypt the records or backups.
 - A six-step tour led by Yuki opens on its own only when there are no records and it has not been seen.
   It can be replayed from the bottom of the Money tab.
 - A backup reminder shows on Today when there are new records and the last backup is a week old. The
