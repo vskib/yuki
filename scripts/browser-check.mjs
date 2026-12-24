@@ -1,0 +1,298 @@
+// Drives the production build (npm run build first) in Microsoft Edge at phone width.
+// It is served from a subpath, like GitHub Pages. Run with: npm run check:browser
+import assert from 'node:assert/strict'
+import { mkdir, readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { extname, join, normalize } from 'node:path'
+import { chromium } from 'playwright-core'
+
+const OUT = '.browser-check'
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
+
+async function serve() {
+  const server = createServer(async (req, res) => {
+    const path = new URL(req.url, 'http://x').pathname
+    if (!path.startsWith('/repo-name/')) return res.writeHead(404).end()
+    try {
+      const file = normalize(path.slice('/repo-name/'.length) || 'index.html')
+      const body = await readFile(join('dist', file))
+      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body)
+    } catch { res.writeHead(404).end() }
+  })
+  await new Promise((r) => server.listen(0, '127.0.0.1', r))
+  return { url: `http://localhost:${server.address().port}/repo-name/`, stop: () => new Promise((r) => { server.close(r); server.closeAllConnections() }) }
+}
+
+await mkdir(OUT, { recursive: true })
+const browser = await chromium.launch({ channel: 'msedge' })
+const problems = []
+
+async function open(server, name, { date, width = 390, height = 844, ...options } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'Asia/Manila', isMobile: true, hasTouch: true, deviceScaleFactor: 2, ...options })
+  const page = await context.newPage()
+  page.setDefaultTimeout(8000)
+  page.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`))
+  page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`))
+  page.on('request', (r) => !r.url().startsWith(server.url) && !/^(blob|data):/.test(r.url()) && problems.push(`${name}: outside request ${r.url()}`))
+  if (date) await page.clock.install({ time: new Date(`${date}+08:00`) })
+  await page.goto(server.url)
+  await page.getByRole('navigation').waitFor()
+  return { page, context }
+}
+
+const tab = (page, name) => page.getByRole('navigation').getByRole('button', { name }).click()
+const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/${name}.png` }) }
+const main = (page, text) => page.getByTestId('main-number').filter({ hasText: new RegExp(`^${text.replace(/[.$]/g, '\\$&')}$`) }).waitFor()
+const type = async (page, digits) => { for (const d of digits) await page.getByRole('group', { name: 'Keypad' }).getByRole('button', { name: d === '.' ? 'Decimal point' : d, exact: true }).click() }
+async function add(page, digits, category, { note, date } = {}) {
+  await page.getByRole('button', { name: 'Add expense' }).click()
+  const sheet = page.getByRole('dialog')
+  await type(page, digits)
+  await sheet.getByRole('radio', { name: category }).click()
+  if (note) await sheet.getByLabel('Note (optional)').fill(note)
+  if (date) await sheet.getByLabel('Date').fill(date)
+  await sheet.getByRole('button', { name: 'Add expense' }).click()
+  await sheet.waitFor({ state: 'hidden' })
+}
+const plan = { startDate: '2026-01-05', endDate: '2026-01-14', allowance: 10000, frequency: 'daily', fixedCosts: [], savingsGoal: 0 }
+const expense = (id, date, amount, category = 'Food', note = '') => ({ id, date, amount, category, note, createdAt: 1 })
+const backup = (p, expenses) => ({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'self-daily-budget-planner', version: 1, exportedAt: '', plan: p, expenses })) })
+async function load(page, p, expenses) {
+  await tab(page, 'Plan')
+  await page.getByLabel('Backup file').setInputFiles(backup(p, expenses))
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
+  await page.getByText('Backup imported').waitFor()
+  await tab(page, 'Today')
+}
+
+const scenarios = {
+  async records() {
+    const server = await serve()
+    const { page, context } = await open(server, 'records', { date: '2026-01-05T09:00:00' })
+    await page.getByText('Set up your semester').waitFor()
+    await shot(page, '1-first-open')
+    await page.getByRole('button', { name: 'Set up my plan' }).click()
+    await page.getByLabel('Starts').fill('2026-01-05')
+    await page.getByLabel('Ends').fill('2026-01-14')
+    await page.getByRole('radio', { name: 'Every day' }).click()
+    await page.getByRole('button', { name: 'Save plan' }).click()
+    await page.getByText('Enter an amount.').waitFor()
+    await page.getByLabel('Amount each time').fill('300')
+    await page.getByRole('button', { name: 'Add a fixed cost' }).click()
+    await page.getByLabel('Fixed cost 1 name').fill('Boarding')
+    await page.getByLabel('Fixed cost 1 semester total').fill('800')
+    await page.getByLabel('Total to save').fill('200')
+    await tab(page, 'Today')
+    await tab(page, 'Plan')
+    assert.equal(await page.getByLabel('Fixed cost 1 name').inputValue(), 'Boarding', 'unsaved plan survives a tab switch')
+    await page.getByRole('button', { name: 'Save plan' }).click()
+    await page.getByText('Plan saved').waitFor()
+    await page.screenshot({ path: `${OUT}/2-plan.png`, fullPage: true })
+    await tab(page, 'Today')
+    await main(page, '₱200.00')
+
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Add expense' }).click()
+    await page.getByText('Choose a category.').waitFor()
+    await type(page, '45.5')
+    await page.getByRole('radio', { name: 'Food' }).click()
+    assert.equal(await page.getByText(/Enter an amount|Choose a category/).count(), 0, 'errors clear once fixed')
+    await page.getByLabel('Note (optional)').fill('<b>Lunch</b>')
+    await shot(page, '3-add-expense')
+    await page.getByRole('dialog').getByRole('button', { name: 'Add expense' }).dblclick()
+    await main(page, '₱154.50')
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    assert.equal(await page.getByRole('listitem').count(), 1, 'a double tap saves once')
+    await page.getByText('<b>Lunch</b>').waitFor()
+    await add(page, '20', 'Transport')
+    await main(page, '₱134.50')
+    await shot(page, '4-today')
+
+    await page.getByRole('button', { name: /Transport/ }).click()
+    const amount = page.getByLabel('Amount in pesos')
+    assert.equal(await amount.inputValue(), '20')
+    await amount.fill('30.25')
+    await page.getByRole('button', { name: 'Save changes' }).click()
+    await main(page, '₱124.25')
+
+    await page.getByRole('button', { name: /Transport/ }).click()
+    await page.getByRole('button', { name: 'Delete expense' }).click()
+    await shot(page, '5-confirm-delete')
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await main(page, '₱124.25')
+    await page.getByRole('button', { name: /Transport/ }).click()
+    await page.getByRole('button', { name: 'Delete expense' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await main(page, '₱154.50')
+    await page.reload()
+    await main(page, '₱154.50')
+
+    await tab(page, 'Plan')
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export' }).click()])
+    assert.equal(file.suggestedFilename(), 'budget-backup-2026-01-05.json')
+    const text = await readFile(await file.path(), 'utf8')
+    const exported = JSON.parse(text)
+    assert.equal(exported.expenses.length, 1)
+    assert.equal(exported.expenses[0].amount, 4550)
+    assert.equal(exported.plan.fixedCosts[0].amount, 80000)
+
+    for (const bad of ['not json', JSON.stringify({ ...exported, expenses: [exported.expenses[0], { ...exported.expenses[0], id: 'x', amount: 1.5 }] })]) {
+      await page.getByLabel('Backup file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(bad) })
+      await page.getByText('Nothing was imported').waitFor()
+      assert.equal(await page.getByRole('alertdialog').count(), 0)
+    }
+    await tab(page, 'Today')
+    await main(page, '₱154.50')
+    await add(page, '99', 'School')
+    await main(page, '₱55.50')
+    await tab(page, 'Plan')
+    const good = { name: 'good.json', mimeType: 'application/json', buffer: Buffer.from(text) }
+    await page.getByLabel('Backup file').setInputFiles(good)
+    await shot(page, '6-confirm-import')
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+    await tab(page, 'Today')
+    await main(page, '₱55.50')
+    await tab(page, 'Plan')
+    await page.getByLabel('Backup file').setInputFiles(good)
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
+    await tab(page, 'Today')
+    await main(page, '₱154.50')
+    await page.reload()
+    await main(page, '₱154.50')
+    await context.close()
+    await server.stop()
+  },
+
+  async offline() {
+    const server = await serve()
+    const { page, context } = await open(server, 'offline')
+    await page.evaluate(() => navigator.serviceWorker.ready)
+    await page.getByText('Ready to use offline').waitFor()
+    const icons = await page.evaluate(async () => {
+      const link = document.querySelector('link[rel=manifest]').href
+      const manifest = await (await fetch(link)).json()
+      const sizes = await Promise.all(manifest.icons.map(async (i) => { const img = new Image(); img.src = new URL(i.src, link); await img.decode(); return `${img.naturalWidth}${i.purpose ?? ''}` }))
+      return { sizes, start: new URL(manifest.start_url, link).href, scope: (await navigator.serviceWorker.ready).scope }
+    })
+    assert.deepEqual(icons, { sizes: ['192', '512', '512maskable'], start: server.url, scope: server.url })
+    const cdp = await context.newCDPSession(page)
+    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
+    // Test windows are private, which is the one reason Edge gives for not offering to install.
+    assert.deepEqual(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito'), [])
+
+    await server.stop()
+    await assert.rejects(fetch(server.url), 'the server is really off')
+    await page.reload()
+    await page.getByText('Set up your semester').waitFor()
+    await add(page, '12.34', 'Load/Data')
+    await page.reload()
+    await page.getByRole('button', { name: /Load\/Data/ }).waitFor()
+    const iconScale = () => page.getByRole('button', { name: /Load\/Data/ }).locator('svg').evaluate((e) => new DOMMatrix(getComputedStyle(e.parentElement).transform).a)
+    await page.waitForTimeout(1500)
+    assert.equal(await iconScale(), 1, 'icons settle at full size after popping')
+    assert.ok(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('700 20px "Gabarito Variable"', '₱1'))), 'fonts work offline')
+    await tab(page, 'History')
+    await page.getByText('₱12.34').first().waitFor()
+    await context.close()
+  },
+
+  async dates() {
+    const server = await serve()
+    const { page, context } = await open(server, 'dates', { date: '2026-01-04T23:58:00' })
+    await load(page, plan, [expense('a', '2026-01-04', 5000, 'Personal', 'New bag')])
+    await page.getByText('1 day until the semester starts').waitFor()
+    await main(page, '₱100.00')
+    await page.getByText('Today is outside your semester').waitFor()
+    await shot(page, '7-before')
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    assert.equal(await page.getByRole('dialog').getByLabel('Date').inputValue(), '2026-01-04')
+    await page.clock.runFor(150_000)
+    await page.clock.resume()
+    await page.locator('h1', { hasText: 'Monday, January 5' }).waitFor()
+    assert.equal(await page.getByRole('dialog').getByLabel('Date').inputValue(), '2026-01-05', 'an open form follows midnight')
+    await page.getByRole('dialog').getByLabel('Date').fill('2026-01-20')
+    await page.getByText('This date is outside your semester').waitFor()
+    await page.getByRole('button', { name: 'Close' }).click()
+    await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await main(page, '₱100.00')
+
+    await add(page, '85', 'Food')
+    await page.getByText('Only ₱15.00 left for today').waitFor()
+    await shot(page, '8-low')
+    await add(page, '40', 'Personal', { note: 'Milk tea' })
+    await page.getByText("You're ₱25.00 over today's limit").waitFor()
+    await main(page, '₱25.00')
+    await shot(page, '9-over-today')
+    await add(page, '900', 'School', { date: '2026-01-10' })
+    await page.getByText("You've spent ₱25.00 more than your whole semester budget").waitFor()
+    await tab(page, 'History')
+    await page.getByText('Not counted. This day is outside your semester.').waitFor()
+    await shot(page, '10-history')
+    await load(page, { ...plan, savingsGoal: 100100 }, [])
+    await page.getByText('are ₱1.00 more than your allowance').waitFor()
+    // Reopening after days in the background must refresh without waiting for a timer.
+    await page.clock.setSystemTime(new Date('2026-01-15T08:00:00+08:00'))
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+    await page.getByRole('heading', { name: 'Thursday, January 15' }).waitFor()
+    await load(page, plan, [expense('a', '2026-01-08', 40000)])
+    await page.getByText('You finished with ₱600.00 left').waitFor()
+    await context.close()
+    await server.stop()
+  },
+
+  // On the real clock, because a fake one freezes animations after a time jump.
+  async animation() {
+    const server = await serve()
+    const { page, context } = await open(server, 'animation')
+    const now = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)
+    await load(page, { ...plan, startDate: now, endDate: now }, [])
+    await add(page, '125', 'Personal')
+    await page.getByText("You're ₱25.00 over today's limit").waitFor().catch(() => page.getByText('more than your whole semester budget').waitFor())
+    await page.waitForTimeout(1500)
+    const stuck = await page.evaluate(() => [...document.querySelectorAll('main *, nav *')].filter((e) => {
+      const { transform, opacity } = e.style
+      return (transform && transform !== 'none') || (opacity && opacity !== '1')
+    }).map((e) => `${e.tagName} ${e.style.cssText}`))
+    assert.deepEqual(stuck, [], 'every animation finishes')
+    await page.screenshot({ path: `${OUT}/14-over-real-clock.png` })
+    await context.close()
+    await server.stop()
+  },
+
+  async layout() {
+    const server = await serve()
+    const { page, context } = await open(server, 'layout', { date: '2026-01-07T10:00:00', width: 320, height: 640, colorScheme: 'dark', reducedMotion: 'reduce' })
+    const big = { ...plan, allowance: 1_000_000_000, fixedCosts: [{ id: 'f', name: 'Boarding house rent and utilities', amount: 1_000_000_000 }] }
+    await load(page, big, [expense('a', '2026-01-07', 123456789, 'Load/Data', 'A very long note about load that should not break the layout at all'), expense('b', '2026-01-07', 4500, 'Food', 'Lunch')])
+    const fits = async (where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways at 320px`)
+    await fits('Today')
+    const numberFits = () => page.getByTestId('main-number').evaluate((e) => e.scrollWidth <= e.clientWidth)
+    assert.ok(await numberFits(), 'a huge amount fits its card')
+    await shot(page, '11-dark-today')
+    await tab(page, 'History')
+    await fits('History')
+    await tab(page, 'Plan')
+    await fits('Plan')
+    await page.screenshot({ path: `${OUT}/12-dark-plan.png`, fullPage: true })
+    for (const allowance of [2_345_678, 99_999]) {
+      await load(page, { ...plan, startDate: '2026-01-07', endDate: '2026-01-07', allowance }, [])
+      assert.ok(await numberFits(), `${allowance} centavos fits beside the ring`)
+    }
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    await fits('Add expense')
+    await page.getByRole('dialog').getByRole('button', { name: 'Add expense' }).scrollIntoViewIfNeeded()
+    await shot(page, '13-dark-add')
+    await context.close()
+    await server.stop()
+  },
+}
+
+const results = await Promise.allSettled(Object.entries(scenarios).map(async ([name, run]) => {
+  await run()
+  console.log(`ok    ${name}`)
+}))
+results.forEach((r, i) => r.status === 'rejected' && console.log(`FAIL  ${Object.keys(scenarios)[i]}\n${String(r.reason?.stack).slice(0, 900)}`))
+if (problems.length) console.log('Problems:\n' + [...new Set(problems)].join('\n'))
+await browser.close()
+process.exit(results.some((r) => r.status === 'rejected') || problems.length ? 1 : 0)
