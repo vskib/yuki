@@ -1,34 +1,54 @@
-import { CalendarDays, Gauge, Info, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarClock, Flame, Gauge, HandCoins, Hourglass, Info, Plus, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
-import { computeBudget, overspend, sum, type Budget } from '../core/budget'
+import { computeBudget, isCounted, overspend, sum, type Budget } from '../core/budget'
 import { formatDay } from '../core/dates'
-import { catSays, inDays } from '../core/message'
+import { quickPicks, streak } from '../core/insights'
+import { catSays } from '../core/message'
 import { formatMoney } from '../core/money'
 import type { AppData, Expense } from '../core/types'
-import { ExpenseList } from './ExpenseList'
+import { addExpense } from '../db'
+import { CATEGORY_STYLE } from './categories'
 import { CAT_NAME } from './catArt'
+import { ExpenseList } from './ExpenseList'
 import { Mascot } from './Mascot'
+import { UntilEditor } from './MoneyScreen'
 import { PopIcon } from './PopIcon'
+import { Section } from './Section'
+import { useOnce } from './useOnce'
 
 interface Props {
   data: AppData
   today: string
   onEdit: (e: Expense) => void
-  onPlan: () => void
+  onAddMoney: () => void
 }
 
-export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props) {
-  const budget = useMemo(() => computeBudget(plan, expenses, today), [plan, expenses, today])
+export function Today({ data, today, onEdit, onAddMoney }: Props) {
+  const { expenses, incomes, plan } = data
+  const budget = useMemo(() => computeBudget(data, today), [data, today])
+  const picks = useMemo(() => quickPicks(expenses, today), [expenses, today])
+  const days = useMemo(() => streak(expenses, today), [expenses, today])
+  const once = useOnce()
   const todays = expenses.filter((e) => e.date === today)
   const message = catSays(budget)
   const worried = message.mood === 'worried'
 
   return (
     <>
-      <header className="px-5">
-        <h1 className="text-[28px] leading-tight font-bold">{formatDay(today)}</h1>
-        {budget.status === 'active' && <p className="text-soft">Next allowance {inDays(budget.daysLeft)}</p>}
+      <header className="flex items-start justify-between gap-2 px-5">
+        <div>
+          <h1 className="text-[28px] leading-tight font-bold">{formatDay(today)}</h1>
+          {budget.status === 'active' && (
+            <p className="text-soft">{budget.daysLeft === 1 ? 'Last day for this money' : `${budget.daysLeft} days to make it last`}</p>
+          )}
+        </div>
+        {days > 1 && (
+          <p className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-tint px-3 font-display font-bold text-accent">
+            <PopIcon icon={Flame} size={20} pop={days} /> {days}
+            <span className="sr-only">days in a row logged</span>
+          </p>
+        )}
       </header>
 
       <section aria-label="Budget status" className="relative mt-5 flex min-h-40 items-end">
@@ -49,12 +69,42 @@ export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props
       </section>
 
       <div className="space-y-4 px-4 pt-4">
-        {budget.status === 'no-plan' ? (
-          <button type="button" onClick={onPlan} className="h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink">
-            Set my allowance
-          </button>
-        ) : (
-          <Numbers budget={budget} />
+        {budget.status !== 'no-money' && <Numbers budget={budget} />}
+        {budget.status === 'no-date' && (
+          <Section icon={CalendarClock} title="Make it last until">
+            <UntilEditor until={plan?.until ?? null} today={today} />
+          </Section>
+        )}
+        <button
+          type="button"
+          onClick={onAddMoney}
+          className={`flex w-full items-center justify-center gap-2 rounded-full font-display text-lg font-bold ${budget.status === 'no-money' ? 'h-14 bg-collar text-collar-ink' : 'h-12 bg-tint text-accent'}`}
+        >
+          <PopIcon icon={HandCoins} pop={incomes.length} /> Add money
+        </button>
+
+        {picks.length > 0 && (
+          <section aria-label="Add again">
+            <h2 className="px-2 text-lg font-bold">Add again</h2>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {picks.map((pick) => (
+                <motion.button
+                  key={`${pick.category}${pick.amount}${pick.note}`}
+                  type="button"
+                  whileTap={{ scale: 0.93 }}
+                  onClick={() => void once(() => addExpense({ ...pick, date: today }), `${pick.note || pick.category} added`)}
+                  className="flex h-11 max-w-full items-center gap-2 rounded-full bg-card pr-4 pl-1.5 font-semibold shadow-soft"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full text-white" style={{ background: CATEGORY_STYLE[pick.category].color }}>
+                    <PopIcon icon={CATEGORY_STYLE[pick.category].icon} size={16} />
+                  </span>
+                  <span className="truncate">{pick.note || pick.category}</span>
+                  <span className="font-display text-soft">{formatMoney(pick.amount)}</span>
+                  <Plus size={16} aria-hidden className="shrink-0 text-accent" />
+                </motion.button>
+              ))}
+            </div>
+          </section>
         )}
 
         <section className="rounded-[26px] bg-card p-3 shadow-soft">
@@ -67,9 +117,9 @@ export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props
           ) : (
             <p className="px-2 pt-1 pb-3 text-soft">Nothing logged yet. Tap the plus button to add one.</p>
           )}
-          {todays.length > 0 && budget.status === 'before' && (
+          {todays.length > 0 && !isCounted(today, incomes) && (
             <p className="flex gap-2 px-2 pb-2 text-sm text-soft">
-              <Info size={18} className="mt-0.5 shrink-0" /> This is before your first allowance, so these are kept but not counted.
+              <Info size={18} className="mt-0.5 shrink-0" /> You haven't added any money yet, so these are kept but not counted.
             </p>
           )}
         </section>
@@ -78,14 +128,14 @@ export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props
   )
 }
 
-function Numbers({ budget }: { budget: Exclude<Budget, { status: 'no-plan' }> }) {
+function Numbers({ budget }: { budget: Exclude<Budget, { status: 'no-money' }> }) {
   const over = overspend(budget)
-  const main = over
-    ? { label: { plan: 'Your plan is short by', allowance: 'Over your allowance by', today: "Over today's limit by" }[over.kind], value: over.amount }
-    : budget.status === 'active'
-      ? { label: 'Safe to spend today', value: budget.safeToday }
-      : { label: 'Planned daily limit', value: budget.plannedDailyLimit }
   const active = budget.status === 'active' ? budget : null
+  const main = over
+    ? { label: { money: 'Over the money you got by', held: 'Into your bills and savings by', today: "Over today's limit by" }[over.kind], value: over.amount }
+    : active
+      ? { label: 'Safe to spend today', value: active.safeToday }
+      : { label: 'Money you have', value: budget.moneyLeft }
   const text = formatMoney(main.value)
   // Long amounts get smaller type, then the full width of the card.
   const size = text.length <= 7 ? 'text-[clamp(2rem,11.8vw,3rem)]' : text.length <= 10 ? 'text-[clamp(1.5rem,8.4vw,2.25rem)]' : 'text-3xl'
@@ -111,21 +161,24 @@ function Numbers({ budget }: { budget: Exclude<Budget, { status: 'no-plan' }> })
         {active && text.length <= 10 && <Ring used={active.dailyLimit > 0 ? active.spentToday / active.dailyLimit : 1} bad={Boolean(over)} />}
       </section>
 
-      <div className="grid grid-cols-2 gap-4">
-        <Tile icon={Wallet} label="Left until next allowance" value={formatMoney(budget.moneyLeft)} bad={budget.moneyLeft < 0} />
-        {budget.status === 'active' ? (
-          <Tile icon={Gauge} label="Today's limit" value={formatMoney(Math.max(0, budget.dailyLimit))} />
-        ) : (
-          <Tile icon={CalendarDays} label="Your allowance comes" value={inDays(budget.daysUntilStart)} />
-        )}
-      </div>
-
-      <p className="flex gap-2 px-2 text-sm text-soft">
-        <Info size={18} className="mt-0.5 shrink-0" />
-        {active
-          ? `This assumes your next allowance arrives on ${formatDay(budget.nextAllowance)}. Your budget starts fresh that day.`
-          : 'This assumes your allowance arrives on time.'}
-      </p>
+      {active && (
+        <div className="grid grid-cols-2 gap-4">
+          <Tile icon={Wallet} label="Money left" value={formatMoney(active.moneyLeft)} bad={active.moneyLeft < 0} />
+          <Tile icon={Gauge} label="Today's limit" value={formatMoney(Math.max(0, active.dailyLimit))} />
+        </div>
+      )}
+      {active && (
+        <p className="flex gap-2 px-2 text-sm text-soft">
+          <Info size={18} className="mt-0.5 shrink-0" />
+          Counts only money that has arrived, spread until {formatDay(active.until)}.
+        </p>
+      )}
+      {budget.waiting > 0 && (
+        <p className="flex gap-2 px-2 text-sm text-soft">
+          <Hourglass size={18} className="mt-0.5 shrink-0" />
+          Still waiting for {formatMoney(budget.waiting)}. Not counted yet.
+        </p>
+      )}
     </>
   )
 }

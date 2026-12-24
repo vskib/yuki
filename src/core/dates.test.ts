@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, addMonthsClamped, isWeekday, daysBetween, formatDay, isValidDate, toLocalDate } from './dates'
+import { addDays, daysBetween, formatDay, isValidDate, toLocalDate } from './dates'
 
 it('really runs in the timezone under test', () => {
   const offset = new Date(2026, 0, 15).getTimezoneOffset()
@@ -28,16 +28,6 @@ describe('day arithmetic', () => {
     expect(daysBetween('2026-03-01', '2026-04-01')).toBe(31)
     expect(daysBetween('2026-04-01', '2026-03-01')).toBe(-31)
   })
-  it('clamps months to their last day', () => {
-    expect(addMonthsClamped('2026-01-31', 1)).toBe('2026-02-28')
-    expect(addMonthsClamped('2026-01-31', 2)).toBe('2026-03-31')
-    expect(addMonthsClamped('2026-11-30', 3)).toBe('2027-02-28')
-  })
-})
-
-it('knows weekdays from weekends', () => {
-  const week = Array.from({ length: 7 }, (_, i) => isWeekday(addDays('2026-01-05', i)))
-  expect(week).toEqual([true, true, true, true, true, false, false])
 })
 
 it('formats a day without shifting it', () => {

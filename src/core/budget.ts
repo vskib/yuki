@@ -1,97 +1,64 @@
-import { addDays, addMonthsClamped, daysBetween, isWeekday } from './dates'
-import type { Expense, Plan } from './types'
-
-type Schedule = Pick<Plan, 'startDate' | 'frequency'>
+import { daysBetween } from './dates'
+import { EMPTY_PLAN, type AppData, type Income } from './types'
 
 interface Totals {
-  fixedTotal: number
-  /** One allowance - fixed costs - savings. Negative when the plan cannot work. */
-  spendable: number
-  /** Expenses dated within this allowance, later days included. */
+  /** Money that has arrived, up to today. */
+  received: number
+  /** Everything spent since the first money arrived, later days included. */
   spent: number
+  /** Bills set aside plus savings. */
+  held: number
+  /** Expected money that has not arrived. Shown, never counted. */
+  waiting: number
   moneyLeft: number
-  periodDays: number
-  /** The day the next allowance arrives and the budget starts fresh. */
-  nextAllowance: string
 }
 
 export type Budget =
-  | { status: 'no-plan' }
-  | (Totals & { status: 'before'; daysUntilStart: number; plannedDailyLimit: number })
-  | (Totals & { status: 'active'; daysLeft: number; spentToday: number; dailyLimit: number; safeToday: number })
-
-function firstAllowance({ startDate, frequency }: Schedule): string {
-  let date = startDate
-  if (frequency === 'weekdays') while (!isWeekday(date)) date = addDays(date, 1)
-  return date
-}
-
-/** The allowance that covers `today`: the day it arrives and the day the next one does. */
-export function currentPeriod(plan: Schedule, today: string): { start: string; next: string } {
-  const first = firstAllowance(plan)
-  const day = today < first ? first : today
-  switch (plan.frequency) {
-    case 'daily':
-      return { start: day, next: addDays(day, 1) }
-    case 'weekdays': {
-      let start = day
-      while (!isWeekday(start)) start = addDays(start, -1)
-      let next = addDays(start, 1)
-      while (!isWeekday(next)) next = addDays(next, 1)
-      return { start, next }
-    }
-    case 'weekly': {
-      const start = addDays(first, Math.floor(daysBetween(first, day) / 7) * 7)
-      return { start, next: addDays(start, 7) }
-    }
-    case 'monthly': {
-      // Always step from the original day, so Jan 31 pays Feb 28 and then Mar 31.
-      let n = 1
-      while (addMonthsClamped(first, n) <= day) n++
-      return { start: addMonthsClamped(first, n - 1), next: addMonthsClamped(first, n) }
-    }
-  }
-}
-
-/** Expenses from before the first allowance are kept but belong to no budget. */
-export const isCounted = (date: string, plan: Plan | null): boolean => plan !== null && date >= firstAllowance(plan)
+  | { status: 'no-money' }
+  | (Totals & { status: 'no-date' })
+  | (Totals & { status: 'active'; until: string; daysLeft: number; spentToday: number; dailyLimit: number; safeToday: number })
 
 export const sum = (items: readonly { amount: number }[]): number => items.reduce((t, i) => t + i.amount, 0)
 
-export function computeBudget(plan: Plan | null, expenses: readonly Expense[], today: string): Budget {
-  if (!plan) return { status: 'no-plan' }
+const firstDay = (incomes: readonly Income[]): string | null =>
+  incomes.reduce<string | null>((first, i) => (first === null || i.date < first ? i.date : first), null)
 
-  const { start, next } = currentPeriod(plan, today)
-  const fixedTotal = sum(plan.fixedCosts)
-  const spendable = plan.allowance - fixedTotal - plan.savingsGoal
-  const counted = expenses.filter((e) => e.date >= start && e.date < next)
+/** Expenses from before the first money are kept but not counted. */
+export function isCounted(date: string, incomes: readonly Income[]): boolean {
+  const first = firstDay(incomes)
+  return first !== null && date >= first
+}
+
+export function computeBudget({ plan, incomes, expenses }: AppData, today: string): Budget {
+  const arrived = incomes.filter((i) => i.date <= today)
+  const first = firstDay(arrived)
+  if (first === null) return { status: 'no-money' }
+
+  const { until, setAside, savings, waiting } = plan ?? EMPTY_PLAN
+  const received = sum(arrived)
+  const held = sum(setAside) + savings
+  const counted = expenses.filter((e) => e.date >= first)
   const spent = sum(counted)
-  const periodDays = daysBetween(start, next)
-  const totals: Totals = { fixedTotal, spendable, spent, moneyLeft: spendable - spent, periodDays, nextAllowance: next }
+  const totals: Totals = { received, spent, held, waiting: sum(waiting), moneyLeft: received - held - spent }
+  if (until === null || until < today) return { status: 'no-date', ...totals }
 
-  if (today < start) {
-    return {
-      status: 'before', ...totals,
-      daysUntilStart: daysBetween(today, start),
-      plannedDailyLimit: Math.floor(totals.moneyLeft / periodDays),
-    }
-  }
   const spentToday = sum(counted.filter((e) => e.date === today))
-  const daysLeft = daysBetween(today, next)
-  const dailyLimit = Math.floor((spendable - (spent - spentToday)) / daysLeft)
-  return { status: 'active', ...totals, daysLeft, spentToday, dailyLimit, safeToday: dailyLimit - spentToday }
+  const daysLeft = daysBetween(today, until) + 1
+  const dailyLimit = Math.floor((totals.moneyLeft + spentToday) / daysLeft)
+  return { status: 'active', ...totals, until, daysLeft, spentToday, dailyLimit, safeToday: dailyLimit - spentToday }
 }
 
 export interface Overspend {
-  kind: 'plan' | 'allowance' | 'today'
+  kind: 'money' | 'held' | 'today'
   amount: number
 }
 
 /** The most serious overspending problem, or null when on track. */
 export function overspend(budget: Budget): Overspend | null {
-  if (budget.status === 'no-plan') return null
-  if (budget.spendable < 0) return { kind: 'plan', amount: -budget.spendable }
-  if (budget.moneyLeft < 0) return { kind: 'allowance', amount: -budget.moneyLeft }
+  if (budget.status === 'no-money') return null
+  const cash = budget.received - budget.spent
+  if (cash < 0) return { kind: 'money', amount: -cash }
+  if (budget.moneyLeft < 0) return { kind: 'held', amount: -budget.moneyLeft }
   if (budget.status === 'active' && budget.safeToday < 0) return { kind: 'today', amount: -budget.safeToday }
   return null
 }

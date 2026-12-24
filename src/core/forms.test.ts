@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { validateExpense, validatePlan } from './forms'
+import { validateExpense, validateIncome, validateReserve, validateSavings, validateUntil } from './forms'
 
 const expense = { date: '2026-01-05', amount: '45.50', category: 'Food', note: '  lunch ' }
-const plan = {
-  startDate: '2026-01-05', allowance: '1,500', frequency: 'weekly',
-  fixedCosts: [{ id: 'a', name: ' Boarding ', amount: '8000' }], savingsGoal: '',
-}
+const income = { date: '2026-01-05', amount: '1,000', note: ' 1st give ' }
+const fields = (r: { ok: true } | { ok: false; errors: object }) => (r.ok ? [] : Object.keys(r.errors))
 
 describe('validateExpense', () => {
   it('returns clean values', () =>
@@ -13,24 +11,27 @@ describe('validateExpense', () => {
   it.each([
     ['amount', { amount: '0' }], ['amount', { amount: 'x' }], ['date', { date: '' }], ['date', { date: '2026-02-30' }],
     ['category', { category: '' }], ['category', { category: 'toString' }], ['note', { note: 'x'.repeat(201) }],
-  ])('flags a bad %s in %j', (field, over) => {
-    const r = validateExpense({ ...expense, ...over })
-    expect(r.ok ? [] : Object.keys(r.errors)).toEqual([field])
-  })
+  ])('flags a bad %s in %j', (field, over) => expect(fields(validateExpense({ ...expense, ...over }))).toEqual([field]))
 })
 
-describe('validatePlan', () => {
-  it('returns clean values and treats an empty savings goal as zero', () =>
-    expect(validatePlan(plan)).toEqual({ ok: true, value: {
-      startDate: '2026-01-05', allowance: 150000, frequency: 'weekly',
-      fixedCosts: [{ id: 'a', name: 'Boarding', amount: 800000 }], savingsGoal: 0 } }))
-  it.each([
-    ['startDate', { startDate: '' }],
-    ['allowance', { allowance: '0' }], ['frequency', { frequency: 'yearly' }], ['savingsGoal', { savingsGoal: '-1' }],
-    ['fixed.a.name', { fixedCosts: [{ id: 'a', name: ' ', amount: '5' }] }],
-    ['fixed.a.amount', { fixedCosts: [{ id: 'a', name: 'Rent', amount: '' }] }],
-  ])('flags %s', (field, over) => {
-    const r = validatePlan({ ...plan, ...over })
-    expect(r.ok ? [] : Object.keys(r.errors)).toEqual([field])
-  })
+describe('validateIncome', () => {
+  it('returns clean values', () =>
+    expect(validateIncome(income, '2026-01-05')).toEqual({ ok: true, value: { date: '2026-01-05', amount: 100000, note: '1st give' } }))
+  it.each([['amount', { amount: '0' }], ['date', { date: '2026-01-06' }], ['date', { date: 'x' }], ['note', { note: 'x'.repeat(201) }]])(
+    'flags a bad %s in %j', (field, over) => expect(fields(validateIncome({ ...income, ...over }, '2026-01-05'))).toEqual([field]))
+})
+
+it('validateReserve needs a name and an amount', () => {
+  expect(validateReserve({ name: ' Rent ', amount: '2000' })).toEqual({ ok: true, value: { name: 'Rent', amount: 200000 } })
+  expect(fields(validateReserve({ name: ' ', amount: '' }))).toEqual(['name', 'amount'])
+  expect(fields(validateReserve({ name: 'x'.repeat(61), amount: '1' }))).toEqual(['name'])
+})
+it('validateSavings treats empty as zero', () => {
+  expect(validateSavings('')).toEqual({ ok: true, value: 0 })
+  expect(validateSavings('50')).toEqual({ ok: true, value: 5000 })
+  expect(validateSavings('-1').ok).toBe(false)
+})
+it('validateUntil allows today but not the past or more than two years', () => {
+  expect(validateUntil('2026-01-05', '2026-01-05')).toEqual({ ok: true, value: '2026-01-05' })
+  for (const bad of ['2026-01-04', '2028-02-01', '', '2026-02-30']) expect(validateUntil(bad, '2026-01-05').ok).toBe(false)
 })

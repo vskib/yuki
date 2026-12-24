@@ -5,15 +5,15 @@ import { toLocalDate } from '../core/dates'
 import type { AppData } from '../core/types'
 import { getSnapshot, replaceAll } from '../db'
 import { Confirm } from './Confirm'
-import { Section } from './PlanScreen'
+import { Section } from './Section'
 import { useSave, useToast } from './Toast'
 
-const count = (n: number) => `${n} expense${n === 1 ? '' : 's'}`
+const count = ({ expenses, incomes }: AppData) =>
+  `${expenses.length} expense${expenses.length === 1 ? '' : 's'} and ${incomes.length} money ${incomes.length === 1 ? 'entry' : 'entries'}`
 
 async function backupFile(): Promise<File> {
-  const { plan, expenses } = await getSnapshot()
   const now = new Date()
-  return new File([createBackup(plan, expenses, now)], `budget-backup-${toLocalDate(now)}.json`, { type: 'application/json' })
+  return new File([createBackup(await getSnapshot(), now)], `budget-backup-${toLocalDate(now)}.json`, { type: 'application/json' })
 }
 
 function download(file: File) {
@@ -125,8 +125,8 @@ export function BackupSection({ data }: { data: AppData }) {
           setPending(null)
         }}
       >
-        <p>The backup has {count(pending?.expenses.length ?? 0)} and {pending?.plan ? 'a plan' : 'no plan'}.</p>
-        <p className="mt-2">It will replace the {count(data.expenses.length)} and {data.plan ? 'the plan' : 'empty plan'} on this phone. You can't undo this.</p>
+        <p>The backup has {pending && count(pending)}.</p>
+        <p className="mt-2">It will replace the {count(data)} on this phone, along with your bills and savings. You can't undo this.</p>
       </Confirm>
     </Section>
   )

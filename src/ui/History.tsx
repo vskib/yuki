@@ -1,8 +1,9 @@
+import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { isCounted, sum } from '../core/budget'
 import { formatDay } from '../core/dates'
 import { formatMoney } from '../core/money'
-import type { AppData, Expense } from '../core/types'
+import { CATEGORIES, type AppData, type Expense } from '../core/types'
 import { ExpenseList } from './ExpenseList'
 import { Mascot } from './Mascot'
 
@@ -18,14 +19,39 @@ function groupByDate(expenses: Expense[]): [string, Expense[]][] {
   return [...groups]
 }
 
-export function History({ data: { plan, expenses }, today, onEdit }: { data: AppData; today: string; onEdit: (e: Expense) => void }) {
+export function History({ data: { incomes, expenses }, today, onEdit }: { data: AppData; today: string; onEdit: (e: Expense) => void }) {
   const [shown, setShown] = useState(PAGE)
-  const groups = useMemo(() => groupByDate(expenses), [expenses])
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
+  const filtering = search.trim() !== '' || category !== ''
+  const matches = useMemo(() => {
+    const words = search.trim().toLowerCase()
+    return expenses.filter((e) => (!category || e.category === category) && `${e.note} ${e.category}`.toLowerCase().includes(words))
+  }, [expenses, search, category])
+  const groups = useMemo(() => groupByDate(matches), [matches])
 
   return (
     <div className="px-4">
       <h1 className="px-1 text-[28px] font-bold">History</h1>
-      {groups.length === 0 && (
+      {expenses.length > 0 && (
+        <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
+          <label className="relative">
+            <span className="sr-only">Search expenses</span>
+            <Search size={18} aria-hidden className="absolute top-[15px] left-3.5 text-soft" />
+            <input type="search" placeholder="Search" value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} className="field !bg-card !pl-10 shadow-soft" />
+          </label>
+          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="field w-36 !bg-card shadow-soft">
+            <option value="">All types</option>
+            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </div>
+      )}
+      {filtering && (
+        <p role="status" className="mt-3 px-1 text-soft">
+          {matches.length === 0 ? 'No expenses match. Try another word or type.' : `${matches.length} found, ${formatMoney(sum(matches))} in total`}
+        </p>
+      )}
+      {expenses.length === 0 && (
         <div className="mt-10 text-center">
           <Mascot mood="asleep" className="mx-auto w-40" />
           <p className="mt-4 text-lg font-semibold">No expenses yet</p>
@@ -45,8 +71,8 @@ export function History({ data: { plan, expenses }, today, onEdit }: { data: App
                 {formatMoney(sum(items))}
               </p>
             </div>
-            {plan && !isCounted(date, plan) && (
-              <p className="mx-2 mt-2 rounded-xl bg-well px-3 py-2 text-sm text-soft">Not counted. This is before your first allowance.</p>
+            {incomes.length > 0 && !isCounted(date, incomes) && (
+              <p className="mx-2 mt-2 rounded-xl bg-well px-3 py-2 text-sm text-soft">Not counted. This is before the first money you added.</p>
             )}
             <ExpenseList expenses={items} onEdit={onEdit} />
           </section>

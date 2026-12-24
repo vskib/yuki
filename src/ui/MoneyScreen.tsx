@@ -1,0 +1,182 @@
+import { CalendarClock, Check, HandCoins, Hourglass, PiggyBank, Plus, ReceiptText, Trash2, type LucideIcon } from 'lucide-react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { sum } from '../core/budget'
+import { formatDay } from '../core/dates'
+import { MAX_NAME, MAX_RESERVES, validateReserve, validateSavings, validateUntil, type Errors } from '../core/forms'
+import { centavosToInput, formatMoney } from '../core/money'
+import { EMPTY_PLAN, type AppData, type Income, type Reserve } from '../core/types'
+import { addReserve, removeReserve, setPlan, type ReserveList } from '../db'
+import { BackupSection } from './BackupSection'
+import { PopIcon } from './PopIcon'
+import { Section } from './Section'
+import { UntilPicker } from './UntilPicker'
+import { useOnce } from './useOnce'
+
+interface Props {
+  data: AppData
+  today: string
+  onAddMoney: () => void
+  onEditMoney: (income: Income) => void
+  onArrived: (waiting: Reserve) => void
+  onPay: (bill: Reserve) => void
+}
+
+const wideButton = 'mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent'
+const SHORT_LIST = 5
+
+export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, onPay }: Props) {
+  const plan = data.plan ?? EMPTY_PLAN
+  const [all, setAll] = useState(false)
+
+  return (
+    <div className="space-y-4 px-4">
+      <h1 className="px-1 text-[28px] font-bold">Money</h1>
+
+      <Section icon={HandCoins} title="Money you got">
+        {data.incomes.length === 0 && <p className="text-soft">Add money on the day it reaches you, in any amount. Leftovers carry over.</p>}
+        <ul>
+          {data.incomes.slice(0, all ? undefined : SHORT_LIST).map((income) => (
+            <li key={income.id} className="border-line not-first:border-t">
+              <button type="button" onClick={() => onEditMoney(income)} className="flex min-h-14 w-full items-center justify-between gap-3 py-2 text-left">
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{income.note || 'Money'}</span>
+                  <span className="block text-sm text-soft">{formatDay(income.date, 'short')}</span>
+                </span>
+                <span className="font-display text-lg font-bold text-good">+{formatMoney(income.amount)}</span>
+                <span className="sr-only">Edit</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {!all && data.incomes.length > SHORT_LIST && (
+          <button type="button" onClick={() => setAll(true)} className="h-11 w-full font-semibold text-accent">Show all {data.incomes.length}</button>
+        )}
+        <button type="button" onClick={onAddMoney} className={wideButton}>
+          <PopIcon icon={Plus} size={20} pop={data.incomes.length} /> Add money
+        </button>
+      </Section>
+
+      <Section icon={CalendarClock} title="Make it last until">
+        <UntilEditor until={plan.until} today={today} />
+      </Section>
+
+      <Reserves list="waiting" items={plan.waiting} icon={Hourglass} title="Still waiting for" placeholder="2nd give" action="Arrived" onAction={onArrived}>
+        Money you expect but don't know when. It isn't counted until you tap Arrived.
+      </Reserves>
+
+      <Reserves list="setAside" items={plan.setAside} icon={ReceiptText} title="Bills to set aside" placeholder="Boarding" action="Paid" onAction={onPay}>
+        Held back from your daily amount. Tap Paid instead of adding an expense, so it's never counted twice.
+      </Reserves>
+
+      <Savings saved={plan.savings} />
+      <BackupSection data={data} />
+    </div>
+  )
+}
+
+export function UntilEditor({ until, today }: { until: string | null; today: string }) {
+  const [draft, setDraft] = useState(until ?? '')
+  const [error, setError] = useState<string>()
+  const once = useOnce()
+  useEffect(() => {
+    setDraft(until ?? '')
+    setError(undefined)
+  }, [until])
+
+  const change = (value: string) => {
+    setDraft(value)
+    const result = validateUntil(value, today)
+    setError(result.ok ? undefined : result.errors.until)
+    if (result.ok && value !== until) void once(() => setPlan({ until: value }), `Set to last until ${formatDay(value, 'short')}`)
+  }
+  return <UntilPicker value={draft} today={today} onChange={change} error={error} />
+}
+
+interface ReservesProps {
+  list: ReserveList
+  items: Reserve[]
+  icon: LucideIcon
+  title: string
+  placeholder: string
+  action: string
+  onAction: (item: Reserve) => void
+  children: ReactNode
+}
+
+function Reserves({ list, items, icon, title, placeholder, action, onAction, children }: ReservesProps) {
+  const [name, setName] = useState('')
+  const [amount, setAmount] = useState('')
+  const [errors, setErrors] = useState<Errors>({})
+  const once = useOnce()
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const result = validateReserve({ name, amount })
+    if (!result.ok) return setErrors(result.errors)
+    setErrors({})
+    void once(async () => {
+      await addReserve(list, result.value)
+      setName('')
+      setAmount('')
+    }, `${result.value.name} added`)
+  }
+
+  return (
+    <Section icon={icon} title={title}>
+      <p className="text-sm text-soft">{children}</p>
+      <ul className="mt-1">
+        {items.map((item) => (
+          <li key={item.id} className="flex min-h-14 items-center gap-1 border-line py-1.5 not-first:border-t">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{item.name}</span>
+              <span className="block font-display font-semibold text-soft">{formatMoney(item.amount)}</span>
+            </span>
+            <button type="button" aria-label={`${action}: ${item.name}`} onClick={() => onAction(item)} className="flex h-11 items-center gap-1.5 rounded-full bg-tint px-4 font-bold text-accent">
+              <PopIcon icon={Check} size={18} /> {action}
+            </button>
+            <button type="button" aria-label={`Remove ${item.name}`} onClick={() => void once(() => removeReserve(list, item.id), `${item.name} removed`)} className="grid size-11 place-items-center rounded-full text-bad">
+              <Trash2 size={18} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {items.length > 1 && <p className="mt-1 text-sm font-semibold text-soft">Total {formatMoney(sum(items))}</p>}
+      {items.length < MAX_RESERVES && (
+        <form onSubmit={submit} noValidate className="mt-2">
+          <div className="grid grid-cols-[1fr_6.5rem_auto] gap-2">
+            <input aria-label={`${title}: name`} placeholder={placeholder} maxLength={MAX_NAME} value={name} aria-invalid={Boolean(errors.name)} onChange={(e) => { setName(e.target.value); setErrors({}) }} className="field min-w-0" />
+            <input aria-label={`${title}: amount in pesos`} placeholder="₱0" inputMode="decimal" autoComplete="off" maxLength={16} value={amount} aria-invalid={Boolean(errors.amount)} onChange={(e) => { setAmount(e.target.value); setErrors({}) }} className="field min-w-0" />
+            <button type="submit" aria-label={`Add to ${title.toLowerCase()}`} className="grid size-12 place-items-center rounded-2xl bg-collar text-collar-ink">
+              <PopIcon icon={Plus} size={22} pop={items.length} />
+            </button>
+          </div>
+          {Object.values(errors).map((e) => <p key={e} className="mt-1 text-sm font-semibold text-bad">{e}</p>)}
+        </form>
+      )}
+    </Section>
+  )
+}
+
+function Savings({ saved }: { saved: number }) {
+  const [text, setText] = useState(saved ? centavosToInput(saved) : '')
+  const [error, setError] = useState<string>()
+  const once = useOnce()
+  useEffect(() => setText(saved ? centavosToInput(saved) : ''), [saved])
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const result = validateSavings(text)
+    setError(result.ok ? undefined : result.errors.savings)
+    if (result.ok) void once(() => setPlan({ savings: result.value }), 'Savings updated')
+  }
+  return (
+    <Section icon={PiggyBank} title="Savings">
+      <p className="text-sm text-soft">Kept out of your daily amount. Set it to 0 if you need it back.</p>
+      <form onSubmit={submit} noValidate className="mt-3 grid grid-cols-[1fr_auto] gap-2">
+        <input aria-label="Savings in pesos" placeholder="₱0" inputMode="decimal" autoComplete="off" maxLength={16} value={text} aria-invalid={Boolean(error)} onChange={(e) => { setText(e.target.value); setError(undefined) }} className="field min-w-0" />
+        <button type="submit" className="h-12 rounded-2xl bg-collar px-6 font-bold text-collar-ink">Save</button>
+      </form>
+      {error && <p className="mt-1 text-sm font-semibold text-bad">{error}</p>}
+    </Section>
+  )
+}

@@ -1,69 +1,76 @@
-import { isValidDate } from './dates'
+import { daysBetween, isValidDate } from './dates'
 import { parseMoney } from './money'
-import { isCategory, isFrequency, type ExpenseFields, type FixedCost, type Plan } from './types'
+import { isCategory, type ExpenseFields, type IncomeFields, type ReserveFields } from './types'
 
 export const MAX_NOTE = 200
 export const MAX_NAME = 60
-export const MAX_FIXED_COSTS = 50
+export const MAX_RESERVES = 50
+const MAX_DAYS_AHEAD = 731
 
 export type Errors = Record<string, string>
 export type Result<T> = { ok: true; value: T } | { ok: false; errors: Errors }
 
-export interface ExpenseDraft {
+export interface IncomeDraft {
   date: string
   amount: string
-  category: string
   note: string
 }
 
-export interface PlanDraft {
-  startDate: string
-  allowance: string
-  frequency: string
-  fixedCosts: { id: string; name: string; amount: string }[]
-  savingsGoal: string
+export interface ExpenseDraft extends IncomeDraft {
+  category: string
 }
 
+const finish = <T>(errors: Errors, value: T): Result<T> => (Object.keys(errors).length ? { ok: false, errors } : { ok: true, value })
+
 /** Reads a money field, recording an error under `field`. */
-function money(text: string, field: string, errors: Errors, mustBePositive: boolean): number {
+function money(text: string, field: string, errors: Errors): number {
   const result = parseMoney(text)
   if (!result.ok) errors[field] = result.error
-  else if (mustBePositive && result.value === 0) errors[field] = 'Enter an amount above zero.'
+  else if (result.value === 0) errors[field] = 'Enter an amount above zero.'
   else return result.value
   return 0
 }
 
-export function validateExpense(draft: ExpenseDraft): Result<ExpenseFields> {
-  const errors: Errors = {}
-  const amount = money(draft.amount, 'amount', errors, true)
-  const { date, category } = draft
+function entry(draft: IncomeDraft, errors: Errors): IncomeFields {
   const note = draft.note.trim()
-  if (!isValidDate(date)) errors.date = 'Choose a valid date.'
+  if (!isValidDate(draft.date)) errors.date = 'Choose a valid date.'
   if (note.length > MAX_NOTE) errors.note = `Keep the note under ${MAX_NOTE} characters.`
-  if (!isCategory(category)) {
-    errors.category = 'Choose a category.'
-    return { ok: false, errors }
-  }
-  return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { date, amount, category, note } }
+  return { date: draft.date, amount: money(draft.amount, 'amount', errors), note }
 }
 
-export function validatePlan(draft: PlanDraft): Result<Plan> {
+export function validateExpense(draft: ExpenseDraft): Result<ExpenseFields> {
   const errors: Errors = {}
-  const { startDate, frequency } = draft
-  if (!isValidDate(startDate)) errors.startDate = 'Choose a valid date.'
-  const allowance = money(draft.allowance, 'allowance', errors, true)
-  const savingsGoal = draft.savingsGoal.trim() === '' ? 0 : money(draft.savingsGoal, 'savingsGoal', errors, false)
-  const fixedCosts: FixedCost[] = draft.fixedCosts.map((cost) => {
-    const name = cost.name.trim()
-    if (!name) errors[`fixed.${cost.id}.name`] = 'Enter a name.'
-    else if (name.length > MAX_NAME) errors[`fixed.${cost.id}.name`] = `Keep the name under ${MAX_NAME} characters.`
-    return { id: cost.id, name, amount: money(cost.amount, `fixed.${cost.id}.amount`, errors, true) }
-  })
-  if (fixedCosts.length > MAX_FIXED_COSTS) errors.fixedCosts = `Use at most ${MAX_FIXED_COSTS} fixed costs.`
-  if (!isFrequency(frequency)) {
-    errors.frequency = 'Choose how often you get your allowance.'
-    return { ok: false, errors }
-  }
-  if (Object.keys(errors).length) return { ok: false, errors }
-  return { ok: true, value: { startDate, allowance, frequency, fixedCosts, savingsGoal } }
+  const fields = entry(draft, errors)
+  const { category } = draft
+  if (!isCategory(category)) return { ok: false, errors: { ...errors, category: 'Choose a category.' } }
+  return finish(errors, { ...fields, category })
+}
+
+export function validateIncome(draft: IncomeDraft, today: string): Result<IncomeFields> {
+  const errors: Errors = {}
+  const fields = entry(draft, errors)
+  if (!errors.date && draft.date > today) errors.date = 'Use the day it arrived. For later money, use "Still waiting for".'
+  return finish(errors, fields)
+}
+
+export function validateReserve(draft: { name: string; amount: string }): Result<ReserveFields> {
+  const errors: Errors = {}
+  const name = draft.name.trim()
+  if (!name) errors.name = 'Enter a name.'
+  else if (name.length > MAX_NAME) errors.name = `Keep the name under ${MAX_NAME} characters.`
+  return finish(errors, { name, amount: money(draft.amount, 'amount', errors) })
+}
+
+export function validateSavings(text: string): Result<number> {
+  if (text.trim() === '') return { ok: true, value: 0 }
+  const result = parseMoney(text)
+  return result.ok ? result : { ok: false, errors: { savings: result.error } }
+}
+
+export function validateUntil(until: string, today: string): Result<string> {
+  const fail = (message: string): Result<string> => ({ ok: false, errors: { until: message } })
+  if (!isValidDate(until)) return fail('Choose a valid day.')
+  if (until < today) return fail('Choose today or a later day.')
+  if (daysBetween(today, until) >= MAX_DAYS_AHEAD) return fail('Choose a day within 2 years.')
+  return { ok: true, value: until }
 }

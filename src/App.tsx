@@ -1,30 +1,37 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, History as HistoryIcon, House, Plus, type LucideIcon } from 'lucide-react'
+import { ChartColumn, History as HistoryIcon, House, Plus, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import type { Expense } from './core/types'
+import type { Expense, Income, Reserve } from './core/types'
 import { getSnapshot } from './db'
-import { ExpenseSheet } from './ui/ExpenseSheet'
+import { ExpenseForm } from './ui/ExpenseSheet'
 import { History } from './ui/History'
-import { PlanScreen } from './ui/PlanScreen'
+import { IncomeForm } from './ui/IncomeSheet'
+import { Insights } from './ui/Insights'
+import { MoneyScreen } from './ui/MoneyScreen'
 import { PopIcon } from './ui/PopIcon'
+import { Sheet } from './ui/Sheet'
 import { Today } from './ui/Today'
 import { useToast } from './ui/Toast'
 import { useToday } from './ui/useToday'
 
-type Tab = 'today' | 'history' | 'plan'
+type Tab = 'today' | 'history' | 'insights' | 'money'
+type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve } | { kind: 'income'; income?: Income; waiting?: Reserve }
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'today', label: 'Today', icon: House },
   { id: 'history', label: 'History', icon: HistoryIcon },
-  { id: 'plan', label: 'Plan', icon: CalendarCheck },
+  { id: 'insights', label: 'Insights', icon: ChartColumn },
+  { id: 'money', label: 'Money', icon: Wallet },
 ]
 
 export function App() {
   const data = useLiveQuery(getSnapshot)
   const today = useToday()
   const [tab, setTab] = useState<Tab>('today')
-  const [sheet, setSheet] = useState<{ open: boolean; expense: Expense | null }>({ open: false, expense: null })
+  // The form outlives `open` so it can stay visible while the sheet slides away.
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState<Form>({ kind: 'expense' })
   const toast = useToast()
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
     onOfflineReady: () => toast('Ready to use offline'),
@@ -38,7 +45,13 @@ export function App() {
     setTab(next)
     window.scrollTo(0, 0)
   }
-  const edit = (expense: Expense) => setSheet({ open: true, expense })
+  const show = (next: Form) => {
+    setForm(next)
+    setOpen(true)
+  }
+  const edit = (expense: Expense) => show({ kind: 'expense', expense })
+  const addMoney = () => show({ kind: 'income' })
+  const close = () => setOpen(false)
 
   if (!data) return null
   return (
@@ -50,16 +63,24 @@ export function App() {
         </div>
       )}
       <main>
-        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onPlan={() => go('plan')} />}
+        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} />}
         {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
-        {/* Stays mounted so unsaved plan edits survive switching tabs. */}
-        <div hidden={tab !== 'plan'}>
-          <PlanScreen data={data} today={today} />
+        {tab === 'insights' && <Insights data={data} today={today} />}
+        {/* Stays mounted so half-typed entries survive switching tabs. */}
+        <div hidden={tab !== 'money'}>
+          <MoneyScreen
+            data={data}
+            today={today}
+            onAddMoney={addMoney}
+            onEditMoney={(income) => show({ kind: 'income', income })}
+            onArrived={(waiting) => show({ kind: 'income', waiting })}
+            onPay={(bill) => show({ kind: 'expense', bill })}
+          />
         </div>
       </main>
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-page from-40% to-transparent pt-8 pb-[calc(env(safe-area-inset-bottom)+14px)]">
-        <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-3 px-4">
+        <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-2.5 px-4">
           <nav aria-label="Main" className="flex h-[68px] flex-1 rounded-full border border-line bg-card p-1.5 shadow-soft">
             {TABS.map(({ id, label, icon }) => {
               const on = tab === id
@@ -83,7 +104,7 @@ export function App() {
             aria-label="Add expense"
             whileTap={{ scale: 0.86, rotate: 90 }}
             transition={{ type: 'spring', stiffness: 500, damping: 14 }}
-            onClick={() => setSheet({ open: true, expense: null })}
+            onClick={() => show({ kind: 'expense' })}
             className="grid size-[68px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink shadow-soft"
           >
             <PopIcon icon={Plus} size={30} strokeWidth={2.6} />
@@ -91,7 +112,13 @@ export function App() {
         </div>
       </div>
 
-      <ExpenseSheet {...sheet} plan={data.plan} today={today} onClose={() => setSheet((s) => ({ ...s, open: false }))} />
+      <Sheet open={open} onClose={close}>
+        {form.kind === 'expense' ? (
+          <ExpenseForm expense={form.expense} bill={form.bill} incomes={data.incomes} today={today} onClose={close} />
+        ) : (
+          <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />
+        )}
+      </Sheet>
     </div>
   )
 }

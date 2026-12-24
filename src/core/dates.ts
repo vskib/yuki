@@ -32,18 +32,6 @@ export const addDays = (date: string, days: number): string => fromDayNumber(toD
 /** Days from `from` to `to`; 0 when equal, negative when `to` is earlier. */
 export const daysBetween = (from: string, to: string): number => toDayNumber(to) - toDayNumber(from)
 
-/** Same day of the month `months` later, or that month's last day when it is shorter. */
-export function addMonthsClamped(date: string, months: number): string {
-  const [y, m, d] = parts(date)
-  const lastDay = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate()
-  return fromDayNumber(Date.UTC(y, m - 1 + months, Math.min(d, lastDay)) / DAY_MS)
-}
-
-export function isWeekday(date: string): boolean {
-  const day = new Date(toDayNumber(date) * DAY_MS).getUTCDay()
-  return day !== 0 && day !== 6
-}
-
 const LONG = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })
 const SHORT = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' })
 
