@@ -64,10 +64,11 @@
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 @keyframes ear { 0%, 86%, 92%, 100% { transform: rotate(0); } 89% { transform: rotate(-7deg); } }
 @keyframes tail { 50% { transform: rotate(6deg); } }
-@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+/* Svg units: 19 of them are about 12px at the size shown. */
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-19px); } }
+@keyframes shadow { 50% { transform: scaleX(0.72); opacity: 0.16; } }
 @keyframes breathe { 50% { transform: scaleY(1.02); } }
-@keyframes wave { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(7deg); } }
-@keyframes kick { 50% { transform: rotate(7deg); } }
+@keyframes wave { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
 
 @layer base {
   html { background: var(--c-page); -webkit-tap-highlight-color: transparent; }
@@ -91,16 +92,13 @@
   &[aria-invalid='true'] { border-color: var(--c-bad); }
 }
 
-.cat-eyes { transform-origin: 120px 120px; animation: blink 5s infinite; }
+.cat-eyes { transform-origin: 120px 114px; animation: blink 5s infinite; }
 .cat-ear-l, .cat-ear-r { transform-origin: 80px 90px; animation: ear 7s infinite; }
-.cat-tail { transform-origin: 176px 268px; animation: tail 4s ease-in-out infinite; }
-.cat-tail-leap { transform-origin: 160px 262px; animation: tail 3s ease-in-out infinite; }
-.cat-float { overflow: visible; animation: float 6s ease-in-out infinite; }
+.cat-tail { transform-origin: 170px 250px; animation: tail 4s ease-in-out infinite; }
+.cat-float { animation: float 6s ease-in-out infinite; }
+.cat-shadow { transform-origin: 122px 270px; animation: shadow 6s ease-in-out infinite; }
 .cat-sit { transform-origin: 50% 100%; animation: breathe 4s ease-in-out infinite; }
-.cat-arm-l, .cat-arm-r { transform-origin: 94px 208px; animation: wave 3s ease-in-out infinite; }
-.cat-arm-r { animation-delay: -0.4s; }
-.cat-leg { transform-origin: 98px 262px; animation: kick 3s ease-in-out infinite; }
-
+.cat-arm { transform-origin: 78px 196px; animation: wave 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }

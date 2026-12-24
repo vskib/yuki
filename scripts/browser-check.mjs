@@ -206,21 +206,21 @@ const scenarios = {
     await server.stop()
   },
 
-  async smallLeap() {
+  async smallCat() {
     const server = await serve()
-    const { page, context } = await open(server, 'smallLeap', { width: 320, height: 640 })
+    const { page, context } = await open(server, 'smallCat', { width: 320, height: 640 })
     const gaps = []
     for (let i = 0; i < 12; i++) {
       gaps.push(await page.evaluate(() => {
-        const paws = ['.cat-arm-l', '.cat-arm-r'].map((s) => document.querySelector(s).getBoundingClientRect())
+        const paws = ['.cat-arm', '.cat-tail'].map((s) => document.querySelector(s).getBoundingClientRect())
         const bubble = document.querySelector('[aria-label="Budget status"] [role=status]').parentElement.getBoundingClientRect()
         return Math.min(Math.min(...paws.map((p) => p.left)), bubble.left - Math.max(...paws.map((p) => p.right)))
       }))
       await page.waitForTimeout(280)
     }
-    await page.screenshot({ path: `${OUT}/16-small-leap.png` })
-    console.log(`      smallest gap around the waving paws: ${Math.min(...gaps).toFixed(1)}px`)
-    assert.ok(Math.min(...gaps) >= 0, 'paws stay on screen and clear of the speech bubble')
+    await page.screenshot({ path: `${OUT}/16-small-cat.png` })
+    console.log(`      smallest gap around the cat: ${Math.min(...gaps).toFixed(1)}px`)
+    assert.ok(Math.min(...gaps) >= 0, 'the cat stays on screen and clear of the speech bubble')
     await context.close()
     await server.stop()
   },
@@ -311,7 +311,7 @@ const scenarios = {
     const frames = []
     for (let i = 0; i < 4; i++) {
       frames.push(await page.locator('.cat-float').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f))
-      await page.screenshot({ path: `${OUT}/15-leap-${i}.png`, clip: { x: 0, y: 0, width: 390, height: 300 } })
+      await page.screenshot({ path: `${OUT}/15-float-${i}.png`, clip: { x: 0, y: 0, width: 390, height: 300 } })
       await page.waitForTimeout(700)
     }
     assert.ok(Math.max(...frames) - Math.min(...frames) > 3, `the happy cat floats, got ${frames}`)

@@ -1,108 +1,105 @@
 /**
- * The mascot, drawn from the owner's cat: white coat with cream patches, tall pink ears, a pink nose
- * with brown freckles, and an orange collar with a lime tab and steel ring.
+ * The mascot, drawn from the owner's cat: white coat with soft cream shading, tall pink ears, a pink
+ * nose with a few brown freckles, and an orange collar with a lime tab and steel ring.
+ * When happy it raises a paw and holds a coin, like a lucky cat.
  * Plain SVG text so the app and the icon script share one drawing.
  */
 export type Mood = 'asleep' | 'happy' | 'alert' | 'worried'
 
-const LINE = '#3a2b2b'
+const LINE = '#5a3d36'
 const stroke = (w: number, color = LINE) => `fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`
+const outline = (w = 4) => `stroke="${LINE}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`
+const mirror = (content: string) => `<g transform="translate(240 0) scale(-1 1)">${content}</g>`
 
-const openEye = (x: number, look = 0, r = 15) => `
-  <ellipse cx="${x}" cy="119" rx="${r}" ry="${r + 2}" fill="#d9a531" stroke="${LINE}" stroke-width="4"/>
-  <ellipse cx="${x + look}" cy="120" rx="${r - 5}" ry="${r - 1}" fill="#241a1c"/>
-  <circle cx="${x + look - 4}" cy="113" r="4.4" fill="#fff"/><circle cx="${x + look + 4}" cy="126" r="2" fill="#fff" opacity=".8"/>`
-
-const EYES: Record<Mood, string> = {
-  asleep: `<path d="M75 119q13 11 27 3M138 122q14 8 27-3" ${stroke(4.5)}/><path d="M77 121l-6 3M163 121l6 3" ${stroke(3)}/>`,
-  happy: `<path d="M75 123q13-17 27 0M138 123q14-17 27 0" ${stroke(5)}/>`,
-  alert: openEye(88) + openEye(152),
-  worried: `${openEye(88, 1, 16)}${openEye(152, -1, 16)}<path d="M69 98q12-9 25-10M171 98q-12-9-25-10" ${stroke(4.5)}/>`,
-}
-
-const MOUTHS: Record<Mood, string> = {
-  asleep: `<path d="M120 145v5M106 151q7 6 14-1 7 7 14 1" ${stroke(3.6)}/>`,
-  happy: `<path d="M107 151q13 24 26 0-7 4-13-2-6 6-13 2z" fill="#8c2f3a" stroke="${LINE}" stroke-width="3.6" stroke-linejoin="round"/><path d="M113 160q7-5 14 0-7 6-14 0z" fill="#f08a93"/>`,
-  alert: `<path d="M120 145v5M106 151q7 6 14-1 7 7 14 1" ${stroke(3.6)}/>`,
-  worried: `<path d="M120 145v4M109 157q5-7 11-1 6-6 11 1" ${stroke(3.6)}/>`,
-}
+const HEAD = 'M120 42C168 42 199 70 201 106C202 118 204 125 201 135C194 161 160 174 120 174S46 161 39 135C36 125 38 118 39 106C41 70 72 42 120 42Z'
 
 const DEFS = `<defs>
-  <linearGradient id="cat-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf9"/><stop offset="1" stop-color="#f3e8df"/></linearGradient>
-  <linearGradient id="cat-ear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eea6a0"/><stop offset="1" stop-color="#f9d5cd"/></linearGradient>
-  <clipPath id="cat-head"><path d="M120 60C167 60 198 88 198 126c0 36-34 58-78 58s-78-22-78-58C42 88 73 60 120 60z"/></clipPath>
+  <linearGradient id="cat-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffefb"/><stop offset="1" stop-color="#f7ebe0"/></linearGradient>
+  <linearGradient id="cat-ear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2a9a3"/><stop offset="1" stop-color="#fbd9d0"/></linearGradient>
+  <radialGradient id="cat-cream"><stop offset="0" stop-color="#ecc98f" stop-opacity=".75"/><stop offset="1" stop-color="#ecc98f" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cat-blush"><stop offset="0" stop-color="#f79a8e" stop-opacity=".6"/><stop offset="1" stop-color="#f79a8e" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cat-iris" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#f0b13c"/><stop offset="1" stop-color="#a8641a"/></radialGradient>
+  <clipPath id="cat-head"><path d="${HEAD}"/></clipPath>
 </defs>`
 
-const ear = (cls: string, flip = false) => `<g${flip ? ' transform="translate(240 0) scale(-1 1)"' : ''}><g class="${cls}">
-  <path d="M50 108C39 74 36 38 43 17c2-6 7-7 12-3 21 14 40 32 53 52z" fill="url(#cat-fur)" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M58 89C51 66 48 45 51 31c14 10 27 22 36 36z" fill="url(#cat-ear)"/>
-  <path d="M62 86q-1-14-5-24M70 80q-2-12-7-21" ${stroke(3, '#fff4ec')}/></g></g>`
+const eye = `<ellipse cx="80" cy="114" rx="17" ry="19" fill="url(#cat-iris)" ${outline()}/>
+  <ellipse cx="81" cy="114" rx="11.5" ry="14.5" fill="#2c1a18"/>
+  <circle cx="75" cy="106" r="6" fill="#fff"/><circle cx="86" cy="121" r="3" fill="#fff" opacity=".9"/>`
+const openEyes = eye + `<g transform="translate(80 0)">${eye}</g>`
 
-export const catHead = (mood: Mood): string => `
-  ${ear('cat-ear-l')}${ear('cat-ear-r', true)}
-  <path d="M120 60C167 60 198 88 198 126c0 36-34 58-78 58s-78-22-78-58C42 88 73 60 120 60z" fill="url(#cat-fur)"/>
+const EYES: Record<Mood, string> = {
+  asleep: `<path d="M65 114q15 12 30 0M145 114q15 12 30 0" ${stroke(4.5)}/>`,
+  happy: openEyes,
+  alert: openEyes,
+  worried: `${openEyes}<path d="M62 91q10-9 22-10M178 91q-10-9-22-10" ${stroke(4)}/>`,
+}
+
+const smile = `<path d="M120 138v4M108 142q6 8 12 0 6 8 12 0" ${stroke(3.4)}/>`
+const MOUTHS: Record<Mood, string> = {
+  asleep: smile,
+  happy: `<path d="M111 146q9 20 18 0z" fill="#d9626a" ${outline(3.2)}/><path d="M120 138v4M106 141q7 9 14 1 7 8 14-1" ${stroke(3.4)}/>`,
+  alert: smile,
+  worried: `<path d="M120 138v4M111 150q9-9 18 0" ${stroke(3.4)}/>`,
+}
+
+const EAR = `<path d="M47 94C39 66 38 36 45 18c3-7 9-8 15-3 17 13 34 26 45 38z" fill="url(#cat-fur)" ${outline()}/>
+  <path d="M55 74C51 58 50 42 54 31c13 9 24 18 32 27z" fill="url(#cat-ear)"/>`
+
+const head = (mood: Mood): string => {
+  const droop = mood === 'worried' ? ' transform="rotate(-16 70 74)"' : ''
+  const ear = (cls: string) => `<g${droop}><g class="${cls}">${EAR}</g></g>`
+  return `${ear('cat-ear-l')}${mirror(ear('cat-ear-r'))}
+  <path d="${HEAD}" fill="url(#cat-fur)"/>
   <g clip-path="url(#cat-head)">
-    <path d="M124 56c-4 22 4 38 24 42 22 4 42-2 50-20L176 50z" fill="#ecd3a8" opacity=".75"/>
-    <path d="M44 92c14 10 30 6 38-8 5-9 4-18 0-26L50 66z" fill="#ecd3a8" opacity=".5"/>
-    <path d="M42 140c10 34 50 44 78 44s68-10 78-44v50H42z" fill="#e6d3c8" opacity=".55"/>
-    <ellipse cx="68" cy="143" rx="14" ry="8" fill="#f5b3a6" opacity=".6"/><ellipse cx="172" cy="143" rx="14" ry="8" fill="#f5b3a6" opacity=".6"/>
+    <ellipse cx="160" cy="54" rx="50" ry="34" fill="url(#cat-cream)"/><ellipse cx="70" cy="56" rx="38" ry="26" fill="url(#cat-cream)" opacity=".7"/>
+    <circle cx="58" cy="139" r="19" fill="url(#cat-blush)"/><circle cx="182" cy="139" r="19" fill="url(#cat-blush)"/>
   </g>
-  <path d="M120 60C167 60 198 88 198 126c0 36-34 58-78 58s-78-22-78-58C42 88 73 60 120 60z" ${stroke(5)}/>
-  <path d="M112 72v11M121 70v14M130 72v11" ${stroke(3.4, '#d9b985')}/>
+  <path d="${HEAD}" ${stroke(4)}/>
   <g class="cat-eyes">${EYES[mood]}</g>
   ${MOUTHS[mood]}
-  <path d="M109 134q11-6 22 0c2 2 0 5-3 7l-8 6-8-6c-3-2-5-5-3-7z" fill="#ee8c8e" stroke="${LINE}" stroke-width="3.4" stroke-linejoin="round"/>
-  <path d="M114 136q5-2 9 0" ${stroke(2.2, '#ffd0cd')}/>
-  <g fill="#9a5b3c"><circle cx="134" cy="143" r="1.9"/><circle cx="138" cy="139" r="1.3"/><circle cx="131" cy="148" r="1.4"/><circle cx="139" cy="146" r="1.2"/><circle cx="105" cy="141" r="1.3"/></g>
-  <path d="M58 146q-22-3-39 1M60 155q-19 2-34 11M182 146q22-3 39 1M180 155q19 2 34 11" ${stroke(2.6, '#a8958c')}/>`
+  <path d="M112 130q8-4 16 0c2 1 1 3-1 5l-7 5-7-5c-2-2-3-4-1-5z" fill="#f08b8d" ${outline(2.8)}/>
+  <g fill="#a8694a" opacity=".85"><circle cx="133" cy="135" r="1.4"/><circle cx="137" cy="139" r="1.1"/><circle cx="104" cy="136" r="1.1"/></g>
+  <path d="M45 128l-24-4M45 138l-23 4M195 128l24-4M195 138l23 4" ${stroke(2.2, '#b8a096')}/>`
+}
 
-/** Collar with the lime tab and steel ring. */
-const COLLAR = `
-  <path d="M72 183q48 27 96 0l3 14q-51 29-102 0z" fill="#f47a14" stroke="${LINE}" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M80 191q40 19 80 0" ${stroke(2.4, '#ffb066')}/>
-  <rect x="112" y="199" width="16" height="15" rx="4" fill="#b7cf2c" stroke="${LINE}" stroke-width="3.6"/>
-  <circle cx="120" cy="222" r="8.5" fill="none" stroke="${LINE}" stroke-width="7"/><circle cx="120" cy="222" r="8.5" fill="none" stroke="#c9d0d8" stroke-width="3.4"/>`
+const COLLAR = `<path d="M80 164q40 20 80 0l3 11q-43 23-86 0z" fill="#f47a14" ${outline(3.6)}/>
+  <rect x="114" y="179" width="12" height="11" rx="3" fill="#b7cf2c" ${outline(3)}/>
+  <circle cx="120" cy="197" r="6.5" ${stroke(6)}/><circle cx="120" cy="197" r="6.5" ${stroke(2.8, '#d5dbe2')}/>`
 
-const BODY = `
-  <g class="cat-tail"><path d="M176 268c44 4 52-30 34-46-8-7-18 0-13 9" ${stroke(25)}/><path d="M176 268c44 4 52-30 34-46-8-7-18 0-13 9" ${stroke(16, '#f8eee5')}/></g>
-  <path d="M78 178c-20 24-30 62-25 104h134c5-42-5-80-25-104z" fill="url(#cat-fur)" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M97 210c-8 24-8 44-4 72h54c4-28 4-48-4-72-16 8-30 8-46 0z" fill="#fffdfa"/>
-  <path d="M61 239c8-3 15 1 17 12l2 31H56c-1-17 0-32 5-43z" fill="#ecd3a8" opacity=".45"/>
-  <path d="M92 282c-4-16 2-25 13-25s17 9 14 25M121 282c-3-16 3-25 14-25s17 9 13 25" fill="#fffdf9" stroke="${LINE}" stroke-width="4.5"/>
-  <path d="M102 273v9M110 273v9M131 273v9M139 273v9" ${stroke(3)}/>`
+const TAIL = 'M170 250c36 6 50-18 38-37-6-9-17-6-16 4'
+const BODY = `<g class="cat-tail"><path d="${TAIL}" ${stroke(25)}/><path d="${TAIL}" ${stroke(17, '#fbf1e7')}/></g>
+  <path d="M82 160C62 184 54 214 58 240c2 18 18 24 62 24s60-6 62-24c4-26-4-56-24-80z" fill="url(#cat-fur)" ${outline()}/>
+  <ellipse cx="76" cy="226" rx="17" ry="24" fill="url(#cat-cream)" opacity=".7"/>`
 
-/** A limb: a thick outline with a slightly thinner coat-colored line on top. */
-const limb = (d: string, width: number) => `<path d="${d}" ${stroke(width)}/><path d="${d}" ${stroke(width - 9, '#fbf2ea')}/>`
+const foot = `<path d="M62 262c-6-14 3-24 17-24s23 10 17 24z" fill="#fffefb" ${outline()}/><path d="M74 253v8M84 253v8" ${stroke(2.8)}/>`
+const FEET = foot + mirror(foot)
 
-/** A raised paw showing its pink pads, drawn on the left and mirrored for the right. */
-const raisedArm = (cls: string, flip = false) => `<g${flip ? ' transform="translate(240 0) scale(-1 1)"' : ''}><g class="${cls}">
-  ${limb('M94 208C58 214 18 196 2 156', 32)}
-  <path d="M-19 146c-8-6-7-17 1-19-2-10 9-16 16-9 7-7 18-1 16 8 9 1 12 12 5 19 3 14-7 23-18 23s-22-9-20-22z" fill="#fffdf9" stroke="${LINE}" stroke-width="4.5" stroke-linejoin="round"/>
-  <path d="M-9 151c0-8 5-11 9-11s10 3 10 10c0 6-5 8-10 8s-9-2-9-7z" fill="#f2a0a0"/>
-  <g fill="#f2a0a0"><circle cx="-12" cy="135" r="3.6"/><circle cx="-1" cy="129" r="3.8"/><circle cx="11" cy="134" r="3.6"/></g></g></g>`
+const PAWS_DOWN = `<path d="M96 262c-3-18-3-34 0-48M144 262c3-18 3-34 0-48" ${stroke(3.4)}/>
+  <path d="M93 263c-4-14 3-21 13-21s16 7 13 21zM121 263c-3-14 3-21 13-21s17 7 13 21z" fill="#fffefb" ${outline()}/>
+  <path d="M102 255v7M110 255v7M130 255v7M138 255v7" ${stroke(2.8)}/>`
 
-/** Mid-leap with both paws in the air. */
-const LEAP = `
-  <g class="cat-tail-leap">${limb('M160 262c40 22 74 2 70-30-2-18-20-22-26-10', 25)}</g>
-  ${raisedArm('cat-arm-l')}${raisedArm('cat-arm-r', true)}
-  <g class="cat-leg">${limb('M98 262c-8 16-12 28-10 42', 36)}<path d="M74 308c-4 14 4 20 15 20s18-7 15-20" fill="#fffdf9" stroke="${LINE}" stroke-width="4.5" stroke-linecap="round"/><path d="M84 320v7M94 320v7" ${stroke(3)}/></g>
-  <path d="M80 180c-14 24-18 52-10 76 8 22 30 30 52 29 26-1 46-12 50-36 4-24-2-48-12-69z" fill="url(#cat-fur)" stroke="${LINE}" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M98 208c-8 20-8 42 2 58 12 10 34 9 44-1 8-17 7-38-1-57-14 8-30 8-45 0z" fill="#fffdfa"/>
-  ${limb('M150 262c14 4 28 12 34 22', 36)}<path d="M178 268c14-2 24 4 24 15s-9 18-20 16-18-9-16-17" fill="#fffdf9" stroke="${LINE}" stroke-width="4.5" stroke-linecap="round"/><path d="M193 280l7-1M192 290l7 2" ${stroke(3)}/>`
+const COIN = `<g transform="translate(-13 2)"><circle cx="126" cy="230" r="21" fill="#f6bd2f" ${outline()}/><circle cx="126" cy="230" r="14.5" ${stroke(2.2, '#c98a12')}/>
+  <path d="M121 240v-19h6a5.5 5.5 0 010 11h-6M116 224h19M116 229h19" ${stroke(2.8, '#8a5a08')}/></g>`
 
-const svg = (viewBox: string, cls: string, content: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" class="${cls}">${DEFS}${content}</svg>`
+/** Limbs are filled first and outlined with an open line, so they blend into the body. */
+const limb = (d: string) => `<path d="${d}" fill="#fffcf7"/><path d="${d}" ${stroke(4)}/>`
 
-export const catSitting = (mood: Mood): string =>
-  svg('8 4 230 278', 'cat-sit', BODY + COLLAR + catHead(mood))
+const COIN_PAW = `${limb('M160 196c-5 11-13 17-23 20-11 4-10 21 3 23 17 3 32-8 35-26')}<path d="M134 224h7M136 231h6" ${stroke(2.8)}/>`
+const RAISED = `<g class="cat-arm">${limb('M84 176C66 180 50 172 40 157c6-14-3-31-19-33-17-2-30 11-29 27 1 12 8 20 18 23 9 24 32 42 58 41')}
+  <ellipse cx="16" cy="152" rx="8.5" ry="6.5" fill="#f4a3a1"/><g fill="#f4a3a1"><circle cx="4" cy="143" r="3.6"/><circle cx="15" cy="137" r="3.9"/><circle cx="27" cy="142" r="3.6"/></g></g>`
 
-export const catLeaping = (): string =>
-  svg('-26 4 292 330', 'cat-float', LEAP + COLLAR + catHead('happy'))
+const svg = (cls: string, x: number, content: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 6 ${226 - x} ${x < 0 ? 272 : 262}" class="${cls}">${DEFS}${content}</svg>`
+
+export const catArt = (mood: Mood): string =>
+  mood === 'happy'
+    ? svg('', -16, `<ellipse class="cat-shadow" cx="122" cy="270" rx="74" ry="6" fill="#2a1408" opacity=".28"/><g class="cat-float">${BODY + RAISED + FEET + COIN + COIN_PAW + COLLAR + head(mood)}</g>`)
+    : svg('cat-sit', 6, BODY + FEET + PAWS_DOWN + COLLAR + head(mood))
 
 /** Head only, placed inside a square for the app icon. `scale` is the head's share of the square. */
 export const catIcon = (scale: number, radius: number): string => {
   const s = (512 * scale) / 206
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${DEFS}
   <rect width="512" height="512" rx="${radius}" fill="#f47a14"/>
-  <g transform="translate(${256 - 120 * s} ${256 - 99 * s}) scale(${s})">${catHead('happy')}</g></svg>`
+  <g transform="translate(${256 - 120 * s} ${256 - 93 * s}) scale(${s})">${head('happy')}</g></svg>`
 }
