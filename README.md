@@ -14,15 +14,9 @@ npm run icons          # redraw the app icons from src/ui/catArt.ts
 ```
 
 ## Publish on GitHub Pages
-1. Create an empty repository on GitHub. On the free plan it must be public. The code is then public; your expenses never are.
-2. In this folder:
-   ```
-   git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPO.git
-   git push -u origin main
-   ```
-3. On GitHub, open Settings, then Pages, and set Source to "GitHub Actions".
-4. Open the Actions tab and re-run "Test and publish" if the first run failed before step 3.
-5. The app is at `https://YOUR-USERNAME.github.io/YOUR-REPO/`.
+Every push to `main` runs the tests and publishes the app at https://vskib.github.io/yuki/.
+This needs one setting, once: Settings, then Pages, then set Source to "GitHub Actions".
+If a run failed before that was set, re-run it from the Actions tab.
 
 ## Install on your phone
 - **Android (Chrome):** open the link, tap the menu, then "Add to Home screen" and "Install".
