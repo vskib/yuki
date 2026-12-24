@@ -32,6 +32,8 @@
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.
 - "Can I afford this?" only calculates. It saves nothing unless the user goes on to add the expense.
+- A six-step tour led by Yuki opens on its own only when there are no records and it has not been seen.
+  It can be replayed from the bottom of the Money tab.
 - A backup reminder shows on Today when there are new records and the last backup is a week old. The
   backup date is kept in localStorage because it belongs to the phone, not the records.
 

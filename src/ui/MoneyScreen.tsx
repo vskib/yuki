@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarClock, Check, HandCoins, Hourglass, PiggyBank, Plus, ReceiptText, Trash2, Wallet as WalletIcon, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, CalendarClock, Check, HandCoins, Hourglass, PawPrint, PiggyBank, Plus, ReceiptText, Trash2, Wallet as WalletIcon, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { sum } from '../core/budget'
 import { formatDay } from '../core/dates'
@@ -25,12 +25,13 @@ interface Props {
   onWallet: (wallet: Wallet) => void
   onTransfer: () => void
   onGoal: (goal?: Goal) => void
+  onTour: () => void
 }
 
 const wideButton = 'mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent'
 const SHORT_LIST = 5
 
-export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, onPay, onWallet, onTransfer, onGoal }: Props) {
+export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, onPay, onWallet, onTransfer, onGoal, onTour }: Props) {
   const plan = data.plan ?? EMPTY_PLAN
   const [all, setAll] = useState(false)
 
@@ -79,6 +80,9 @@ export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, o
       <Goals goals={plan.goals ?? []} onOpen={onGoal} onBuy={onPay} />
       <Savings saved={plan.savings} />
       <BackupSection data={data} />
+      <button type="button" onClick={onTour} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-card font-bold text-accent shadow-soft">
+        <PopIcon icon={PawPrint} size={20} /> Watch Yuki's tour again
+      </button>
     </div>
   )
 }

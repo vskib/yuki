@@ -16,6 +16,8 @@ import { PopIcon } from './ui/PopIcon'
 import { Sheet } from './ui/Sheet'
 import { Today } from './ui/Today'
 import { useToast } from './ui/Toast'
+import { Tour } from './ui/Tour'
+import { markTourSeen, tourSeen } from './ui/tourSeen'
 import { BalanceForm, TransferForm } from './ui/WalletSheets'
 import { useToday } from './ui/useToday'
 
@@ -35,6 +37,9 @@ export function App() {
   // The form outlives `open` so it can stay visible while the sheet slides away.
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<Form>({ kind: 'expense' })
+  // Null until the tour is opened or closed by hand; before that, only a new user sees it.
+  const [tour, setTour] = useState<boolean | null>(null)
+  const [seen] = useState(tourSeen)
   const toast = useToast()
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
     onOfflineReady: () => toast('Ready to use offline'),
@@ -55,8 +60,13 @@ export function App() {
   const edit = (expense: Expense) => show({ kind: 'expense', expense })
   const addMoney = () => show({ kind: 'income' })
   const close = () => setOpen(false)
+  const endTour = () => {
+    markTourSeen()
+    setTour(false)
+  }
 
   if (!data) return null
+  const isNew = !seen && !data.plan && data.incomes.length === 0 && data.expenses.length === 0
   const goal = form.kind === 'goal' && data.plan?.goals?.find((g) => g.id === form.id)
   return (
     <div className="mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+120px)]">
@@ -79,6 +89,7 @@ export function App() {
             onEditMoney={(income) => show({ kind: 'income', income })}
             onArrived={(waiting) => show({ kind: 'income', waiting })}
             onWallet={(wallet) => show({ kind: 'wallet', wallet })}
+            onTour={() => setTour(true)}
             onTransfer={() => show({ kind: 'transfer' })}
             onGoal={(goal?: Goal) => show({ kind: 'goal', id: goal?.id })}
             onPay={(bill) => show({ kind: 'expense', bill })}
@@ -128,6 +139,7 @@ export function App() {
         {goal && <GoalForm goal={goal} data={data} today={today} onClose={close} />}
         {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}
       </Sheet>
+      <Tour open={tour ?? isNew} onClose={endTour} onStart={() => { endTour(); addMoney() }} />
     </div>
   )
 }
