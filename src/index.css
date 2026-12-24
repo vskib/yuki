@@ -71,6 +71,9 @@
 @keyframes wave { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
 
 @layer base {
+  /* Scrolling still works; only the bar is hidden. */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
   html { background: var(--c-page); -webkit-tap-highlight-color: transparent; }
   body { font-family: var(--font-sans); color: var(--c-ink); overscroll-behavior-y: contain; }
   h1, h2, h3 { font-family: var(--font-display); }
