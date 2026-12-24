@@ -1,31 +1,70 @@
-import { ChartColumn, Flame, Scale } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, ChartColumn, Flame, Hourglass, Scale } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo, useState, type PointerEvent } from 'react'
+import { computeBudget, sum, type Budget } from '../core/budget'
 import { formatDay } from '../core/dates'
 import { spendingReport, streak, type SpendingReport } from '../core/insights'
 import { formatMoney } from '../core/money'
-import type { AppData } from '../core/types'
+import { WALLETS, type AppData, type Wallet } from '../core/types'
+import { walletBalances } from '../core/wallets'
 import { CATEGORY_STYLE } from './categories'
 import { Mascot } from './Mascot'
 import { PopIcon } from './PopIcon'
+import { WalletBadge } from './wallets'
 
 const RANGES = [7, 30]
 
-export function Insights({ data: { expenses }, today }: { data: AppData; today: string }) {
+interface Props {
+  data: AppData
+  today: string
+  onWallet: (wallet: Wallet) => void
+}
+
+export function Dashboard({ data, today, onWallet }: Props) {
+  const { expenses, incomes } = data
+  const budget = useMemo(() => computeBudget(data, today), [data, today])
+  const balances = useMemo(() => walletBalances(data, today), [data, today])
   const [length, setLength] = useState(7)
   const report = useMemo(() => spendingReport(expenses, today, length), [expenses, today, length])
+  const average = useMemo(() => spendingReport(expenses, today, 7).average, [expenses, today])
   const days = useMemo(() => streak(expenses, today), [expenses, today])
+  const arrived = sum(incomes.filter((i) => i.date >= report.days[0]!.date && i.date <= today))
   const change = report.total - report.previousTotal
 
   return (
     <div className="space-y-4 px-4">
-      <h1 className="px-1 text-[28px] font-bold">Insights</h1>
+      <h1 className="px-1 text-[28px] font-bold">Dashboard</h1>
+
+      <section className="rounded-[26px] bg-card p-5 shadow-soft">
+        <h2 className="font-sans font-semibold text-soft">All your money</h2>
+        <p className="font-display text-4xl font-bold break-words">{formatMoney(WALLETS.reduce((t, w) => t + balances[w], 0))}</p>
+        {budget.status !== 'no-money' && <Split budget={budget} savings={data.plan?.savings ?? 0} />}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {WALLETS.map((wallet) => (
+            <button key={wallet} type="button" onClick={() => onWallet(wallet)} className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-well p-2.5 text-left">
+              <WalletBadge wallet={wallet} />
+              <span className="min-w-0">
+                <span className="block text-sm text-soft">{wallet}</span>
+                <span className={`block font-display font-bold break-words ${balances[wallet] < 0 ? 'text-bad' : ''}`}>{formatMoney(balances[wallet])}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <Forecast budget={budget} average={average} />
+
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Range">
         {RANGES.map((n) => (
           <button key={n} type="button" aria-pressed={length === n} onClick={() => setLength(n)} className="h-11 rounded-full bg-card font-semibold shadow-soft aria-pressed:bg-collar aria-pressed:text-collar-ink">
             Last {n} days
           </button>
         ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <Fact icon={ArrowDownLeft} label="Money in" value={formatMoney(arrived)} />
+        <Fact icon={ArrowUpRight} label="Money out" value={formatMoney(report.total)} />
       </div>
 
       {report.total === 0 ? (
@@ -88,6 +127,56 @@ export function Insights({ data: { expenses }, today }: { data: AppData; today: 
         </>
       )}
     </div>
+  )
+}
+
+type ActiveMoney = Exclude<Budget, { status: 'no-money' }>
+
+/** How the money you hold divides between spending, bills and savings. */
+function Split({ budget, savings }: { budget: ActiveMoney; savings: number }) {
+  const parts = [
+    { label: 'To spend', amount: budget.moneyLeft, color: 'bg-[#f47a14] dark:bg-[#e06c0c]' },
+    { label: 'Bills', amount: budget.held - savings, color: 'bg-[#2a78d6] dark:bg-[#3987e5]' },
+    { label: 'Savings', amount: savings, color: 'bg-[#1baf7a] dark:bg-[#199e70]' },
+  ]
+  return (
+    <div className="mt-3">
+      {budget.moneyLeft >= 0 && budget.received > budget.spent && (
+        <div aria-hidden className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+          {parts.filter((p) => p.amount > 0).map((p) => (
+            <motion.span key={p.label} className={`min-w-1 ${p.color}`} initial={{ flexGrow: 0 }} animate={{ flexGrow: p.amount }} style={{ flexBasis: 0 }} transition={{ duration: 0.5, ease: 'easeOut' }} />
+          ))}
+        </div>
+      )}
+      <dl className="mt-3 grid grid-cols-3 gap-2">
+        {parts.map((p) => (
+          <div key={p.label} className="min-w-0">
+            <dt className="flex items-center gap-1.5 text-sm text-soft"><span aria-hidden className={`size-2.5 shrink-0 rounded-full ${p.color}`} />{p.label}</dt>
+            <dd className={`font-display font-bold break-words ${p.amount < 0 ? 'text-bad' : ''}`}>{formatMoney(p.amount)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+/** Whether the money lasts at the pace of the past week. */
+function Forecast({ budget, average }: { budget: Budget; average: number }) {
+  if (budget.status !== 'active' || budget.moneyLeft <= 0 || average <= 0) return null
+  // Money left already excludes today's spending, so this counts the days after today.
+  const lasts = Math.floor(budget.moneyLeft / average)
+  const short = budget.daysLeft - 1 - lasts
+  const plural = (n: number) => `${n} day${n === 1 ? '' : 's'}`
+  return (
+    <section className="flex items-center gap-3 rounded-[26px] bg-card p-4 shadow-soft">
+      <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${short > 0 ? 'bg-bad-tint text-bad' : 'bg-tint text-accent'}`}><PopIcon icon={Hourglass} size={20} /></span>
+      <div>
+        <p className="font-semibold">
+          {short > 0 ? `Your money may run out ${plural(short)} early.` : `Your money should last until ${formatDay(budget.until, 'short')}.`}
+        </p>
+        <p className="text-sm text-soft">Based on {formatMoney(average)} a day, your average this past week.</p>
+      </div>
+    </section>
   )
 }
 

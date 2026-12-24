@@ -1,4 +1,4 @@
-import { CalendarClock, Flame, Gauge, HandCoins, Hourglass, Info, Palette, Plus, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarClock, Flame, Gauge, HandCoins, Hourglass, Info, Plus, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
 import { computeBudget, isCounted, overspend, sum, type Budget } from '../core/budget'
@@ -15,7 +15,6 @@ import { Mascot } from './Mascot'
 import { UntilEditor } from './MoneyScreen'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
-import { useLook } from './useLook'
 import { useOnce } from './useOnce'
 
 interface Props {
@@ -23,15 +22,13 @@ interface Props {
   today: string
   onEdit: (e: Expense) => void
   onAddMoney: () => void
-  onDesign: () => void
 }
 
-export function Today({ data, today, onEdit, onAddMoney, onDesign }: Props) {
+export function Today({ data, today, onEdit, onAddMoney }: Props) {
   const { expenses, incomes, plan } = data
   const budget = useMemo(() => computeBudget(data, today), [data, today])
   const picks = useMemo(() => quickPicks(expenses, today), [expenses, today])
   const days = useMemo(() => streak(expenses, today), [expenses, today])
-  const { pattern } = useLook()
   const once = useOnce()
   const todays = expenses.filter((e) => e.date === today)
   const message = catSays(budget)
@@ -46,21 +43,16 @@ export function Today({ data, today, onEdit, onAddMoney, onDesign }: Props) {
             <p className="text-soft">{budget.daysLeft === 1 ? 'Last day for this money' : `${budget.daysLeft} days to make it last`}</p>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
         {days > 1 && (
           <p className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-tint px-3 font-display font-bold text-accent">
             <PopIcon icon={Flame} size={20} pop={days} /> {days}
             <span className="sr-only">days in a row logged</span>
           </p>
         )}
-          <button type="button" aria-label="Change the design" onClick={onDesign} className="grid size-11 place-items-center rounded-full bg-tint text-accent">
-            <PopIcon icon={Palette} size={20} />
-          </button>
-        </div>
       </header>
 
       <section aria-label="Budget status" className="relative mt-5 flex min-h-40 items-end">
-        <div className={`absolute inset-x-0 bottom-0 h-28 transition-colors duration-500 pattern-${pattern} ${worried ? 'bg-[#bf2237]' : 'bg-collar'}`} />
+        <div className={`absolute inset-x-0 bottom-0 h-28 transition-colors duration-500 ${worried ? 'bg-[#bf2237]' : 'bg-collar'}`} />
         <Mascot mood={message.mood} className={`relative shrink-0 [&_svg]:block [&_svg]:overflow-visible ${message.mood === 'happy' ? 'mb-2 ml-2.5 w-[136px]' : 'ml-2 w-32'}`} />
         <motion.div
           key={message.text}

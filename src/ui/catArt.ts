@@ -1,6 +1,6 @@
 /**
  * Yuki, the mascot, drawn from the owner's cat: white coat with soft cream shading, tall pink ears, a pink
- * nose with a few brown freckles, and an orange collar with a lime tab and steel ring, over a hoodie.
+ * nose with a few brown freckles, and an orange collar with a lime tab and steel ring, over a grey hoodie.
  * When happy it raises a paw and holds a coin, like a lucky cat.
  * Plain SVG text so the app and the icon script share one drawing.
  */
@@ -15,21 +15,13 @@ const mirror = (content: string) => `<g transform="translate(240 0) scale(-1 1)"
 
 const HEAD = 'M120 42C168 42 199 70 201 106C202 118 204 125 201 135C194 161 160 174 120 174S46 161 39 135C36 125 38 118 39 106C41 70 72 42 120 42Z'
 
-export interface HoodieColors {
-  top: string
-  bottom: string
-  rib: string
-  hood: string
-}
-const GREY: HoodieColors = { top: '#b9bdc6', bottom: '#8f95a1', rib: '#6d727e', hood: '#cbced5' }
-
-const defs = (hoodie: HoodieColors) => `<defs>
+const DEFS = `<defs>
   <linearGradient id="cat-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffefb"/><stop offset="1" stop-color="#f7ebe0"/></linearGradient>
   <linearGradient id="cat-ear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2a9a3"/><stop offset="1" stop-color="#fbd9d0"/></linearGradient>
   <radialGradient id="cat-cream"><stop offset="0" stop-color="#ecc98f" stop-opacity=".75"/><stop offset="1" stop-color="#ecc98f" stop-opacity="0"/></radialGradient>
   <radialGradient id="cat-blush"><stop offset="0" stop-color="#f79a8e" stop-opacity=".6"/><stop offset="1" stop-color="#f79a8e" stop-opacity="0"/></radialGradient>
   <radialGradient id="cat-iris" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#f0b13c"/><stop offset="1" stop-color="#a8641a"/></radialGradient>
-  <linearGradient id="cat-hoodie" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hoodie.top}"/><stop offset="1" stop-color="${hoodie.bottom}"/></linearGradient>
+  <linearGradient id="cat-hoodie" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9bdc6"/><stop offset="1" stop-color="#8f95a1"/></linearGradient>
   <clipPath id="cat-head"><path d="${HEAD}"/></clipPath>
 </defs>`
 
@@ -78,24 +70,25 @@ const COLLAR = `<path d="M80 164q40 20 80 0l3 11q-43 23-86 0z" fill="#f47a14" ${
   <circle cx="120" cy="197" r="6.5" ${stroke(6)}/><circle cx="120" cy="197" r="6.5" ${stroke(2.8, '#d5dbe2')}/>`
 
 /** Ribbed trim for the hem and cuffs. */
-const trim = (d: string, width: number, rib: string) => `<path d="${d}" ${stroke(width)}/><path d="${d}" ${stroke(width - 6, rib)}/>`
+const RIB = '#6d727e'
+const trim = (d: string, width: number) => `<path d="${d}" ${stroke(width)}/><path d="${d}" ${stroke(width - 6, RIB)}/>`
 
 /** The hood lying behind the neck, with its drawstrings. */
-const hood = (color: string) => `<path d="M60 150c-4 32 26 56 60 56s64-24 60-56z" fill="${color}" ${outline()}/>
+const HOOD = `<path d="M60 150c-4 32 26 56 60 56s64-24 60-56z" fill="#cbced5" ${outline()}/>
   <path d="M97 199q-3 12 0 23M143 199q3 12 0 23" ${stroke(6)}/><path d="M97 199q-3 12 0 23M143 199q3 12 0 23" ${stroke(2.6, '#fffaf2')}/>`
 
 const TAIL = 'M170 250c36 6 50-18 38-37-6-9-17-6-16 4'
-const body = (rib: string) => `<g class="cat-tail"><path d="${TAIL}" ${stroke(25)}/><path d="${TAIL}" ${stroke(17, '#fbf1e7')}/></g>
+const BODY = `<g class="cat-tail"><path d="${TAIL}" ${stroke(25)}/><path d="${TAIL}" ${stroke(17, '#fbf1e7')}/></g>
   <path d="M82 160C62 184 54 214 58 240c2 18 18 24 62 24s60-6 62-24c4-26-4-56-24-80z" fill="url(#cat-hoodie)" ${outline()}/>
-  <path d="M60 246q60 22 120 0l-2 10q-10 8-58 8t-58-8z" fill="${rib}" ${outline(3.4)}/>`
+  <path d="M60 246q60 22 120 0l-2 10q-10 8-58 8t-58-8z" fill="${RIB}" ${outline(3.4)}/>`
 
 const foot = `<path d="M62 262c-6-14 3-24 17-24s23 10 17 24z" fill="#fffefb" ${outline()}/><path d="M74 253v8M84 253v8" ${stroke(2.8)}/>`
 const FEET = foot + mirror(foot)
 
-const pawsDown = (rib: string) => `<path d="M95 250c-3-14-3-24-1-34M145 250c3-14 3-24 1-34M120 250v-20" ${stroke(3.4)}/>
+const PAWS_DOWN = `<path d="M95 250c-3-14-3-24-1-34M145 250c3-14 3-24 1-34M120 250v-20" ${stroke(3.4)}/>
   <path d="M93 263c-4-14 3-21 13-21s16 7 13 21zM121 263c-3-14 3-21 13-21s17 7 13 21z" fill="#fffefb" ${outline()}/>
   <path d="M102 255v7M110 255v7M130 255v7M138 255v7" ${stroke(2.8)}/>
-  ${trim('M97 245h19M124 245h19', 12, rib)}`
+  ${trim('M97 245h19M124 245h19', 12)}`
 
 const COIN = `<g transform="translate(-13 2)"><circle cx="126" cy="230" r="21" fill="#f6bd2f" ${outline()}/><circle cx="126" cy="230" r="14.5" ${stroke(2.2, '#c98a12')}/>
   <path d="M121 240v-19h6a5.5 5.5 0 010 11h-6M116 224h19M116 229h19" ${stroke(2.8, '#8a5a08')}/></g>`
@@ -103,24 +96,24 @@ const COIN = `<g transform="translate(-13 2)"><circle cx="126" cy="230" r="21" f
 /** Limbs are filled first and outlined with an open line, so they blend into the body. */
 const limb = (d: string) => `<path d="${d}" fill="#fffcf7"/><path d="${d}" ${stroke(4)}/>`
 
-const coinPaw = (rib: string) => `${limb('M160 196c-5 11-13 17-23 20-11 4-10 21 3 23 17 3 32-8 35-26')}<path d="M134 224h7M136 231h6" ${stroke(2.8)}/>
-  <path d="M160 194c-3 8-7 13-12 17l7 26c12-3 20-12 21-26z" fill="url(#cat-hoodie)"/><path d="M160 194c-3 8-7 13-12 17M155 237c12-3 20-12 21-26" ${stroke(4)}/>${trim('M150 213l6 21', 12, rib)}`
-const raised = (rib: string) => `<g class="cat-arm">${limb('M84 176C66 180 50 172 40 157c6-14-3-31-19-33-17-2-30 11-29 27 1 12 8 20 18 23 9 24 32 42 58 41')}
-  <path d="M90 172C68 180 52 172 42 159L21 193C32 206 48 215 68 215H92z" fill="url(#cat-hoodie)"/><path d="M84 176C66 180 50 172 42 159M21 193C32 206 48 215 68 215" ${stroke(4)}/>${trim('M41 162L23 189', 13, rib)}
+const COIN_PAW = `${limb('M160 196c-5 11-13 17-23 20-11 4-10 21 3 23 17 3 32-8 35-26')}<path d="M134 224h7M136 231h6" ${stroke(2.8)}/>
+  <path d="M160 194c-3 8-7 13-12 17l7 26c12-3 20-12 21-26z" fill="url(#cat-hoodie)"/><path d="M160 194c-3 8-7 13-12 17M155 237c12-3 20-12 21-26" ${stroke(4)}/>${trim('M150 213l6 21', 12)}`
+const RAISED = `<g class="cat-arm">${limb('M84 176C66 180 50 172 40 157c6-14-3-31-19-33-17-2-30 11-29 27 1 12 8 20 18 23 9 24 32 42 58 41')}
+  <path d="M90 172C68 180 52 172 42 159L21 193C32 206 48 215 68 215H92z" fill="url(#cat-hoodie)"/><path d="M84 176C66 180 50 172 42 159M21 193C32 206 48 215 68 215" ${stroke(4)}/>${trim('M41 162L23 189', 13)}
   <ellipse cx="16" cy="152" rx="8.5" ry="6.5" fill="#f4a3a1"/><g fill="#f4a3a1"><circle cx="4" cy="143" r="3.6"/><circle cx="15" cy="137" r="3.9"/><circle cx="27" cy="142" r="3.6"/></g></g>`
 
-const svg = (cls: string, x: number, hoodie: HoodieColors, content: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 6 ${226 - x} ${x < 0 ? 272 : 262}" class="${cls}">${defs(hoodie)}${content}</svg>`
+const svg = (cls: string, x: number, content: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 6 ${226 - x} ${x < 0 ? 272 : 262}" class="${cls}">${DEFS}${content}</svg>`
 
-export const catArt = (mood: Mood, hoodie: HoodieColors = GREY): string =>
+export const catArt = (mood: Mood): string =>
   mood === 'happy'
-    ? svg('', -16, hoodie, `<ellipse class="cat-shadow" cx="122" cy="270" rx="74" ry="6" fill="#2a1408" opacity=".28"/><g class="cat-float">${body(hoodie.rib) + raised(hoodie.rib) + FEET + hood(hoodie.hood) + COIN + coinPaw(hoodie.rib) + COLLAR + head(mood)}</g>`)
-    : svg('cat-sit', 6, hoodie, body(hoodie.rib) + FEET + pawsDown(hoodie.rib) + hood(hoodie.hood) + COLLAR + head(mood))
+    ? svg('', -16, `<ellipse class="cat-shadow" cx="122" cy="270" rx="74" ry="6" fill="#2a1408" opacity=".28"/><g class="cat-float">${BODY + RAISED + FEET + HOOD + COIN + COIN_PAW + COLLAR + head(mood)}</g>`)
+    : svg('cat-sit', 6, BODY + FEET + PAWS_DOWN + HOOD + COLLAR + head(mood))
 
 /** Head only, placed inside a square for the app icon. `scale` is the head's share of the square. */
 export const catIcon = (scale: number, radius: number): string => {
   const s = (512 * scale) / 206
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${defs(GREY)}
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">${DEFS}
   <rect width="512" height="512" rx="${radius}" fill="#f47a14"/>
   <g transform="translate(${256 - 120 * s} ${256 - 93 * s}) scale(${s})">${head('happy')}</g></svg>`
 }
