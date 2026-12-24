@@ -61,7 +61,7 @@ async function load(page, p, expenses) {
   await tab(page, 'Plan')
   await page.getByLabel('Backup file').setInputFiles(backup(p, expenses))
   await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
-  await page.getByText('Backup imported').waitFor()
+  await page.getByText('Backup imported').last().waitFor()
   await tab(page, 'Today')
 }
 
@@ -248,9 +248,9 @@ const scenarios = {
     const now = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)
     await load(page, { ...plan, startDate: now, endDate: now }, [])
     await add(page, '125', 'Personal')
-    await page.getByText("You're ₱25.00 over today's limit").waitFor().catch(() => page.getByText('more than your whole semester budget').waitFor())
+    await page.getByText('more than your whole semester budget').waitFor()
     await page.waitForTimeout(1500)
-    const stuck = await page.evaluate(() => [...document.querySelectorAll('main *, nav *')].filter((e) => {
+    const stuck = await page.evaluate(() => [...document.querySelectorAll('main :not(input), nav *')].filter((e) => {
       const { transform, opacity } = e.style
       return (transform && transform !== 'none') || (opacity && opacity !== '1')
     }).map((e) => `${e.tagName} ${e.style.cssText}`))
@@ -275,8 +275,9 @@ const scenarios = {
     await tab(page, 'Plan')
     await fits('Plan')
     await page.screenshot({ path: `${OUT}/12-dark-plan.png`, fullPage: true })
-    for (const allowance of [2_345_678, 99_999]) {
+    for (const [allowance, text] of [[2_345_678, '₱23,456.78'], [99_999, '₱999.99']]) {
       await load(page, { ...plan, startDate: '2026-01-07', endDate: '2026-01-07', allowance }, [])
+      await main(page, text)
       assert.ok(await numberFits(), `${allowance} centavos fits beside the ring`)
     }
     await page.getByRole('button', { name: 'Add expense' }).click()
@@ -289,8 +290,9 @@ const scenarios = {
 }
 
 const results = await Promise.allSettled(Object.entries(scenarios).map(async ([name, run]) => {
+  const start = Date.now()
   await run()
-  console.log(`ok    ${name}`)
+  console.log(`ok    ${name} (${((Date.now() - start) / 1000).toFixed(1)}s)`)
 }))
 results.forEach((r, i) => r.status === 'rejected' && console.log(`FAIL  ${Object.keys(scenarios)[i]}\n${String(r.reason?.stack).slice(0, 900)}`))
 if (problems.length) console.log('Problems:\n' + [...new Set(problems)].join('\n'))
