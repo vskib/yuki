@@ -3,10 +3,12 @@ import { History as HistoryIcon, House, LayoutDashboard, Plus, Wallet, type Luci
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import type { Expense, Income, Reserve, Wallet as WalletName } from './core/types'
+import type { Expense, Goal, Income, Reserve, Wallet as WalletName } from './core/types'
 import { getSnapshot } from './db'
+import { AffordForm } from './ui/AffordSheet'
 import { Dashboard } from './ui/Dashboard'
 import { ExpenseForm } from './ui/ExpenseSheet'
+import { GoalForm, NewGoalForm } from './ui/Goals'
 import { History } from './ui/History'
 import { IncomeForm } from './ui/IncomeSheet'
 import { MoneyScreen } from './ui/MoneyScreen'
@@ -18,7 +20,7 @@ import { BalanceForm, TransferForm } from './ui/WalletSheets'
 import { useToday } from './ui/useToday'
 
 type Tab = 'today' | 'dashboard' | 'history' | 'money'
-type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' }
+type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve; price?: number } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' } | { kind: 'afford' } | { kind: 'goal'; id?: string }
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'today', label: 'Today', icon: House },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -55,6 +57,7 @@ export function App() {
   const close = () => setOpen(false)
 
   if (!data) return null
+  const goal = form.kind === 'goal' && data.plan?.goals?.find((g) => g.id === form.id)
   return (
     <div className="mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+120px)]">
       {needRefresh && (
@@ -64,7 +67,7 @@ export function App() {
         </div>
       )}
       <main>
-        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} />}
+        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} onAfford={() => show({ kind: 'afford' })} />}
         {tab === 'dashboard' && <Dashboard data={data} today={today} onWallet={(wallet) => show({ kind: 'wallet', wallet })} />}
         {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
         {/* Stays mounted so half-typed entries survive switching tabs. */}
@@ -77,6 +80,7 @@ export function App() {
             onArrived={(waiting) => show({ kind: 'income', waiting })}
             onWallet={(wallet) => show({ kind: 'wallet', wallet })}
             onTransfer={() => show({ kind: 'transfer' })}
+            onGoal={(goal?: Goal) => show({ kind: 'goal', id: goal?.id })}
             onPay={(bill) => show({ kind: 'expense', bill })}
           />
         </div>
@@ -116,9 +120,12 @@ export function App() {
       </div>
 
       <Sheet open={open} onClose={close}>
-        {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} data={data} today={today} onClose={close} />}
+        {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} price={form.price} data={data} today={today} onClose={close} />}
         {form.kind === 'income' && <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />}
         {form.kind === 'wallet' && <BalanceForm wallet={form.wallet} data={data} today={today} onClose={close} />}
+        {form.kind === 'afford' && <AffordForm data={data} today={today} onBuy={(price) => show({ kind: 'expense', price })} />}
+        {form.kind === 'goal' && !form.id && <NewGoalForm onClose={close} />}
+        {goal && <GoalForm goal={goal} data={data} today={today} onClose={close} />}
         {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}
       </Sheet>
     </div>

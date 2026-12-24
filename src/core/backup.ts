@@ -1,7 +1,7 @@
 import { isValidDate } from './dates'
-import { MAX_NAME, MAX_NOTE, MAX_RESERVES } from './forms'
+import { MAX_GOALS, MAX_NAME, MAX_NOTE, MAX_RESERVES } from './forms'
 import { isMoney } from './money'
-import { isCategory, isWallet, type AppData, type Expense, type Income, type Plan, type Reserve, type Transfer } from './types'
+import { isCategory, isWallet, type AppData, type Expense, type Goal, type Income, type Plan, type Reserve, type Transfer } from './types'
 
 const APP = 'self-daily-budget-planner'
 const VERSION = 4
@@ -41,9 +41,10 @@ function readIncome(raw: unknown): Income | string {
 function readTransfer(raw: unknown): Transfer | string {
   const entry = readEntry(raw)
   if (typeof entry === 'string') return entry
-  const { from, to } = raw as Raw
+  const { from, to, feeId } = raw as Raw
   if (!isWallet(from) || !isWallet(to) || from === to) return 'has invalid wallets'
-  return { ...entry, from, to }
+  if (feeId !== undefined && !isId(feeId)) return 'has an invalid fee'
+  return { ...entry, from, to, ...(feeId !== undefined && { feeId }) }
 }
 
 function readExpense(raw: unknown): Expense | string {
@@ -90,6 +91,19 @@ function readReserves(raw: unknown): Reserve[] | null {
   return reserves
 }
 
+function readGoals(raw: unknown): Goal[] | null {
+  if (!Array.isArray(raw) || raw.length > MAX_GOALS) return null
+  const goals: Goal[] = []
+  for (const item of raw) {
+    if (!isObject(item)) return null
+    const { id, name, target, saved } = item
+    if (!isId(id) || typeof name !== 'string' || !name.trim() || name.length > MAX_NAME || !isMoney(target, 1) || !isMoney(saved)) return null
+    if (goals.some((g) => g.id === id)) return null
+    goals.push({ id, name, target, saved })
+  }
+  return goals
+}
+
 function readPlan(raw: unknown, errors: string[]): Plan | null {
   if (raw === null) return null
   const fail = (message: string) => {
@@ -104,7 +118,10 @@ function readPlan(raw: unknown, errors: string[]): Plan | null {
   if (!isMoney(savings)) return fail('has invalid savings')
   if (!setAside) return fail('has an invalid bill')
   if (!waiting) return fail('has an invalid entry for money still to come')
-  return { until, setAside, savings, waiting }
+  if (raw.goals === undefined) return { until, setAside, savings, waiting }
+  const goals = readGoals(raw.goals)
+  if (!goals) return fail('has an invalid savings goal')
+  return { until, setAside, savings, waiting, goals }
 }
 
 /** Version 2 had one fixed allowance. Its bills and savings still make sense; the schedule does not. */

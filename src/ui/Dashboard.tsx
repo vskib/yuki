@@ -1,7 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, ChartColumn, Flame, Hourglass, Scale } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo, useState, type PointerEvent } from 'react'
-import { computeBudget, sum, type Budget } from '../core/budget'
+import { computeBudget, sum, totalSaved, type Budget } from '../core/budget'
 import { formatDay } from '../core/dates'
 import { spendingReport, streak, type SpendingReport } from '../core/insights'
 import { formatMoney } from '../core/money'
@@ -38,7 +38,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
       <section className="rounded-[26px] bg-card p-5 shadow-soft">
         <h2 className="font-sans font-semibold text-soft">All your money</h2>
         <p className="font-display text-4xl font-bold break-words">{formatMoney(WALLETS.reduce((t, w) => t + balances[w], 0))}</p>
-        {budget.status !== 'no-money' && <Split budget={budget} savings={data.plan?.savings ?? 0} />}
+        {budget.status !== 'no-money' && <Split budget={budget} savings={data.plan ? totalSaved(data.plan) : 0} />}
         <div className="mt-4 grid grid-cols-2 gap-2">
           {WALLETS.map((wallet) => (
             <button key={wallet} type="button" onClick={() => onWallet(wallet)} className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-well p-2.5 text-left">

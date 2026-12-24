@@ -55,6 +55,7 @@ export function BalanceForm({ wallet, data, today, onClose }: Props & { wallet: 
 export function TransferForm({ data, today, onClose }: Props) {
   const balances = walletBalances(data, today)
   const [amount, setAmount] = useState('')
+  const [fee, setFee] = useState('')
   const [from, setFrom] = useState<Wallet>('GCash')
   const [to, setTo] = useState<Wallet>('Cash')
   const [errors, setErrors] = useState<Errors>({})
@@ -62,9 +63,10 @@ export function TransferForm({ data, today, onClose }: Props) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    const result = validateTransfer({ amount, from, to }, balances)
+    const result = validateTransfer({ amount, from, to, fee }, balances)
     if (!result.ok) return setErrors(result.errors)
-    void once(() => addTransfer({ ...result.value, date: today }), `Moved to ${to}`, onClose)
+    const { fee: charged, ...move } = result.value
+    void once(() => addTransfer({ ...move, date: today }, charged), `Moved to ${to}`, onClose)
   }
   const edit = (value: string) => {
     setAmount(value)
@@ -81,7 +83,12 @@ export function TransferForm({ data, today, onClose }: Props) {
       <h3 className="mt-3 mb-1.5 font-bold">To</h3>
       <WalletPicker label="To" value={to} onChange={(wallet) => { setTo(wallet); setErrors({}) }} />
       {errors.wallet && <p className="mt-1.5 text-sm font-semibold text-bad">{errors.wallet}</p>}
-      <p className="mt-2 text-sm text-soft">Moving money doesn't change your budget. If there was a fee, add it as an expense.</p>
+      <label className="mt-3 flex items-center justify-between gap-3 font-bold">
+        Fee, if any
+        <input placeholder="₱0" inputMode="decimal" autoComplete="off" maxLength={16} value={fee} aria-invalid={Boolean(errors.fee)} onChange={(e) => { setFee(e.target.value); setErrors({}) }} className="field !w-28" />
+      </label>
+      {errors.fee && <p className="mt-1 text-sm font-semibold text-bad">{errors.fee}</p>}
+      <p className="mt-2 text-sm text-soft">Moving money doesn't change your budget. The fee is taken from {from} and logged as spending.</p>
       <Keypad value={amount} onChange={edit} />
       <motion.button whileTap={{ scale: 0.97 }} type="submit" className={submitButton}>Move money</motion.button>
     </form>

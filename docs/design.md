@@ -27,6 +27,13 @@
 - Version 2 plans and backups keep their bills and savings; the old schedule is dropped.
 - Backups are rebuilt field by field, so unknown fields are dropped.
 - App updates ask before reloading.
+- Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
+  logged as an expense and is removed if the move is undone.
+- Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
+  goal in one transaction. Deleting it returns the money.
+- "Can I afford this?" only calculates. It saves nothing unless the user goes on to add the expense.
+- A backup reminder shows on Today when there are new records and the last backup is a week old. The
+  backup date is kept in localStorage because it belongs to the phone, not the records.
 
 ## Look
 Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, soft cards, a floating

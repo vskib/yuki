@@ -48,12 +48,28 @@ export const removeReserve = (list: ReserveList, id: string): Promise<void> =>
     return { [list]: plan[list].filter((r) => r.id !== id) }
   })
 
-/** With `billId`, also takes that bill off the set-aside list, so it is never counted twice. */
-export const addExpense = (fields: ExpenseFields, billId?: string): Promise<string> =>
+export const addGoal = (name: string, target: number): Promise<void> =>
+  editPlan(({ goals = [] }) => ({ goals: [...goals, { id: crypto.randomUUID(), name, target, saved: 0 }] }))
+
+/** Puts money in a goal, or takes it back when `change` is negative. */
+export const changeGoal = (id: string, change: number): Promise<void> =>
+  editPlan(({ goals = [] }) => {
+    const goal = goals.find((g) => g.id === id)
+    if (!goal || goal.saved + change < 0) throw new Error('This goal no longer has that much.')
+    return { goals: goals.map((g) => (g.id === id ? { ...g, saved: g.saved + change } : g)) }
+  })
+
+export const removeGoal = (id: string): Promise<void> => editPlan(({ goals = [] }) => ({ goals: goals.filter((g) => g.id !== id) }))
+
+/** With `heldId`, also takes that bill or goal off the plan, so it is never counted twice. */
+export const addExpense = (fields: ExpenseFields, heldId?: string): Promise<string> =>
   db.transaction('rw', db.expenses, db.settings, async () => {
     const expense = { ...fields, ...stamp() }
     await db.expenses.add(expense)
-    if (billId) await removeReserve('setAside', billId)
+    if (heldId) {
+      const goals = (await db.settings.get('plan'))?.plan.goals ?? []
+      await (goals.some((g) => g.id === heldId) ? removeGoal(heldId) : removeReserve('setAside', heldId))
+    }
     return expense.id
   })
 
@@ -90,11 +106,22 @@ export const correctWallet = (wallet: Wallet, actual: number, today: string): Pr
     if (amount < 0) await db.expenses.add({ ...record, category: 'Other' })
   })
 
-export async function addTransfer(fields: TransferFields): Promise<void> {
-  await db.transfers.add({ ...fields, ...stamp() })
-}
+/** Moves money between wallets. A fee is real spending, so it becomes an expense. */
+export const addTransfer = (fields: TransferFields, fee = 0): Promise<void> =>
+  db.transaction('rw', db.transfers, db.expenses, async () => {
+    const { date, from, to } = fields
+    const feeExpense: Expense | null = fee > 0 ? { ...stamp(), date, amount: fee, category: 'Other', note: `Fee, ${from} to ${to}`, wallet: from } : null
+    if (feeExpense) await db.expenses.add(feeExpense)
+    await db.transfers.add({ ...fields, ...stamp(), ...(feeExpense && { feeId: feeExpense.id }) })
+  })
 
-export const deleteTransfer = (id: string): Promise<void> => db.transfers.delete(id)
+/** Undoes a move, along with the fee it recorded. */
+export const deleteTransfer = (id: string): Promise<void> =>
+  db.transaction('rw', db.transfers, db.expenses, async () => {
+    const feeId = (await db.transfers.get(id))?.feeId
+    if (feeId) await db.expenses.delete(feeId)
+    await db.transfers.delete(id)
+  })
 export const deleteExpense = (id: string): Promise<void> => db.expenses.delete(id)
 export const deleteIncome = (id: string): Promise<void> => db.incomes.delete(id)
 

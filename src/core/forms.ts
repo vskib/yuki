@@ -5,6 +5,7 @@ import { isCategory, isWallet, type ExpenseFields, type IncomeFields, type Reser
 export const MAX_NOTE = 200
 export const MAX_NAME = 60
 export const MAX_RESERVES = 50
+export const MAX_GOALS = 20
 const MAX_DAYS_AHEAD = 731
 
 export type Errors = Record<string, string>

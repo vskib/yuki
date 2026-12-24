@@ -19,15 +19,18 @@ import { WalletPicker } from './wallets'
 
 interface Props {
   expense?: Expense
-  /** A set-aside bill being paid. Saving also takes it off the list. */
+  /** A set-aside bill being paid, or a goal being bought. Saving also takes it off the list. */
   bill?: Reserve
+  /** A price to start with. */
+  price?: number
   data: AppData
   today: string
   onClose: () => void
 }
 
-export function ExpenseForm({ expense, bill, data: { incomes, expenses }, today, onClose }: Props) {
-  const source = expense ?? bill
+export function ExpenseForm({ expense, bill, price, data: { incomes, expenses, plan }, today, onClose }: Props) {
+  const source = expense ?? bill ?? (price ? { amount: price } : null)
+  const isGoal = Boolean(bill && plan?.goals?.some((g) => g.id === bill.id))
   const [amount, setAmount] = useState(source ? centavosToInput(source.amount) : '')
   const [category, setCategory] = useState<string>(expense?.category ?? '')
   const [note, setNote] = useState(expense?.note ?? bill?.name ?? '')
@@ -51,13 +54,13 @@ export function ExpenseForm({ expense, bill, data: { incomes, expenses }, today,
     const result = validateExpense({ amount, category, note, date, wallet })
     if (!result.ok) return setErrors(result.errors)
     if (expense) void once(() => updateExpense(expense.id, result.value), 'Expense updated', onClose)
-    else void once(() => addExpense(result.value, bill?.id), bill ? 'Bill paid' : 'Expense added', onClose)
+    else void once(() => addExpense(result.value, bill?.id), isGoal ? 'Enjoy it! Goal finished' : bill ? 'Bill paid' : 'Expense added', onClose)
   }
 
   return (
     <form onSubmit={submit} noValidate>
       <SheetHeader
-        title={expense ? 'Edit expense' : bill ? 'Pay a bill' : 'Add expense'}
+        title={expense ? 'Edit expense' : isGoal ? 'Buy your goal' : bill ? 'Pay a bill' : 'Add expense'}
         onDelete={expense && (() => setConfirming(true))}
         deleteLabel="Delete expense"
       />
@@ -107,7 +110,7 @@ export function ExpenseForm({ expense, bill, data: { incomes, expenses }, today,
 
       <Keypad value={amount} onChange={changeAmount} />
       <motion.button whileTap={{ scale: 0.97 }} type="submit" className="mt-3 h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink">
-        {expense ? 'Save changes' : bill ? 'Mark as paid' : 'Add expense'}
+        {expense ? 'Save changes' : isGoal ? 'I bought it' : bill ? 'Mark as paid' : 'Add expense'}
       </motion.button>
 
       {expense && (

@@ -4,10 +4,11 @@ import { sum } from '../core/budget'
 import { formatDay } from '../core/dates'
 import { MAX_NAME, MAX_RESERVES, validateReserve, validateSavings, validateUntil, type Errors } from '../core/forms'
 import { centavosToInput, formatMoney } from '../core/money'
-import { EMPTY_PLAN, WALLETS, type AppData, type Income, type Reserve, type Wallet } from '../core/types'
+import { EMPTY_PLAN, WALLETS, type AppData, type Goal, type Income, type Reserve, type Wallet } from '../core/types'
 import { walletBalances } from '../core/wallets'
 import { addReserve, deleteTransfer, removeReserve, setPlan, type ReserveList } from '../db'
 import { BackupSection } from './BackupSection'
+import { Goals } from './Goals'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
 import { UntilPicker } from './UntilPicker'
@@ -23,12 +24,13 @@ interface Props {
   onPay: (bill: Reserve) => void
   onWallet: (wallet: Wallet) => void
   onTransfer: () => void
+  onGoal: (goal?: Goal) => void
 }
 
 const wideButton = 'mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent'
 const SHORT_LIST = 5
 
-export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, onPay, onWallet, onTransfer }: Props) {
+export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, onPay, onWallet, onTransfer, onGoal }: Props) {
   const plan = data.plan ?? EMPTY_PLAN
   const [all, setAll] = useState(false)
 
@@ -74,6 +76,7 @@ export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, o
         Held back from your daily amount. Tap Paid instead of adding an expense, so it's never counted twice.
       </Reserves>
 
+      <Goals goals={plan.goals ?? []} onOpen={onGoal} onBuy={onPay} />
       <Savings saved={plan.savings} />
       <BackupSection data={data} />
     </div>
@@ -215,8 +218,8 @@ function Savings({ saved }: { saved: number }) {
     if (result.ok) void once(() => setPlan({ savings: result.value }), 'Savings updated')
   }
   return (
-    <Section icon={PiggyBank} title="Savings">
-      <p className="text-sm text-soft">Kept out of your daily amount. Set it to 0 if you need it back.</p>
+    <Section icon={PiggyBank} title="Other savings">
+      <p className="text-sm text-soft">Savings without a goal, also kept out of your daily amount. Set it to 0 if you need it back.</p>
       <form onSubmit={submit} noValidate className="mt-3 grid grid-cols-[1fr_auto] gap-2">
         <input aria-label="Savings in pesos" placeholder="₱0" inputMode="decimal" autoComplete="off" maxLength={16} value={text} aria-invalid={Boolean(error)} onChange={(e) => { setText(e.target.value); setError(undefined) }} className="field min-w-0" />
         <button type="submit" className="h-12 rounded-2xl bg-collar px-6 font-bold text-collar-ink">Save</button>

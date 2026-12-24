@@ -30,16 +30,19 @@ export const lastWallet = (expenses: readonly Expense[]): Wallet =>
   expenses.reduce<Expense | null>((last, e) => (!last || e.createdAt > last.createdAt ? e : last), null)?.wallet ?? 'Cash'
 
 export function validateTransfer(
-  draft: { amount: string; from: string; to: string },
+  draft: { amount: string; from: string; to: string; fee?: string },
   balances: Balances,
-): Result<Pick<Transfer, 'amount' | 'from' | 'to'>> {
+): Result<Pick<Transfer, 'amount' | 'from' | 'to'> & { fee?: number }> {
   const errors: Errors = {}
   const { from, to } = draft
   const amount = parseMoney(draft.amount)
   if (!amount.ok) errors.amount = amount.error
   else if (amount.value === 0) errors.amount = 'Enter an amount above zero.'
+  const typedFee = draft.fee?.trim() ? parseMoney(draft.fee) : ({ ok: true, value: 0 } as const)
+  const fee = typedFee.ok ? typedFee.value : 0
+  if (!typedFee.ok) errors.fee = typedFee.error
   if (!isWallet(from) || !isWallet(to)) return { ok: false, errors: { ...errors, wallet: 'Choose both wallets.' } }
   if (from === to) errors.wallet = 'Choose two different wallets.'
-  if (amount.ok && !errors.amount && amount.value > balances[from]) errors.amount = `${from} doesn't have that much. Update its balance first.`
-  return amount.ok && Object.keys(errors).length === 0 ? { ok: true, value: { amount: amount.value, from, to } } : { ok: false, errors }
+  if (amount.ok && !errors.amount && amount.value + fee > balances[from]) errors.amount = `${from} doesn't have that much${fee ? ' with the fee' : ''}. Update its balance first.`
+  return amount.ok && Object.keys(errors).length === 0 ? { ok: true, value: { amount: amount.value, from, to, ...(fee > 0 && { fee }) } } : { ok: false, errors }
 }

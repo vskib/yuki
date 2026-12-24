@@ -1,13 +1,20 @@
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { isCounted, sum } from '../core/budget'
-import { formatDay } from '../core/dates'
-import { formatMoney } from '../core/money'
-import { CATEGORIES, type AppData, type Expense } from '../core/types'
+import { addDays, formatDay } from '../core/dates'
+import { centavosToInput, formatMoney } from '../core/money'
+import { CATEGORIES, WALLETS, type AppData, type Expense } from '../core/types'
 import { ExpenseList } from './ExpenseList'
 import { Mascot } from './Mascot'
 
 const PAGE = 30
+
+const PERIODS: { label: string; from: (today: string) => string }[] = [
+  { label: 'Any time', from: () => '' },
+  { label: '7 days', from: (today) => addDays(today, -6) },
+  { label: '30 days', from: (today) => addDays(today, -29) },
+  { label: 'This month', from: (today) => `${today.slice(0, 7)}-01` },
+]
 
 function groupByDate(expenses: Expense[]): [string, Expense[]][] {
   const groups = new Map<string, Expense[]>()
@@ -23,33 +30,56 @@ export function History({ data: { incomes, expenses }, today, onEdit }: { data: 
   const [shown, setShown] = useState(PAGE)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
-  const filtering = search.trim() !== '' || category !== ''
+  const [wallet, setWallet] = useState('')
+  const [period, setPeriod] = useState(0)
+  const filtering = search.trim() !== '' || category !== '' || wallet !== '' || period !== 0
   const matches = useMemo(() => {
     const words = search.trim().toLowerCase()
-    return expenses.filter((e) => (!category || e.category === category) && `${e.note} ${e.category}`.toLowerCase().includes(words))
-  }, [expenses, search, category])
+    const from = PERIODS[period]!.from(today)
+    return expenses.filter((e) =>
+      (!category || e.category === category) &&
+      (!wallet || e.wallet === wallet) &&
+      (period === 0 || (e.date >= from && e.date <= today)) &&
+      `${e.note} ${e.category} ${e.wallet} ${centavosToInput(e.amount)}`.toLowerCase().includes(words))
+  }, [expenses, search, category, wallet, period, today])
+  const reset = () => {
+    setSearch('')
+    setCategory('')
+    setWallet('')
+    setPeriod(0)
+  }
   const groups = useMemo(() => groupByDate(matches), [matches])
 
   return (
     <div className="px-4">
       <h1 className="px-1 text-[28px] font-bold">History</h1>
       {expenses.length > 0 && (
-        <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-          <label className="relative">
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <label className="relative col-span-3">
             <span className="sr-only">Search expenses</span>
             <Search size={18} aria-hidden className="absolute top-[15px] left-3.5 text-soft" />
-            <input type="search" placeholder="Search" value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} className="field !bg-card !pl-10 shadow-soft" />
+            <input type="search" placeholder="Search a note or amount" value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} className="field !bg-card !pl-10 shadow-soft" />
           </label>
-          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="field w-36 !bg-card shadow-soft">
-            <option value="">All types</option>
+          <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="field min-w-0 !bg-card !px-2 shadow-soft">
+            <option value="">Type</option>
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+          <select aria-label="Wallet" value={wallet} onChange={(e) => setWallet(e.target.value)} className="field min-w-0 !bg-card !px-2 shadow-soft">
+            <option value="">Wallet</option>
+            {WALLETS.map((w) => <option key={w}>{w}</option>)}
+          </select>
+          <select aria-label="Period" value={period} onChange={(e) => setPeriod(Number(e.target.value))} className="field min-w-0 !bg-card !px-2 shadow-soft">
+            {PERIODS.map(({ label }, i) => <option key={label} value={i}>{label}</option>)}
           </select>
         </div>
       )}
       {filtering && (
-        <p role="status" className="mt-3 px-1 text-soft">
-          {matches.length === 0 ? 'No expenses match. Try another word or type.' : `${matches.length} found, ${formatMoney(sum(matches))} in total`}
-        </p>
+        <div className="mt-2 flex items-center justify-between gap-3 px-1">
+          <p role="status" className="text-soft">
+            {matches.length === 0 ? 'No expenses match.' : `${matches.length} found, ${formatMoney(sum(matches))} in total`}
+          </p>
+          <button type="button" onClick={reset} className="h-11 shrink-0 px-2 font-bold text-accent">Clear</button>
+        </div>
       )}
       {expenses.length === 0 && (
         <div className="mt-10 text-center">

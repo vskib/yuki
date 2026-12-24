@@ -15,6 +15,14 @@ export interface Reserve extends ReserveFields {
   id: string
 }
 
+/** Something being saved for. What is saved is held back from the daily amount. */
+export interface Goal {
+  id: string
+  name: string
+  target: number
+  saved: number
+}
+
 export interface Plan {
   /** The last day the money must last through. Null until chosen. */
   until: string | null
@@ -23,6 +31,8 @@ export interface Plan {
   savings: number
   /** Money expected on an unknown day. Never counted until it arrives. */
   waiting: Reserve[]
+  /** Missing on plans saved before goals existed. */
+  goals?: Goal[]
 }
 
 export const EMPTY_PLAN: Plan = { until: null, setAside: [], savings: 0, waiting: [] }
@@ -55,6 +65,8 @@ export interface TransferFields {
   amount: number
   from: Wallet
   to: Wallet
+  /** The expense that recorded this move's fee, if there was one. */
+  feeId?: string
 }
 
 export interface Transfer extends TransferFields {

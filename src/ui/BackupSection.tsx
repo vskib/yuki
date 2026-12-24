@@ -1,29 +1,16 @@
 import { DatabaseBackup, Download, Share2, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { MAX_BACKUP_BYTES, createBackup, parseBackup } from '../core/backup'
-import { toLocalDate } from '../core/dates'
+import { MAX_BACKUP_BYTES, parseBackup } from '../core/backup'
+import { formatDay } from '../core/dates'
 import type { AppData } from '../core/types'
-import { getSnapshot, replaceAll } from '../db'
+import { replaceAll } from '../db'
+import { backupFile, download, lastBackupDay, markBackedUp } from './backupFile'
 import { Confirm } from './Confirm'
 import { Section } from './Section'
 import { useSave, useToast } from './Toast'
 
 const count = ({ expenses, incomes }: AppData) =>
   `${expenses.length} expense${expenses.length === 1 ? '' : 's'} and ${incomes.length} money ${incomes.length === 1 ? 'entry' : 'entries'}`
-
-async function backupFile(): Promise<File> {
-  const now = new Date()
-  return new File([createBackup(await getSnapshot(), now)], `budget-backup-${toLocalDate(now)}.json`, { type: 'application/json' })
-}
-
-function download(file: File) {
-  const url = URL.createObjectURL(file)
-  const link = Object.assign(document.createElement('a'), { href: url, download: file.name })
-  document.body.append(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
 
 const canShareFiles = () => {
   try {
@@ -37,6 +24,7 @@ export function BackupSection({ data }: { data: AppData }) {
   const [errors, setErrors] = useState<string[]>([])
   const [pending, setPending] = useState<AppData | null>(null)
   const [isProtected, setProtected] = useState<boolean | null>(null)
+  const [last, setLast] = useState(lastBackupDay)
   const [shareable] = useState(canShareFiles)
   const picker = useRef<HTMLInputElement>(null)
   const toast = useToast()
@@ -63,6 +51,8 @@ export function BackupSection({ data }: { data: AppData }) {
   const exportFile = async (send: (file: File) => void | Promise<void>) => {
     try {
       await send(await backupFile())
+      markBackedUp()
+      setLast(lastBackupDay())
     } catch (error) {
       if ((error as Error).name !== 'AbortError') toast('The backup could not be created. Try again.', 'bad')
     }
@@ -104,7 +94,8 @@ export function BackupSection({ data }: { data: AppData }) {
           </button>
         )}
       </div>
-      <p className="mt-2 text-sm text-soft">A backup file is not encrypted. Anyone who has it can read your expenses.</p>
+      <p className="mt-3 text-sm font-semibold">{last ? `Last backup: ${formatDay(last)}` : 'No backup made yet.'}</p>
+      <p className="mt-1 text-sm text-soft">A backup file is not encrypted. Anyone who has it can read your expenses.</p>
       <input ref={picker} type="file" accept=".json,application/json" aria-label="Backup file" className="hidden" onChange={(e) => void choose(e.target.files?.[0])} />
       {errors.length > 0 && (
         <div role="alert" className="mt-3 rounded-2xl bg-bad-tint p-4 text-bad">
@@ -121,12 +112,18 @@ export function BackupSection({ data }: { data: AppData }) {
         action="Replace"
         onCancel={() => setPending(null)}
         onConfirm={() => {
-          if (pending) void save(() => replaceAll(pending), 'Backup imported')
+          if (pending) {
+            void save(() => replaceAll(pending), 'Backup imported').then((saved) => {
+              if (!saved) return
+              markBackedUp()
+              setLast(lastBackupDay())
+            })
+          }
           setPending(null)
         }}
       >
         <p>The backup has {pending && count(pending)}.</p>
-        <p className="mt-2">It will replace the {count(data)} on this phone, along with your bills and savings. You can't undo this.</p>
+        <p className="mt-2">It will replace the {count(data)} on this phone, along with your bills, savings and goals. You can't undo this.</p>
       </Confirm>
     </Section>
   )
