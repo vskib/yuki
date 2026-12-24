@@ -56,9 +56,9 @@ async function add(page, digits, category, { note, date } = {}) {
   await sheet.getByRole('button', { name: 'Add expense' }).click()
   await sheet.waitFor({ state: 'hidden' })
 }
-const plan = { startDate: '2026-01-05', endDate: '2026-01-14', allowance: 10000, frequency: 'daily', fixedCosts: [], savingsGoal: 0 }
+const plan = { startDate: '2026-01-05', allowance: 70000, frequency: 'weekly', fixedCosts: [], savingsGoal: 0 }
 const expense = (id, date, amount, category = 'Food', note = '') => ({ id, date, amount, category, note, createdAt: 1 })
-const backup = (p, expenses) => ({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'self-daily-budget-planner', version: 1, exportedAt: '', plan: p, expenses })) })
+const backup = (p, expenses) => ({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'self-daily-budget-planner', version: 2, exportedAt: '', plan: p, expenses })) })
 async function load(page, p, expenses) {
   await tab(page, 'Plan')
   await page.getByLabel('Backup file').setInputFiles(backup(p, expenses))
@@ -71,20 +71,19 @@ const scenarios = {
   async records() {
     const server = await serve()
     const { page, context } = await open(server, 'records', { date: '2026-01-05T09:00:00' })
-    await page.getByText('Set up your semester').waitFor()
+    await page.getByText('Tell me your allowance').waitFor()
     await page.getByText('Yuki', { exact: true }).waitFor()
     await shot(page, '1-first-open')
-    await page.getByRole('button', { name: 'Set up my plan' }).click()
-    await page.getByLabel('Starts').fill('2026-01-05')
-    await page.getByLabel('Ends').fill('2026-01-14')
-    await page.getByRole('radio', { name: 'Every day' }).click()
+    await page.getByRole('button', { name: 'Set my allowance' }).click()
+    await page.getByLabel('A day you get it').fill('2026-01-05')
+    await page.getByRole('radio', { name: 'Weekly' }).click()
     await page.getByRole('button', { name: 'Save plan' }).click()
     await page.getByText('Enter an amount.').waitFor()
-    await page.getByLabel('Amount each time').fill('300')
+    await page.getByLabel('Amount each time').fill('2400')
     await page.getByRole('button', { name: 'Add a fixed cost' }).click()
     await page.getByLabel('Fixed cost 1 name').fill('Boarding')
-    await page.getByLabel('Fixed cost 1 semester total').fill('800')
-    await page.getByLabel('Total to save').fill('200')
+    await page.getByLabel('Fixed cost 1 amount').fill('800')
+    await page.getByLabel('Set aside from each allowance').fill('200')
     await tab(page, 'Today')
     await tab(page, 'Plan')
     assert.equal(await page.getByLabel('Fixed cost 1 name').inputValue(), 'Boarding', 'unsaved plan survives a tab switch')
@@ -246,7 +245,7 @@ const scenarios = {
     await server.stop()
     await assert.rejects(fetch(server.url), 'the server is really off')
     await page.reload()
-    await page.getByText('Set up your semester').waitFor()
+    await page.getByText('Tell me your allowance').waitFor()
     await add(page, '12.34', 'Load/Data')
     await page.reload()
     await page.getByRole('button', { name: /Load\/Data/ }).waitFor()
@@ -263,9 +262,9 @@ const scenarios = {
     const server = await serve()
     const { page, context } = await open(server, 'dates', { date: '2026-01-04T23:58:00' })
     await load(page, plan, [expense('a', '2026-01-04', 5000, 'Personal', 'New bag')])
-    await page.getByText('1 day until the semester starts').waitFor()
+    await page.getByText('Your allowance comes tomorrow').waitFor()
     await main(page, '₱100.00')
-    await page.getByText('Today is outside your semester').waitFor()
+    await page.getByText('This is before your first allowance').waitFor()
     await shot(page, '7-before')
     await page.getByRole('button', { name: 'Add expense' }).click()
     assert.equal(await page.getByRole('dialog').getByLabel('Date').inputValue(), '2026-01-04')
@@ -273,8 +272,8 @@ const scenarios = {
     await page.clock.resume()
     await page.locator('h1', { hasText: 'Monday, January 5' }).waitFor()
     assert.equal(await page.getByRole('dialog').getByLabel('Date').inputValue(), '2026-01-05', 'an open form follows midnight')
-    await page.getByRole('dialog').getByLabel('Date').fill('2026-01-20')
-    await page.getByText('This date is outside your semester').waitFor()
+    await page.getByRole('dialog').getByLabel('Date').fill('2026-01-02')
+    await page.getByText('This date is before your first allowance').waitFor()
     await page.getByRole('button', { name: 'Close' }).click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await main(page, '₱100.00')
@@ -286,19 +285,19 @@ const scenarios = {
     await page.getByText("You're ₱25.00 over today's limit").waitFor()
     await main(page, '₱25.00')
     await shot(page, '9-over-today')
-    await add(page, '900', 'School', { date: '2026-01-10' })
-    await page.getByText("You've spent ₱25.00 more than your whole semester budget").waitFor()
+    await add(page, '600', 'School', { date: '2026-01-10' })
+    await page.getByText("You've spent ₱25.00 more than your allowance").waitFor()
     await tab(page, 'History')
-    await page.getByText('Not counted. This day is outside your semester.').waitFor()
+    await page.getByText('Not counted. This is before your first allowance.').waitFor()
     await shot(page, '10-history')
-    await load(page, { ...plan, savingsGoal: 100100 }, [])
+    await load(page, { ...plan, savingsGoal: 70100 }, [])
     await page.getByText('are ₱1.00 more than your allowance').waitFor()
     // Reopening after days in the background must refresh without waiting for a timer.
     await page.clock.setSystemTime(new Date('2026-01-15T08:00:00+08:00'))
     await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
     await page.getByRole('heading', { name: 'Thursday, January 15' }).waitFor()
-    await load(page, plan, [expense('a', '2026-01-08', 40000)])
-    await page.getByText('You finished with ₱600.00 left').waitFor()
+    await load(page, plan, [expense('a', '2026-01-08', 60000), expense('b', '2026-01-13', 10000)])
+    await main(page, '₱150.00') // the new week starts fresh: (700 - 100) over 4 days
     await context.close()
     await server.stop()
   },
@@ -308,7 +307,7 @@ const scenarios = {
     const server = await serve()
     const { page, context } = await open(server, 'animation')
     const now = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)
-    await load(page, { ...plan, startDate: now, endDate: now }, [])
+    await load(page, { ...plan, startDate: now, allowance: 10000, frequency: 'daily' }, [])
     const frames = []
     for (let i = 0; i < 4; i++) {
       frames.push(await page.locator('.cat-float').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f))
@@ -317,7 +316,7 @@ const scenarios = {
     }
     assert.ok(Math.max(...frames) - Math.min(...frames) > 3, `the happy cat floats, got ${frames}`)
     await add(page, '125', 'Personal')
-    await page.getByText('more than your whole semester budget').waitFor()
+    await page.getByText('more than your allowance').waitFor()
     await page.waitForTimeout(1500)
     const stuck = await page.evaluate(() => [...document.querySelectorAll('main :not(input), nav *')].filter((e) => {
       const { transform, opacity } = e.style
@@ -332,7 +331,7 @@ const scenarios = {
   async layout() {
     const server = await serve()
     const { page, context } = await open(server, 'layout', { date: '2026-01-07T10:00:00', width: 320, height: 640, colorScheme: 'dark', reducedMotion: 'reduce' })
-    const big = { ...plan, allowance: 1_000_000_000, fixedCosts: [{ id: 'f', name: 'Boarding house rent and utilities', amount: 1_000_000_000 }] }
+    const big = { ...plan, frequency: 'daily', allowance: 1_000_000_000, fixedCosts: [{ id: 'f', name: 'Boarding house rent and utilities', amount: 10_000 }] }
     await load(page, big, [expense('a', '2026-01-07', 123456789, 'Load/Data', 'A very long note about load that should not break the layout at all'), expense('b', '2026-01-07', 4500, 'Food', 'Lunch')])
     const fits = async (where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways at 320px`)
     await fits('Today')
@@ -345,7 +344,7 @@ const scenarios = {
     await fits('Plan')
     await page.screenshot({ path: `${OUT}/12-dark-plan.png`, fullPage: true })
     for (const [allowance, text] of [[2_345_678, '₱23,456.78'], [99_999, '₱999.99']]) {
-      await load(page, { ...plan, startDate: '2026-01-07', endDate: '2026-01-07', allowance }, [])
+      await load(page, { ...plan, frequency: 'daily', allowance }, [])
       await main(page, text)
       assert.ok(await numberFits(), `${allowance} centavos fits beside the ring`)
     }

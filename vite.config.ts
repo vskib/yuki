@@ -30,7 +30,7 @@ export default defineConfig({
       manifest: {
         name: 'Self Daily Budget Planner',
         short_name: 'Daily Budget',
-        description: 'Know each day how much you can still spend this semester.',
+        description: 'Know each day how much you can still spend.',
         lang: 'en',
         start_url: '.',
         scope: '.',

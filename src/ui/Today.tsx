@@ -2,8 +2,8 @@ import { CalendarDays, Gauge, Info, Wallet, type LucideIcon } from 'lucide-react
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
 import { computeBudget, overspend, sum, type Budget } from '../core/budget'
-import { daysBetween, formatDay } from '../core/dates'
-import { catSays } from '../core/message'
+import { formatDay } from '../core/dates'
+import { catSays, inDays } from '../core/message'
 import { formatMoney } from '../core/money'
 import type { AppData, Expense } from '../core/types'
 import { ExpenseList } from './ExpenseList'
@@ -18,8 +18,6 @@ interface Props {
   onPlan: () => void
 }
 
-const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`
-
 export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props) {
   const budget = useMemo(() => computeBudget(plan, expenses, today), [plan, expenses, today])
   const todays = expenses.filter((e) => e.date === today)
@@ -30,9 +28,7 @@ export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props
     <>
       <header className="px-5">
         <h1 className="text-[28px] leading-tight font-bold">{formatDay(today)}</h1>
-        {plan && budget.status === 'active' && (
-          <p className="text-soft">Day {daysBetween(plan.startDate, today) + 1} of the semester, {days(budget.daysLeft)} left</p>
-        )}
+        {budget.status === 'active' && <p className="text-soft">Next allowance {inDays(budget.daysLeft)}</p>}
       </header>
 
       <section aria-label="Budget status" className="relative mt-5 flex min-h-40 items-end">
@@ -55,7 +51,7 @@ export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props
       <div className="space-y-4 px-4 pt-4">
         {budget.status === 'no-plan' ? (
           <button type="button" onClick={onPlan} className="h-14 w-full rounded-full bg-collar font-display text-lg font-bold text-collar-ink">
-            Set up my plan
+            Set my allowance
           </button>
         ) : (
           <Numbers budget={budget} />
@@ -71,9 +67,9 @@ export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props
           ) : (
             <p className="px-2 pt-1 pb-3 text-soft">Nothing logged yet. Tap the plus button to add one.</p>
           )}
-          {todays.length > 0 && (budget.status === 'before' || budget.status === 'ended') && (
+          {todays.length > 0 && budget.status === 'before' && (
             <p className="flex gap-2 px-2 pb-2 text-sm text-soft">
-              <Info size={18} className="mt-0.5 shrink-0" /> Today is outside your semester, so these are kept but not counted.
+              <Info size={18} className="mt-0.5 shrink-0" /> This is before your first allowance, so these are kept but not counted.
             </p>
           )}
         </section>
@@ -85,12 +81,10 @@ export function Today({ data: { plan, expenses }, today, onEdit, onPlan }: Props
 function Numbers({ budget }: { budget: Exclude<Budget, { status: 'no-plan' }> }) {
   const over = overspend(budget)
   const main = over
-    ? { label: { plan: 'Your plan is short by', semester: 'Over your semester budget by', today: "Over today's limit by" }[over.kind], value: over.amount }
+    ? { label: { plan: 'Your plan is short by', allowance: 'Over your allowance by', today: "Over today's limit by" }[over.kind], value: over.amount }
     : budget.status === 'active'
       ? { label: 'Safe to spend today', value: budget.safeToday }
-      : budget.status === 'before'
-        ? { label: 'Planned daily limit', value: budget.plannedDailyLimit }
-        : { label: 'Left at the end', value: budget.moneyLeft }
+      : { label: 'Planned daily limit', value: budget.plannedDailyLimit }
   const active = budget.status === 'active' ? budget : null
   const text = formatMoney(main.value)
   // Long amounts get smaller type, then the full width of the card.
@@ -118,21 +112,20 @@ function Numbers({ budget }: { budget: Exclude<Budget, { status: 'no-plan' }> })
       </section>
 
       <div className="grid grid-cols-2 gap-4">
-        <Tile icon={Wallet} label="Left for the semester" value={formatMoney(budget.moneyLeft)} bad={budget.moneyLeft < 0} />
-        {active ? (
-          <Tile icon={Gauge} label="Today's limit" value={formatMoney(Math.max(0, active.dailyLimit))} />
-        ) : budget.status === 'before' ? (
-          <Tile icon={CalendarDays} label="Until it starts" value={days(budget.daysUntilStart)} />
+        <Tile icon={Wallet} label="Left until next allowance" value={formatMoney(budget.moneyLeft)} bad={budget.moneyLeft < 0} />
+        {budget.status === 'active' ? (
+          <Tile icon={Gauge} label="Today's limit" value={formatMoney(Math.max(0, budget.dailyLimit))} />
         ) : (
-          <Tile icon={CalendarDays} label="Spent in total" value={formatMoney(budget.spent)} />
+          <Tile icon={CalendarDays} label="Your allowance comes" value={inDays(budget.daysUntilStart)} />
         )}
       </div>
 
-      {budget.status !== 'ended' && (
-        <p className="flex gap-2 px-2 text-sm text-soft">
-          <Info size={18} className="mt-0.5 shrink-0" /> These numbers assume all of your future allowance arrives on time.
-        </p>
-      )}
+      <p className="flex gap-2 px-2 text-sm text-soft">
+        <Info size={18} className="mt-0.5 shrink-0" />
+        {active
+          ? `This assumes your next allowance arrives on ${formatDay(budget.nextAllowance)}. Your budget starts fresh that day.`
+          : 'This assumes your allowance arrives on time.'}
+      </p>
     </>
   )
 }

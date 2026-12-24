@@ -12,11 +12,11 @@ export interface FixedCost {
 }
 
 export interface Plan {
+  /** A day the allowance arrives. The schedule counts from here. */
   startDate: string
-  endDate: string
   allowance: number
   frequency: Frequency
-  /** Whole-semester totals. */
+  /** Taken out of every allowance, as is the savings goal. */
   fixedCosts: FixedCost[]
   savingsGoal: number
 }

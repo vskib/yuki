@@ -1,10 +1,10 @@
 import { isValidDate } from './dates'
-import { MAX_FIXED_COSTS, MAX_NAME, MAX_NOTE, semesterError } from './forms'
+import { MAX_FIXED_COSTS, MAX_NAME, MAX_NOTE } from './forms'
 import { isMoney } from './money'
 import { isCategory, isFrequency, type AppData, type Expense, type FixedCost, type Plan } from './types'
 
 const APP = 'self-daily-budget-planner'
-const VERSION = 1
+const VERSION = 2
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024
 const MAX_EXPENSES = 50_000
 
@@ -43,8 +43,8 @@ function readPlan(raw: unknown, errors: string[]): Plan | null {
     return null
   }
   if (!isObject(raw)) return fail('is missing or damaged')
-  const { startDate, endDate, allowance, frequency, savingsGoal } = raw
-  if (!isValidDate(startDate) || !isValidDate(endDate) || semesterError(startDate, endDate)) return fail('has invalid semester dates')
+  const { startDate, allowance, frequency, savingsGoal } = raw
+  if (!isValidDate(startDate)) return fail('has an invalid allowance day')
   if (!isMoney(allowance, 1)) return fail('has an invalid allowance')
   if (!isFrequency(frequency)) return fail('has an unknown allowance frequency')
   if (!isMoney(savingsGoal)) return fail('has an invalid savings goal')
@@ -55,7 +55,7 @@ function readPlan(raw: unknown, errors: string[]): Plan | null {
     if (!cost || fixedCosts.some((c) => c.id === cost.id)) return fail('has an invalid fixed cost')
     fixedCosts.push(cost)
   }
-  return { startDate, endDate, allowance, frequency, fixedCosts, savingsGoal }
+  return { startDate, allowance, frequency, fixedCosts, savingsGoal }
 }
 
 /** Checks the whole file. Returns clean data only when every record is valid. */

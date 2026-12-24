@@ -39,17 +39,9 @@ export function addMonthsClamped(date: string, months: number): string {
   return fromDayNumber(Date.UTC(y, m - 1 + months, Math.min(d, lastDay)) / DAY_MS)
 }
 
-/** Mondays to Fridays from `from` to `to`, counting both ends. */
-export function countWeekdays(from: string, to: string): number {
-  const start = toDayNumber(from)
-  const total = toDayNumber(to) - start + 1
-  if (total <= 0) return 0
-  let count = Math.floor(total / 7) * 5
-  for (let i = 0; i < total % 7; i++) {
-    const weekday = new Date((start + i) * DAY_MS).getUTCDay()
-    if (weekday !== 0 && weekday !== 6) count++
-  }
-  return count
+export function isWeekday(date: string): boolean {
+  const day = new Date(toDayNumber(date) * DAY_MS).getUTCDay()
+  return day !== 0 && day !== 6
 }
 
 const LONG = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })

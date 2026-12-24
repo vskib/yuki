@@ -46,7 +46,7 @@ export function History({ data: { plan, expenses }, today, onEdit }: { data: App
               </p>
             </div>
             {plan && !isCounted(date, plan) && (
-              <p className="mx-2 mt-2 rounded-xl bg-well px-3 py-2 text-sm text-soft">Not counted. This day is outside your semester.</p>
+              <p className="mx-2 mt-2 rounded-xl bg-well px-3 py-2 text-sm text-soft">Not counted. This is before your first allowance.</p>
             )}
             <ExpenseList expenses={items} onEdit={onEdit} />
           </section>

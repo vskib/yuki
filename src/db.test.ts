@@ -3,7 +3,7 @@ import { beforeEach, expect, it } from 'vitest'
 import { addExpense, db, deleteExpense, getSnapshot, replaceAll, savePlan, updateExpense } from './db'
 import type { Expense, Plan } from './core/types'
 
-const plan: Plan = { startDate: '2026-01-05', endDate: '2026-05-29', allowance: 150000, frequency: 'weekly', fixedCosts: [], savingsGoal: 0 }
+const plan: Plan = { startDate: '2026-01-05', allowance: 150000, frequency: 'weekly', fixedCosts: [], savingsGoal: 0 }
 const fields = { date: '2026-01-05', amount: 100, category: 'Food' as const, note: '' }
 const other: Expense = { id: 'new', ...fields, createdAt: 1 }
 

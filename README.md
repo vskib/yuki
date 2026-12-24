@@ -1,6 +1,6 @@
 # Self Daily Budget Planner
 
-Shows how much you can still spend each day so your allowance lasts the semester.
+Shows how much you can still spend each day so your money lasts until your next allowance.
 Works offline. Your records stay on your phone.
 
 ## Run it

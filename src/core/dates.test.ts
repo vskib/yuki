@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addDays, addMonthsClamped, countWeekdays, daysBetween, formatDay, isValidDate, toLocalDate } from './dates'
+import { addDays, addMonthsClamped, isWeekday, daysBetween, formatDay, isValidDate, toLocalDate } from './dates'
 
 it('really runs in the timezone under test', () => {
   const offset = new Date(2026, 0, 15).getTimezoneOffset()
@@ -35,27 +35,9 @@ describe('day arithmetic', () => {
   })
 })
 
-describe('countWeekdays', () => {
-  const slow = (a: string, b: string) => {
-    let n = 0
-    for (let d = a; d <= b; d = addDays(d, 1)) {
-      const [y, m, day] = d.split('-').map(Number)
-      const w = new Date(y!, m! - 1, day!).getDay()
-      if (w !== 0 && w !== 6) n++
-    }
-    return n
-  }
-  it('counts both ends', () => {
-    expect(countWeekdays('2026-01-05', '2026-01-09')).toBe(5)
-    expect(countWeekdays('2026-01-03', '2026-01-04')).toBe(0)
-    expect(countWeekdays('2026-01-05', '2026-01-05')).toBe(1)
-  })
-  it('matches a day-by-day count for every start day and many lengths', () => {
-    for (let s = 0; s < 7; s++) for (let len = 0; len < 30; len++) {
-      const a = addDays('2026-01-05', s), b = addDays(a, len)
-      expect(countWeekdays(a, b)).toBe(slow(a, b))
-    }
-  })
+it('knows weekdays from weekends', () => {
+  const week = Array.from({ length: 7 }, (_, i) => isWeekday(addDays('2026-01-05', i)))
+  expect(week).toEqual([true, true, true, true, true, false, false])
 })
 
 it('formats a day without shifting it', () => {

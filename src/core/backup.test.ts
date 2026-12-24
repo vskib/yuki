@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MAX_BACKUP_BYTES, createBackup, parseBackup } from './backup'
 import type { Expense, Plan } from './types'
 
-const plan: Plan = { startDate: '2026-01-05', endDate: '2026-05-29', allowance: 150000, frequency: 'weekly',
+const plan: Plan = { startDate: '2026-01-05', allowance: 150000, frequency: 'weekly',
   fixedCosts: [{ id: 'f1', name: 'Boarding', amount: 800000 }], savingsGoal: 5000 }
 const expenses: Expense[] = [
   { id: 'e1', date: '2026-01-05', amount: 4550, category: 'Food', note: 'lunch', createdAt: 1 },
@@ -24,7 +24,8 @@ it('drops unknown fields', () => {
 describe('rejects the whole file when', () => {
   const cases: [string, (b: any) => void][] = [
     ['the app name differs', (b) => { b.app = 'other' }],
-    ['the version is newer', (b) => { b.version = 2 }],
+    ['the version is newer', (b) => { b.version = 3 }],
+    ['it came from the semester version', (b) => { b.version = 1 }],
     ['expenses is missing', (b) => { delete b.expenses }],
     ['plan is missing', (b) => { delete b.plan }],
     ['an expense is null', (b) => { b.expenses[1] = null }],
@@ -40,7 +41,7 @@ describe('rejects the whole file when', () => {
     ['an id is empty', (b) => { b.expenses[1].id = '' }],
     ['ids repeat', (b) => { b.expenses[1].id = 'e1' }],
     ['createdAt is missing', (b) => { delete b.expenses[1].createdAt }],
-    ['the plan ends before it starts', (b) => { b.plan.endDate = '2026-01-01' }],
+    ['the allowance day is invalid', (b) => { b.plan.startDate = '2026-02-30' }],
     ['the frequency is unknown', (b) => { b.plan.frequency = 'constructor' }],
     ['the allowance is zero', (b) => { b.plan.allowance = 0 }],
     ['the savings goal is negative', (b) => { b.plan.savingsGoal = -1 }],

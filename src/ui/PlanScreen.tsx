@@ -1,8 +1,9 @@
-import { CalendarRange, HandCoins, Info, PiggyBank, Plus, ReceiptText, Trash2, type LucideIcon } from 'lucide-react'
+import { HandCoins, Info, PiggyBank, Plus, ReceiptText, Trash2, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { RadioGroup } from 'radix-ui'
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { computeBudget } from '../core/budget'
+import { formatDay } from '../core/dates'
 import { MAX_FIXED_COSTS, MAX_NAME, validatePlan, type Errors, type PlanDraft } from '../core/forms'
 import { centavosToInput, formatMoney } from '../core/money'
 import { FREQUENCIES, type AppData, type Frequency, type Plan } from '../core/types'
@@ -13,15 +14,14 @@ import { useSave, useToast } from './Toast'
 
 const FREQUENCY_LABEL: Record<Frequency, string> = { daily: 'Every day', weekdays: 'Weekdays only', weekly: 'Weekly', monthly: 'Monthly' }
 const FREQUENCY_HINT: Record<Frequency, string> = {
-  daily: 'Paid every day of the semester.',
-  weekdays: 'Paid Monday to Friday. Holidays are not taken out.',
-  weekly: 'Paid on the start date, then every 7 days.',
-  monthly: "Paid on the start date's day each month, or the last day of shorter months.",
+  daily: 'Each day has its own budget. Leftovers do not carry over.',
+  weekdays: "Monday to Friday. Friday's allowance also covers the weekend. Holidays are not skipped.",
+  weekly: 'Every 7 days from the date above.',
+  monthly: 'The same day each month, or the last day of shorter months.',
 }
 
 const toDraft = (plan: Plan | null): PlanDraft => ({
   startDate: plan?.startDate ?? '',
-  endDate: plan?.endDate ?? '',
   allowance: plan ? centavosToInput(plan.allowance) : '',
   frequency: plan?.frequency ?? 'weekly',
   fixedCosts: plan?.fixedCosts.map((c) => ({ ...c, amount: centavosToInput(c.amount) })) ?? [],
@@ -42,16 +42,15 @@ export function PlanScreen({ data, today }: { data: AppData; today: string }) {
     setErrors({})
   }, [saved])
 
-  const preview = useMemo(() => {
-    const result = validatePlan(draft)
-    return result.ok ? computeBudget(result.value, data.expenses, today) : null
-  }, [draft, data.expenses, today])
+  const checked = useMemo(() => validatePlan(draft), [draft])
+  const preview = checked.ok ? computeBudget(checked.value, data.expenses, today) : null
+  const savings = checked.ok ? checked.value.savingsGoal : 0
 
-  // Editing a field removes its error. Changing either date can fix the pair, so both clear together.
+  // Editing a field removes its error.
   const clear = (...fields: string[]) => setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !fields.includes(k))))
   const set = (change: Partial<PlanDraft>) => {
     setDraft((d) => ({ ...d, ...change }))
-    clear(...Object.keys(change), ...('startDate' in change || 'endDate' in change ? ['startDate', 'endDate'] : []))
+    clear(...Object.keys(change))
   }
   const setCost = (id: string, change: { name?: string; amount?: string }) => {
     clear(...Object.keys(change).map((k) => `fixed.${id}.${k}`))
@@ -74,15 +73,11 @@ export function PlanScreen({ data, today }: { data: AppData; today: string }) {
     <div className="space-y-4 px-4">
       <h1 className="px-1 text-[28px] font-bold">Plan</h1>
       <form onSubmit={submit} noValidate className="space-y-4">
-        <Section icon={CalendarRange} title="Semester">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Starts" type="date" value={draft.startDate} onChange={(startDate) => set({ startDate })} error={errors.startDate} />
-            <Field label="Ends" type="date" value={draft.endDate} onChange={(endDate) => set({ endDate })} error={errors.endDate} />
-          </div>
-        </Section>
-
         <Section icon={HandCoins} title="Allowance">
-          <Field label="Amount each time (₱)" money value={draft.allowance} onChange={(allowance) => set({ allowance })} error={errors.allowance} />
+          <div className="space-y-3">
+            <Field label="Amount each time (₱)" money value={draft.allowance} onChange={(allowance) => set({ allowance })} error={errors.allowance} />
+            <Field label="A day you get it (your last or next one)" type="date" value={draft.startDate} onChange={(startDate) => set({ startDate })} error={errors.startDate} />
+          </div>
           <RadioGroup.Root value={draft.frequency} onValueChange={(frequency) => set({ frequency })} aria-label="How often" className="mt-3 grid grid-cols-2 gap-2">
             {FREQUENCIES.map((f) => (
               <RadioGroup.Item key={f} value={f} className="h-12 rounded-2xl bg-well font-semibold data-[state=checked]:bg-collar data-[state=checked]:text-collar-ink">
@@ -95,12 +90,12 @@ export function PlanScreen({ data, today }: { data: AppData; today: string }) {
 
         <Section icon={ReceiptText} title="Fixed costs">
           <p className="text-sm text-soft">
-            Enter the total for the whole semester. For boarding at ₱2,000 a month over 5 months, enter 10,000. Don't log these again as expenses, or they'll be counted twice.
+            Taken out of every allowance. If boarding is ₱2,000 a month and you get your allowance weekly, enter about 500. Don't log these again as expenses, or they'll be counted twice.
           </p>
           {draft.fixedCosts.map((cost, i) => (
             <div key={cost.id} className="mt-3 grid grid-cols-[1fr_7.5rem_auto] items-start gap-2">
               <Field label={`Fixed cost ${i + 1} name`} hideLabel placeholder="Name" maxLength={MAX_NAME} value={cost.name} onChange={(name) => setCost(cost.id, { name })} error={errors[`fixed.${cost.id}.name`]} />
-              <Field label={`Fixed cost ${i + 1} semester total`} hideLabel money placeholder="₱ total" value={cost.amount} onChange={(amount) => setCost(cost.id, { amount })} error={errors[`fixed.${cost.id}.amount`]} />
+              <Field label={`Fixed cost ${i + 1} amount`} hideLabel money placeholder="₱ amount" value={cost.amount} onChange={(amount) => setCost(cost.id, { amount })} error={errors[`fixed.${cost.id}.amount`]} />
               <button type="button" aria-label={`Remove ${cost.name || `fixed cost ${i + 1}`}`} onClick={() => set({ fixedCosts: draft.fixedCosts.filter((c) => c.id !== cost.id) })} className="grid size-12 place-items-center rounded-2xl text-bad">
                 <Trash2 size={20} />
               </button>
@@ -113,17 +108,20 @@ export function PlanScreen({ data, today }: { data: AppData; today: string }) {
           )}
         </Section>
 
-        <Section icon={PiggyBank} title="Savings goal">
-          <Field label="Total to save this semester (₱)" money placeholder="0" value={draft.savingsGoal} onChange={(savingsGoal) => set({ savingsGoal })} error={errors.savingsGoal} />
+        <Section icon={PiggyBank} title="Savings">
+          <Field label="Set aside from each allowance (₱)" money placeholder="0" value={draft.savingsGoal} onChange={(savingsGoal) => set({ savingsGoal })} error={errors.savingsGoal} />
         </Section>
 
         {preview && preview.status !== 'no-plan' && (
           <section aria-label="Plan summary" className="rounded-[26px] bg-card p-5 shadow-soft">
             <h2 className="text-lg font-bold">What this gives you</h2>
             <dl className="mt-2 space-y-1.5">
-              <Row label={`Allowance, ${preview.payments} payment${preview.payments === 1 ? '' : 's'}`} value={formatMoney(preview.total)} />
-              <Row label="Fixed costs and savings" value={formatMoney(preview.spendable - preview.total)} />
-              <Row label="You can spend" value={formatMoney(preview.spendable)} strong bad={preview.spendable < 0} />
+              <Row label="Each allowance" value={formatMoney(preview.spendable + preview.fixedTotal + savings)} />
+              <Row label="Fixed costs and savings" value={formatMoney(-preview.fixedTotal - savings)} />
+              <Row label="You can spend" value={formatMoney(preview.spendable)} bad={preview.spendable < 0} />
+              {preview.spendable >= 0 && (
+                <Row label={preview.periodDays === 1 ? 'A day' : `A day, over ${preview.periodDays} days`} value={formatMoney(Math.floor(preview.spendable / preview.periodDays))} strong />
+              )}
             </dl>
             {preview.spendable < 0 && (
               <p role="alert" className="mt-3 rounded-xl bg-bad-tint px-3 py-2 font-semibold text-bad">
@@ -131,7 +129,7 @@ export function PlanScreen({ data, today }: { data: AppData; today: string }) {
               </p>
             )}
             <p className="mt-3 flex gap-2 text-sm text-soft">
-              <Info size={18} className="mt-0.5 shrink-0" /> This assumes every payment arrives.
+              <Info size={18} className="mt-0.5 shrink-0" /> This assumes your allowance arrives on time. The next one is on {formatDay(preview.nextAllowance)}.
             </p>
           </section>
         )}

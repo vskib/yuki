@@ -156,7 +156,7 @@ function ExpenseForm({ expense, plan, today, onClose }: Omit<Props, 'open'>) {
       {errors.date && <p className="mt-1.5 text-sm font-semibold text-bad">{errors.date}</p>}
       {plan && isValidDate(date) && !isCounted(date, plan) && (
         <p className="mt-2 flex gap-2 text-sm text-soft">
-          <Info size={18} className="mt-0.5 shrink-0" /> This date is outside your semester. The expense is kept but not counted in your budget.
+          <Info size={18} className="mt-0.5 shrink-0" /> This date is before your first allowance. The expense is kept but not counted in your budget.
         </p>
       )}
 

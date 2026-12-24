@@ -7,6 +7,8 @@ export const db = new Dexie('self-daily-budget-planner') as Dexie & {
   settings: EntityTable<{ key: string; plan: Plan }, 'key'>
 }
 db.version(1).stores({ expenses: 'id, date', settings: 'key' })
+// Version 1 plans covered a whole semester, so their amounts mean something else now. Expenses stay.
+db.version(2).upgrade((tx) => tx.table('settings').clear())
 
 export async function addExpense(fields: ExpenseFields): Promise<string> {
   const id = crypto.randomUUID()

@@ -6,29 +6,30 @@ export interface CatMessage {
   text: string
 }
 
+export const inDays = (n: number): string => (n === 1 ? 'tomorrow' : `in ${n} days`)
+
 /** What the cat says about the budget right now. */
 export function catSays(budget: Budget): CatMessage {
   if (budget.status === 'no-plan') {
-    return { mood: 'happy', text: "Set up your semester and I'll work out what you can spend each day." }
+    return { mood: 'happy', text: "Tell me your allowance and I'll work out what you can spend each day." }
   }
   const over = overspend(budget)
   if (over) {
     const amount = formatMoney(over.amount)
+    const next = budget.status === 'active' ? ` The next one comes ${inDays(budget.daysLeft)}.` : ''
     const text = {
-      plan: `Your fixed costs and savings goal are ${amount} more than your allowance. Adjust your plan.`,
-      semester: `You've spent ${amount} more than your whole semester budget.`,
+      plan: `Your fixed costs and savings are ${amount} more than your allowance. Adjust your plan.`,
+      allowance: `You've spent ${amount} more than your allowance.${next}`,
       today: `You're ${amount} over today's limit. The days ahead will have a little less.`,
     }[over.kind]
     return { mood: 'worried', text }
   }
   if (budget.status === 'before') {
-    const days = budget.daysUntilStart
-    return { mood: 'asleep', text: `${days} day${days === 1 ? '' : 's'} until the semester starts. Plan on ${formatMoney(budget.plannedDailyLimit)} a day.` }
+    return { mood: 'asleep', text: `Your allowance comes ${inDays(budget.daysUntilStart)}. Plan on ${formatMoney(budget.plannedDailyLimit)} a day.` }
   }
-  if (budget.status === 'ended') return { mood: 'happy', text: `The semester is over. You finished with ${formatMoney(budget.moneyLeft)} left.` }
 
   const { safeToday, dailyLimit, spentToday } = budget
-  if (dailyLimit === 0) return { mood: 'alert', text: 'There is nothing left to spend for the rest of the semester.' }
+  if (dailyLimit === 0) return { mood: 'alert', text: 'There is nothing left to spend until your next allowance.' }
   if (safeToday === 0) return { mood: 'alert', text: "You've used exactly today's limit. Try to stop here." }
   if (safeToday * 5 <= dailyLimit) return { mood: 'alert', text: `Only ${formatMoney(safeToday)} left for today. Go easy.` }
   if (spentToday === 0) return { mood: 'happy', text: `Nothing spent yet today. You have ${formatMoney(safeToday)} to use.` }

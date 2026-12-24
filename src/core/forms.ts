@@ -1,11 +1,10 @@
-import { daysBetween, isValidDate } from './dates'
+import { isValidDate } from './dates'
 import { parseMoney } from './money'
 import { isCategory, isFrequency, type ExpenseFields, type FixedCost, type Plan } from './types'
 
 export const MAX_NOTE = 200
 export const MAX_NAME = 60
 export const MAX_FIXED_COSTS = 50
-export const MAX_SEMESTER_DAYS = 731
 
 export type Errors = Record<string, string>
 export type Result<T> = { ok: true; value: T } | { ok: false; errors: Errors }
@@ -19,7 +18,6 @@ export interface ExpenseDraft {
 
 export interface PlanDraft {
   startDate: string
-  endDate: string
   allowance: string
   frequency: string
   fixedCosts: { id: string; name: string; amount: string }[]
@@ -49,21 +47,10 @@ export function validateExpense(draft: ExpenseDraft): Result<ExpenseFields> {
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: { date, amount, category, note } }
 }
 
-export function semesterError(startDate: string, endDate: string): string | null {
-  if (endDate < startDate) return 'The end date must be on or after the start date.'
-  if (daysBetween(startDate, endDate) >= MAX_SEMESTER_DAYS) return 'A semester can be at most 2 years long.'
-  return null
-}
-
 export function validatePlan(draft: PlanDraft): Result<Plan> {
   const errors: Errors = {}
-  const { startDate, endDate, frequency } = draft
-  if (!isValidDate(startDate)) errors.startDate = 'Choose a valid start date.'
-  if (!isValidDate(endDate)) errors.endDate = 'Choose a valid end date.'
-  if (!errors.startDate && !errors.endDate) {
-    const error = semesterError(startDate, endDate)
-    if (error) errors.endDate = error
-  }
+  const { startDate, frequency } = draft
+  if (!isValidDate(startDate)) errors.startDate = 'Choose a valid date.'
   const allowance = money(draft.allowance, 'allowance', errors, true)
   const savingsGoal = draft.savingsGoal.trim() === '' ? 0 : money(draft.savingsGoal, 'savingsGoal', errors, false)
   const fixedCosts: FixedCost[] = draft.fixedCosts.map((cost) => {
@@ -78,5 +65,5 @@ export function validatePlan(draft: PlanDraft): Result<Plan> {
     return { ok: false, errors }
   }
   if (Object.keys(errors).length) return { ok: false, errors }
-  return { ok: true, value: { startDate, endDate, allowance, frequency, fixedCosts, savingsGoal } }
+  return { ok: true, value: { startDate, allowance, frequency, fixedCosts, savingsGoal } }
 }
