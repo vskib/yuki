@@ -55,7 +55,7 @@ export function Today({ data, today, onEdit, onAddMoney, onAfford }: Props) {
 
       <section aria-label="Budget status" className="relative mt-5 flex min-h-40 items-end">
         <div className={`absolute inset-x-0 bottom-0 h-28 transition-colors duration-500 ${worried ? 'bg-[#bf2237]' : 'bg-collar'}`} />
-        <Mascot mood={message.mood} className={`relative shrink-0 [&_svg]:block [&_svg]:overflow-visible ${message.mood === 'happy' ? 'mb-2 ml-2.5 w-[136px]' : 'ml-2 w-32'}`} />
+        <Mascot mood={message.mood} className={`relative shrink-0 [&_svg]:block [&_svg]:overflow-visible ml-1.5 mb-1 w-36`} />
         <motion.div
           key={message.text}
           initial={{ scale: 0.85, opacity: 0 }}

@@ -97,7 +97,7 @@ function Pages({ onClose, onStart }: Omit<Props, 'open'>) {
           transition={{ duration: step === 0 ? 0.7 : 0.45, ease: 'easeOut' }}
           className="relative"
         >
-          <Mascot mood={mood} className={`[&_svg]:block [&_svg]:overflow-visible ${mood === 'happy' ? 'mb-2 w-[144px]' : 'w-[136px]'}`} />
+          <Mascot mood={mood} className={`[&_svg]:block [&_svg]:overflow-visible mb-1 w-40`} />
         </motion.div>
       </div>
 

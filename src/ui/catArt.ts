@@ -1,111 +1,149 @@
 /**
- * Yuki, the mascot, drawn from the owner's cat: white coat with soft cream shading, tall pink ears, a pink
- * nose with a few brown freckles, and an orange collar with a lime tab and steel ring, over a grey hoodie.
- * When happy it raises a paw and holds a coin, like a lucky cat.
- * Plain SVG text so the app and the icon script share one drawing.
+ * Yuki, the mascot, drawn from the owner's cat: long upright ears, a slim face, a pale gold forehead, a pink
+ * nose with tiny brown freckles, and an orange collar with a lime tab and steel ring. Wears a grey hoodie.
+ * Each part that moves is its own group; the motion lives in index.css under "Yuki".
  */
 export const CAT_NAME = 'Yuki'
 
 export type Mood = 'asleep' | 'happy' | 'alert' | 'worried'
 
-const LINE = '#5a3d36'
-const stroke = (w: number, color = LINE) => `fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`
-const outline = (w = 4) => `stroke="${LINE}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`
-const mirror = (content: string) => `<g transform="translate(240 0) scale(-1 1)">${content}</g>`
+const FUR_EDGE = '#cdb5a2'
+const INK = '#4a332d'
+const KNIT_EDGE = '#666d7b'
+const line = (w: number, color: string) => `fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`
+const mirror = (content: string) => `<g transform="translate(244 0) scale(-1 1)">${content}</g>`
+/** A soft limb: one thick stroke with a slightly thicker one behind it as the edge. */
+const limb = (d: string, w: number, color: string, edge: string) => `<path d="${d}" ${line(w + 3.4, edge)}/><path d="${d}" ${line(w, color)}/>`
 
-const HEAD = 'M120 42C168 42 199 70 201 106C202 118 204 125 201 135C194 161 160 174 120 174S46 161 39 135C36 125 38 118 39 106C41 70 72 42 120 42Z'
+const FACE = 'M122 44C149 44 172 53 183 73C191 88 194 103 192 116C190 127 184 136 175 143C160 156 142 163 122 163S84 156 69 143C60 136 54 127 52 116C50 103 53 88 61 73C72 53 95 44 122 44Z'
+const EYEBALL = 'M74 107C75 95 84 88 94 88C104 88 111 97 110 108C109 117 101 122.5 92 122C82 121.5 75 116 74 107Z'
 
 const DEFS = `<defs>
-  <linearGradient id="cat-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffefb"/><stop offset="1" stop-color="#f7ebe0"/></linearGradient>
-  <linearGradient id="cat-ear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2a9a3"/><stop offset="1" stop-color="#fbd9d0"/></linearGradient>
-  <radialGradient id="cat-cream"><stop offset="0" stop-color="#ecc98f" stop-opacity=".75"/><stop offset="1" stop-color="#ecc98f" stop-opacity="0"/></radialGradient>
-  <radialGradient id="cat-blush"><stop offset="0" stop-color="#f79a8e" stop-opacity=".6"/><stop offset="1" stop-color="#f79a8e" stop-opacity="0"/></radialGradient>
-  <radialGradient id="cat-iris" cx=".5" cy=".75" r=".75"><stop offset="0" stop-color="#f0b13c"/><stop offset="1" stop-color="#a8641a"/></radialGradient>
-  <linearGradient id="cat-hoodie" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9bdc6"/><stop offset="1" stop-color="#8f95a1"/></linearGradient>
-  <clipPath id="cat-head"><path d="${HEAD}"/></clipPath>
+  <linearGradient id="yk-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf9"/><stop offset=".62" stop-color="#fffaf4"/><stop offset="1" stop-color="#ecdccd"/></linearGradient>
+  <linearGradient id="yk-ear" x1=".2" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#dc958c"/><stop offset="1" stop-color="#f8cfc4"/></linearGradient>
+  <radialGradient id="yk-gold"><stop offset="0" stop-color="#e3bd7c" stop-opacity=".62"/><stop offset="1" stop-color="#e3bd7c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="yk-blush"><stop offset="0" stop-color="#f49a8a" stop-opacity=".34"/><stop offset="1" stop-color="#f49a8a" stop-opacity="0"/></radialGradient>
+  <radialGradient id="yk-iris" cx=".5" cy=".8" r=".8"><stop offset="0" stop-color="#f7c65b"/><stop offset=".55" stop-color="#d98d25"/><stop offset="1" stop-color="#8f4f13"/></radialGradient>
+  <linearGradient id="yk-knit" x1=".1" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#c3c8d1"/><stop offset=".55" stop-color="#a2a8b4"/><stop offset="1" stop-color="#7f8694"/></linearGradient>
+  <linearGradient id="yk-hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b92a0"/><stop offset="1" stop-color="#cdd1d9"/></linearGradient>
+  <radialGradient id="yk-coin" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#ffe68f"/><stop offset=".55" stop-color="#f7bd2c"/><stop offset="1" stop-color="#d28d0c"/></radialGradient>
+  <clipPath id="yk-eye"><path d="${EYEBALL}"/></clipPath>
+  <clipPath id="yk-face"><path d="${FACE}"/></clipPath>
 </defs>`
 
-const eye = `<ellipse cx="80" cy="114" rx="17" ry="19" fill="url(#cat-iris)" ${outline()}/>
-  <ellipse cx="81" cy="114" rx="11.5" ry="14.5" fill="#2c1a18"/>
-  <circle cx="75" cy="106" r="6" fill="#fff"/><circle cx="86" cy="121" r="3" fill="#fff" opacity=".9"/>`
-const openEyes = eye + `<g transform="translate(80 0)">${eye}</g>`
+const EAR = `<path d="M55 90C46 62 41 28 46 6C48-3 56-5 62 1C80 17 97 34 106 50C92 64 74 80 55 90Z" fill="url(#yk-fur)" stroke="${FUR_EDGE}" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M61 76C54 54 50 30 53 14C54 9 58 9 61 12C75 26 86 39 93 51C84 61 73 70 61 76Z" fill="url(#yk-ear)"/>
+  <path d="M60 78C62 66 66 58 70 52C70 60 72 64 72 68C75 60 79 54 84 50C84 56 86 58 89 58L84 72Z" fill="#fffaf4"/>`
 
-const EYES: Record<Mood, string> = {
-  asleep: `<path d="M65 114q15 12 30 0M145 114q15 12 30 0" ${stroke(4.5)}/>`,
-  happy: openEyes,
-  alert: openEyes,
-  worried: `${openEyes}<path d="M62 91q10-9 22-10M178 91q-10-9-22-10" ${stroke(4)}/>`,
+/** How far the upper lid rests over the eye, in units. A relaxed cat is a little sleepy. */
+const LID: Record<Mood, number> = { asleep: 0, happy: 4.5, alert: 0, worried: 3 }
+const lidLine = (y: number) => `M73.5 ${106 - y * 0.15}C76 ${94 + y * 0.75} 85 ${88 + y} 94.5 ${88 + y}C104 ${88 + y} 110.5 ${97 + y * 0.6} 110.5 ${107 - y * 0.1}`
+const eyeball = `<path d="${EYEBALL}" fill="url(#yk-iris)"/>`
+const lid = (y: number) => `<g clip-path="url(#yk-eye)"><path d="${lidLine(y)}" ${line(12, '#3a2015')} opacity=".2"/></g>
+  <path d="M74 108C75 116 82 121.5 92 122C101 122.5 109 117 110 108" ${line(1.8, '#8a5a40')}/>
+  ${y ? `<path d="M71 107C72 92 83 85 94 85C106 85 113.5 95 113.5 108L110.5 ${107 - y * 0.1}C110.5 ${97 + y * 0.6} 104 ${88 + y} 94.5 ${88 + y}C85 ${88 + y} 76 ${94 + y * 0.75} 73.5 ${106 - y * 0.15}Z" fill="#fffbf5"/>` : ''}<path d="${lidLine(y)}" ${line(3.8, INK)}/>`
+const gaze = (x: number, wide: boolean) => `<g class="yk-look"><g class="yk-gaze"><ellipse cx="${x}" cy="107" rx="${wide ? 11 : 8.8}" ry="${wide ? 13.4 : 12.4}" fill="#20120e"/><circle cx="${x - 4}" cy="102.5" r="3.8" fill="#fff"/><circle cx="${x + 4}" cy="114" r="1.8" fill="#fff" opacity=".85"/></g></g>`
+const SHUT = `<path d="M73 105C79 116 99 118 110 108" ${line(3.8, INK)}/>`
+
+const eyes = (mood: Mood) => {
+  if (mood === 'asleep') return SHUT + mirror(SHUT)
+  const brows = mood === 'worried' ? `<path d="M73 82C80 75 88 72 97 73M171 82C164 75 156 72 147 73" ${line(3, '#b3927d')}/>` : ''
+  // The pupils are never mirrored, so both eyes look the same way and catch the light from the same side.
+  const top = lid(LID[mood])
+  return `<g class="yk-open">${eyeball}${mirror(eyeball)}<g clip-path="url(#yk-eye)">${gaze(93, mood !== 'happy')}</g>${mirror(`<g clip-path="url(#yk-eye)">${mirror(gaze(151, mood !== 'happy'))}</g>`)}${top}${mirror(top)}</g><g class="yk-shut">${SHUT}${mirror(SHUT)}</g>${brows}`
 }
 
-const smile = `<path d="M120 138v4M108 142q6 8 12 0 6 8 12 0" ${stroke(3.4)}/>`
-const MOUTHS: Record<Mood, string> = {
-  asleep: smile,
-  happy: `<path d="M111 146q9 20 18 0z" fill="#d9626a" ${outline(3.2)}/><path d="M120 138v4M106 141q7 9 14 1 7 8 14-1" ${stroke(3.4)}/>`,
-  alert: smile,
-  worried: `<path d="M120 138v4M111 150q9-9 18 0" ${stroke(3.4)}/>`,
+const MOUTH: Record<Mood, string> = {
+  asleep: `<path d="M122 137V141M109 141C113 147 119 147 122 141C125 147 131 147 135 141" ${line(2.7, INK)}/>`,
+  happy: `<path d="M113.5 144C115 156 129 156 130.5 144C127 146 124 145 122 142C120 145 117 146 113.5 144Z" fill="#c2505a"/><path d="M117 151.500C119.5 148.5 124.5 148.5 127 151.500C124.5 154 119.5 154 117 151.500Z" fill="#f0949a"/><path d="M122 137V142M107 141C111 148 119 147 122 142C125 147 133 148 137 141" ${line(2.7, INK)}/>`,
+  alert: `<path d="M122 137V141M111 143C115 147 120 145 122 141C124 145 129 147 133 143" ${line(2.7, INK)}/>`,
+  worried: `<path d="M122 137V142M112 149C116 143 128 143 132 149" ${line(2.7, INK)}/>`,
 }
 
-const EAR = `<path d="M47 94C39 66 38 36 45 18c3-7 9-8 15-3 17 13 34 26 45 38z" fill="url(#cat-fur)" ${outline()}/>
-  <path d="M55 74C51 58 50 42 54 31c13 9 24 18 32 27z" fill="url(#cat-ear)"/>`
+const WHISKERS = `<path d="M62 128C48 124 34 123 20 126M62 134C49 133 37 136 26 142" ${line(1.5, '#c8b3a4')}/>`
 
 const head = (mood: Mood): string => {
-  const droop = mood === 'worried' ? ' transform="rotate(-16 70 74)"' : ''
-  const ear = (cls: string) => `<g${droop}><g class="${cls}">${EAR}</g></g>`
-  return `${ear('cat-ear-l')}${mirror(ear('cat-ear-r'))}
-  <path d="${HEAD}" fill="url(#cat-fur)"/>
-  <g clip-path="url(#cat-head)">
-    <ellipse cx="160" cy="54" rx="50" ry="34" fill="url(#cat-cream)"/><ellipse cx="70" cy="56" rx="38" ry="26" fill="url(#cat-cream)" opacity=".7"/>
-    <circle cx="58" cy="139" r="19" fill="url(#cat-blush)"/><circle cx="182" cy="139" r="19" fill="url(#cat-blush)"/>
+  const ear = (cls: string) => `<g${mood === 'worried' ? ' transform="translate(3 8) rotate(-26 82 72)"' : ''}><g class="${cls}">${EAR}</g></g>`
+  return `<g class="yk-ears">${ear('yk-ear-a')}${mirror(ear('yk-ear-b'))}</g>
+  <path d="${FACE}" fill="url(#yk-fur)"/>
+  <g clip-path="url(#yk-face)">
+    <ellipse cx="150" cy="58" rx="50" ry="36" fill="url(#yk-gold)"/><ellipse cx="84" cy="62" rx="36" ry="30" fill="url(#yk-gold)" opacity=".75"/>
+    <circle cx="66" cy="132" r="19" fill="url(#yk-blush)"/><circle cx="178" cy="132" r="19" fill="url(#yk-blush)"/>
   </g>
-  <path d="${HEAD}" ${stroke(4)}/>
-  <g class="cat-eyes">${EYES[mood]}</g>
-  ${MOUTHS[mood]}
-  <path d="M112 130q8-4 16 0c2 1 1 3-1 5l-7 5-7-5c-2-2-3-4-1-5z" fill="#f08b8d" ${outline(2.8)}/>
-  <g fill="#a8694a" opacity=".85"><circle cx="133" cy="135" r="1.4"/><circle cx="137" cy="139" r="1.1"/><circle cx="104" cy="136" r="1.1"/></g>
-  <path d="M45 128l-24-4M45 138l-23 4M195 128l24-4M195 138l23 4" ${stroke(2.2, '#b8a096')}/>`
+  <path d="${FACE}" ${line(2.2, FUR_EDGE)}/>
+  <ellipse cx="122" cy="141" rx="25" ry="15" fill="#fffefc" opacity=".55"/>
+  <g class="yk-whisker">${WHISKERS}</g>${mirror(`<g class="yk-whisker">${WHISKERS}</g>`)}
+  ${eyes(mood)}
+  ${MOUTH[mood]}
+  <path d="M113 128C116 125 128 125 131 128C133 130 131 133 128 135L124 138.300C123 139 121 139 120 138.300L116 135C113 133 111 130 113 128Z" fill="#ec8a8c"/><path d="M116 128.600C118 127.4 122 127.3 125 127.8" ${line(1.8, '#fbc4c0')}/>
+  <g fill="#9a6242"><circle cx="134.5" cy="129" r="1.2"/><circle cx="136.5" cy="133" r="1"/><circle cx="133" cy="136.5" r=".9"/><circle cx="110" cy="132" r="1"/><circle cx="140" cy="130.5" r=".7"/></g>`
 }
 
-const COLLAR = `<path d="M80 164q40 20 80 0l3 11q-43 23-86 0z" fill="#f47a14" ${outline(3.6)}/>
-  <rect x="114" y="179" width="12" height="11" rx="3" fill="#b7cf2c" ${outline(3)}/>
-  <circle cx="120" cy="197" r="6.5" ${stroke(6)}/><circle cx="120" cy="197" r="6.5" ${stroke(2.8, '#d5dbe2')}/>`
+const COLLAR = `<path d="M88 157C104 169 140 169 156 157L157 167C140 180 104 180 87 167Z" fill="#f47a14"/><path d="M88 166C105 178 139 178 156 166" ${line(2, '#c25a06')}/>
+  <g class="yk-tag"><rect x="117.5" y="172" width="9" height="9" rx="2.5" fill="#b7cf2c"/><circle cx="122" cy="186" r="5.6" ${line(2.8, '#78808d')}/><circle cx="122" cy="186" r="5.6" ${line(1.2, '#eef1f5')}/></g>`
 
-/** Ribbed trim for the hem and cuffs. */
-const RIB = '#6d727e'
-const trim = (d: string, width: number) => `<path d="${d}" ${stroke(width)}/><path d="${d}" ${stroke(width - 6, RIB)}/>`
+/** Back of the hood, behind the neck; then the front edges that fold over the shoulders. */
+const HOOD_BACK = `<path d="M66 158C62 138 88 134 122 134S182 138 178 158C176 178 152 190 122 190S68 178 66 158Z" fill="#767d8b"/>`
+const HOOD_FRONT = `<path d="M66 154C60 172 78 192 112 200C116 201 119 198 119 195C101 189 88 178 86 160C80 154 70 150 66 154Z" fill="url(#yk-hood)" stroke="${KNIT_EDGE}" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M178 154C184 172 166 192 132 200C128 201 125 198 125 195C143 189 156 178 158 160C164 154 174 150 178 154Z" fill="url(#yk-hood)" stroke="${KNIT_EDGE}" stroke-width="1.8" stroke-linejoin="round"/>
+  <g class="yk-string"><path d="M107 196C104 206 105 214 104 222" ${line(3.2, '#f7f3ec')}/><path d="M104 220V226" ${line(4.2, '#f47a14')}/></g>
+  <g class="yk-string"><path d="M137 196C140 205 139 211 140 218" ${line(3.2, '#f7f3ec')}/><path d="M140 216V222" ${line(4.2, '#f47a14')}/></g>`
 
-/** The hood lying behind the neck, with its drawstrings. */
-const HOOD = `<path d="M60 150c-4 32 26 56 60 56s64-24 60-56z" fill="#cbced5" ${outline()}/>
-  <path d="M97 199q-3 12 0 23M143 199q3 12 0 23" ${stroke(6)}/><path d="M97 199q-3 12 0 23M143 199q3 12 0 23" ${stroke(2.6, '#fffaf2')}/>`
+const TORSO = `<path d="M88 160C70 176 57 208 57 236C57 250 68 256 84 256H160C176 256 187 250 187 236C187 208 174 176 156 160Z" fill="url(#yk-knit)" stroke="${KNIT_EDGE}" stroke-width="1.8"/>
+  <path d="M59 242C90 250 154 250 185 242C184 251 174 256 160 256H84C70 256 60 251 59 242Z" fill="#6f7685"/>
+  <path d="M72 247V254M84 249V255M96 250V256M108 250V256M122 250V256M136 250V256M148 250V256M160 249V255M172 247V254" ${line(1.4, '#8f96a4')}/>`
+const POCKET = `<path d="M96 214H148L160 230V242C140 246 104 246 84 242V230Z" fill="#9aa1ae" stroke="${KNIT_EDGE}" stroke-width="1.6" stroke-linejoin="round"/><path d="M96 218L88 230M148 218L156 230" ${line(1.3, '#c9ced7')} stroke-dasharray="2.5 3"/>`
 
-const TAIL = 'M170 250c36 6 50-18 38-37-6-9-17-6-16 4'
-const BODY = `<g class="cat-tail"><path d="${TAIL}" ${stroke(25)}/><path d="${TAIL}" ${stroke(17, '#fbf1e7')}/></g>
-  <path d="M82 160C62 184 54 214 58 240c2 18 18 24 62 24s60-6 62-24c4-26-4-56-24-80z" fill="url(#cat-hoodie)" ${outline()}/>
-  <path d="M60 246q60 22 120 0l-2 10q-10 8-58 8t-58-8z" fill="${RIB}" ${outline(3.4)}/>`
-
-const foot = `<path d="M62 262c-6-14 3-24 17-24s23 10 17 24z" fill="#fffefb" ${outline()}/><path d="M74 253v8M84 253v8" ${stroke(2.8)}/>`
+const foot = `<path d="M60 257C57 246 66 239 79 239S100 246 98 257Q96 260 79 260T60 257Z" fill="url(#yk-fur)" stroke="${FUR_EDGE}" stroke-width="2"/><path d="M73 251V257M85 251V257" ${line(1.8, FUR_EDGE)}/>`
 const FEET = foot + mirror(foot)
 
-const PAWS_DOWN = `<path d="M95 250c-3-14-3-24-1-34M145 250c3-14 3-24 1-34M120 250v-20" ${stroke(3.4)}/>
-  <path d="M93 263c-4-14 3-21 13-21s16 7 13 21zM121 263c-3-14 3-21 13-21s17 7 13 21z" fill="#fffefb" ${outline()}/>
-  <path d="M102 255v7M110 255v7M130 255v7M138 255v7" ${stroke(2.8)}/>
-  ${trim('M97 245h19M124 245h19', 12)}`
+const FLUFF = '#f8ece0'
+const tailPart = (d: string, w: number) => `<path d="${d}" fill="none" stroke="${FUR_EDGE}" stroke-width="${w + 3.6}"/><path d="${d}" ${line(w, FLUFF)}/>`
+const TAIL = `<g class="yk-tail-a">${tailPart('M166 246C190 253 211 244 213 224', 17)}<g class="yk-tail-b">${tailPart('M213 224C215 210 206 203 206 190', 16.5)}
+  <g class="yk-tail-c"><circle cx="220" cy="172" r="9.8" fill="${FUR_EDGE}"/>${tailPart('M206 190C206 179 212 173 220 172', 16)}</g></g></g>`
 
-const COIN = `<g transform="translate(-13 2)"><circle cx="126" cy="230" r="21" fill="#f6bd2f" ${outline()}/><circle cx="126" cy="230" r="14.5" ${stroke(2.2, '#c98a12')}/>
-  <path d="M121 240v-19h6a5.5 5.5 0 010 11h-6M116 224h19M116 229h19" ${stroke(2.8, '#8a5a08')}/></g>`
+const KNIT = '#adb3be'
+const cuff = (d: string, w = 23) => limb(d, w, '#6f7685', '#555c69')
+const toes = (x: number, y: number) => `<path d="M${x - 4} ${y}V${y + 5}M${x + 4} ${y}V${y + 5}" ${line(1.8, FUR_EDGE)}/>`
 
-/** Limbs are filled first and outlined with an open line, so they blend into the body. */
-const limb = (d: string) => `<path d="${d}" fill="#fffcf7"/><path d="${d}" ${stroke(4)}/>`
+/** One paw rests in the hoodie pocket, which is drawn over it. */
+const POCKET_ARM = limb('M164 188C181 204 182 228 148 232', 25, '#989fac', KNIT_EDGE)
 
-const COIN_PAW = `${limb('M160 196c-5 11-13 17-23 20-11 4-10 21 3 23 17 3 32-8 35-26')}<path d="M134 224h7M136 231h6" ${stroke(2.8)}/>
-  <path d="M160 194c-3 8-7 13-12 17l7 26c12-3 20-12 21-26z" fill="url(#cat-hoodie)"/><path d="M160 194c-3 8-7 13-12 17M155 237c12-3 20-12 21-26" ${stroke(4)}/>${trim('M150 213l6 21', 12)}`
-const RAISED = `<g class="cat-arm">${limb('M84 176C66 180 50 172 40 157c6-14-3-31-19-33-17-2-30 11-29 27 1 12 8 20 18 23 9 24 32 42 58 41')}
-  <path d="M90 172C68 180 52 172 42 159L21 193C32 206 48 215 68 215H92z" fill="url(#cat-hoodie)"/><path d="M84 176C66 180 50 172 42 159M21 193C32 206 48 215 68 215" ${stroke(4)}/>${trim('M41 162L23 189', 13)}
-  <ellipse cx="16" cy="152" rx="8.5" ry="6.5" fill="#f4a3a1"/><g fill="#f4a3a1"><circle cx="4" cy="143" r="3.6"/><circle cx="15" cy="137" r="3.9"/><circle cx="27" cy="142" r="3.6"/></g></g>`
+const COIN = `<g class="yk-toss"><g class="yk-flip"><circle cx="26" cy="146" r="16" fill="url(#yk-coin)" stroke="#a86a06" stroke-width="1.8"/><circle cx="26" cy="146" r="11.5" ${line(1.4, '#b87808')}/>
+  <path d="M22.5 154V138.500H27A4.6 4.6 0 0 1 27 147.700H22.500M18.5 141.500H34.500M18.5 144.900H34.5" ${line(2.2, '#8a5204')}/><path d="M14.5 140C16.5 135.5 20 133 24 132.5" ${line(2, '#fff6cf')}/></g></g>`
+/** The other tosses a coin. The forearm turns at the elbow. */
+const TOSS_ARM = `<path d="M80 188C74 204 62 220 46 212" ${line(27.4, KNIT_EDGE)}/>
+  <g class="yk-arm">${limb('M46 212C34 206 30 197 29 187', 24, KNIT, KNIT_EDGE)}
+    ${limb('M29 182L28 172', 17, '#fffaf4', FUR_EDGE)}<path d="M13 169C11 160 18 157 23 160C26 156 33 156 35 160C41 158 46 163 42 170C39 178 16 178 13 169Z" fill="#fffdf9" stroke="${FUR_EDGE}" stroke-width="2"/>
+    <ellipse cx="28" cy="169" rx="6" ry="3.8" fill="#f0a49f"/>${cuff('M22 187L38 185', 9)}${COIN}</g>
+  <path d="M80 188C74 204 62 220 46 212" ${line(24, KNIT)}/>`
 
-const svg = (cls: string, x: number, content: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} 6 ${226 - x} ${x < 0 ? 272 : 262}" class="${cls}">${DEFS}${content}</svg>`
+const armsDown = `${limb('M80 190C74 210 88 230 104 238', 24, KNIT, KNIT_EDGE)}${limb('M164 190C170 210 156 230 140 238', 24, '#9aa1ae', KNIT_EDGE)}
+  ${limb('M107 244V250', 19, '#fffaf4', FUR_EDGE)}${limb('M137 244V250', 19, '#fffaf4', FUR_EDGE)}${toes(107, 251)}${toes(137, 251)}${cuff('M98 239H115', 8)}${cuff('M129 239H146', 8)}`
+/** Both paws hold the last coin close. */
+const armsHold = `<g transform="translate(96 70)">${COIN}</g>${limb('M80 190C70 210 82 224 104 220', 24, KNIT, KNIT_EDGE)}${limb('M164 190C174 210 162 224 140 220', 24, '#9aa1ae', KNIT_EDGE)}
+  ${limb('M107 219L111 218', 17, '#fffaf4', FUR_EDGE)}${limb('M137 219L133 218', 17, '#fffaf4', FUR_EDGE)}${cuff('M101 211L102 228', 8)}${cuff('M143 211L142 228', 8)}`
 
-export const catArt = (mood: Mood): string =>
-  mood === 'happy'
-    ? svg('', -16, `<ellipse class="cat-shadow" cx="122" cy="270" rx="74" ry="6" fill="#2a1408" opacity=".28"/><g class="cat-float">${BODY + RAISED + FEET + HOOD + COIN + COIN_PAW + COLLAR + head(mood)}</g>`)
-    : svg('cat-sit', 6, BODY + FEET + PAWS_DOWN + HOOD + COLLAR + head(mood))
+const HEARTS = `<g class="yk-hearts" fill="#e5484d" stroke="#fff" stroke-width="2.5" paint-order="stroke">${[[40, 74, 1], [206, 66, 0.8], [122, 34, 1.15]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path class="yk-heart" d="M0 9C-14-1-9-11-3-9.500C-1-9 0-7 0-6C0-7 1-9 3-9.500C9-11 14-1 0 9Z"/></g>`).join('')}</g>`
+
+const svg = (mood: Mood, box: string, content: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="yk yk-${mood}">${DEFS}${content}${HEARTS}</svg>`
+const SHADOW = '<ellipse class="yk-shadow" cx="122" cy="260" rx="82" ry="6" fill="#2a1408" opacity=".2"/>'
+
+/** `under` is drawn beneath the pocket. */
+const sitting = (mood: Mood, arms: string, under = '') =>
+  svg(mood, '-4 4 244 262', `${SHADOW}${TAIL}<g class="yk-body">${HOOD_BACK}${TORSO}${under}${POCKET}${FEET}${arms}${COLLAR}${HOOD_FRONT}<g class="yk-nuzzle"><g class="yk-head"><g transform="translate(12.2 17) scale(.9)">${head(mood)}</g></g></g></g>`)
+
+const ASLEEP = svg('asleep', '-4 58 244 208', `${SHADOW}
+  <g class="yk-breath"><path d="M52 250C40 196 82 162 138 164C196 166 226 204 218 246C217 254 210 257 200 257H70C60 257 54 256 52 250Z" fill="url(#yk-knit)" stroke="${KNIT_EDGE}" stroke-width="1.8"/>
+    <path d="M196 184C206 204 208 226 202 248M176 176C184 190 187 206 186 220" ${line(2, '#7b8290')} opacity=".55"/><path d="M96 166C130 158 160 176 160 206C160 232 134 246 112 246Z" fill="url(#yk-hood)" stroke="${KNIT_EDGE}" stroke-width="1.8"/></g>
+  <path d="M212 236C216 256 186 259 150 256" ${line(20, FUR_EDGE)}/><path d="M212 236C216 256 186 259 150 256" ${line(17, '#fbf0e4')}/>
+  ${limb('M44 252H66', 17, '#fffaf4', FUR_EDGE)}${limb('M92 253H116', 17, '#fffaf4', FUR_EDGE)}
+  <g class="yk-nuzzle"><g class="yk-nod"><g transform="translate(-10 119) rotate(-5 122 160) scale(.84)">${head('asleep')}</g></g></g>
+  <g class="yk-zzz" ${line(4, '#8b92a0')}><path d="M168 140H179L168 153H179"/><path d="M186 112H200L186 128H200"/><path d="M208 80H225L208 99H225"/></g>`)
+
+export const catArt = (mood: Mood): string => {
+  if (mood === 'asleep') return ASLEEP
+  if (mood === 'happy') return sitting(mood, TOSS_ARM, POCKET_ARM)
+  return sitting(mood, mood === 'worried' ? armsHold : armsDown)
+}
