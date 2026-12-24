@@ -42,11 +42,12 @@
 ## Look
 Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, soft cards, a floating
 pill nav with a round add button, and a large amount over a keypad. The identity is our own: the
-mascot, Yuki, is drawn from the owner's cat in a grey hoodie. The orange collar gives the main color and
-the lime tag the accent.
-Each mood is its own pose and performance: happy tosses and catches a peso coin, alert looks around, worried
-holds the last coin close with folded ears, and asleep curls up. The eyes follow a finger and a tap is a pet.
-The parts are drawn as separate groups in `catArt.ts` and animated in `index.css` with transforms only.
+mascot, Yuki, is a light grey cat made of a few plain shapes, with big blue eyes and no mouth.
+The main color is orange and the accent is lime.
+Yuki has eight moods, each with its own pose and performance. Today uses happy (jumps), alert (startles and
+looks around), worried (cries) and asleep. The tour and the afford check also use wave, love, think and cool.
+Open eyes follow a finger, and a tap is a pet.
+The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`.
 The artwork is SVG in `src/ui/catArt.ts`.
 The logo is separate and plainer: a dark wallet with cat ears and an orange clasp, on cream. It is drawn in
 `scripts/make-icons.mjs`, and `npm run icons` redraws every app icon.

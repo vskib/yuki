@@ -24,9 +24,9 @@ export function AffordForm({ data, today, onBuy }: { data: AppData; today: strin
 
   const verdict = price > 0 ? canAfford(budget, price) : null
   const answer = !verdict
-    ? { mood: 'happy' as const, title: 'How much is it?', text: `You can still spend ${formatMoney(Math.max(0, budget.safeToday))} today.` }
+    ? { mood: 'think' as const, title: 'How much is it?', text: `You can still spend ${formatMoney(Math.max(0, budget.safeToday))} today.` }
     : verdict.kind === 'yes'
-      ? { mood: 'happy' as const, title: 'Yes, it fits today', text: `You'd still have ${formatMoney(verdict.leftToday)} for the rest of today.` }
+      ? { mood: 'cool' as const, title: 'Yes, it fits today', text: `You'd still have ${formatMoney(verdict.leftToday)} for the rest of today.` }
       : verdict.kind === 'no'
         ? { mood: 'worried' as const, title: 'Not right now', text: `You're ${formatMoney(verdict.short)} short, without touching your bills and savings.` }
         : {

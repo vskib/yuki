@@ -17,12 +17,12 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { mood: 'happy', title: `Hi, I'm ${CAT_NAME}!`, text: "I'll help you make your money last. Let me show you around. It takes less than a minute.", Demo: TabsDemo },
+  { mood: 'wave', title: `Hi, I'm ${CAT_NAME}!`, text: "I'll help you make your money last. Let me show you around. It takes less than a minute.", Demo: TabsDemo },
   { mood: 'happy', title: 'Add money when you get it', text: "Any amount, any day. Choose the wallet it went into and how long it should last.", Demo: MoneyDemo },
-  { mood: 'alert', title: 'I do the math', text: 'I split what you have across the days left. Anything you don\'t spend carries over.', Demo: DailyDemo },
+  { mood: 'think', title: 'I do the math', text: 'I split what you have across the days left. Anything you don\'t spend carries over.', Demo: DailyDemo },
   { mood: 'happy', title: 'Tap plus when you spend', text: "Log it right away and I'll tell you what's still safe to spend today.", Demo: SpendDemo },
-  { mood: 'happy', title: 'Plan ahead', text: "Set money aside for bills and goals, and I'll keep it out of your daily amount.", Demo: PlanDemo },
-  { mood: 'asleep', title: 'Your records stay with you', text: "They're saved only on this phone, so back them up often. I'll remind you.", Demo: SafeDemo },
+  { mood: 'love', title: 'Plan ahead', text: "Set money aside for bills and goals, and I'll keep it out of your daily amount.", Demo: PlanDemo },
+  { mood: 'cool', title: 'Your records stay with you', text: "They're saved only on this phone, so back them up often. I'll remind you.", Demo: SafeDemo },
 ]
 
 const pop = (delay: number) => ({
