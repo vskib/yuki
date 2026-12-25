@@ -16,7 +16,8 @@
   --c-bad-tint: #fde8ea;
   --c-good: #4f6200;
   --c-lock: #979cab;
-  --c-glass: rgb(255 255 255 / 0.62);
+  --c-glass: rgb(255 255 255 / 0.58);
+  --glass-blur: blur(5px) saturate(1.6);
   --c-glass-line: rgb(255 255 255 / 0.85);
   --c-glass-shine: rgb(255 255 255 / 0.9);
   --shadow:
@@ -37,7 +38,9 @@
   --c-bad-tint: #3d1d28;
   --c-good: #c6dc52;
   --c-lock: #4a5068;
-  --c-glass: rgb(30 34 52 / 0.62);
+  --c-glass: rgb(30 34 52 / 0.6);
+  /* Dimmed too, so white amounts behind an icon do not hide it. */
+  --glass-blur: blur(5px) saturate(1.6) brightness(0.85);
   --c-glass-line: rgb(255 255 255 / 0.16);
   --c-glass-shine: rgb(255 255 255 / 0.22);
   --shadow: 0 14px 30px -20px rgb(0 0 0 / 0.8);
@@ -144,12 +147,12 @@
 @utility glass {
   border: 1px solid var(--c-glass-line);
   background: var(--c-glass);
-  -webkit-backdrop-filter: blur(10px) saturate(1.8);
-  backdrop-filter: blur(10px) saturate(1.8);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   box-shadow:
     inset 0 1.5px 1px -0.5px var(--c-glass-shine),
     inset 0 -6px 12px -8px var(--c-glass-shine),
-    0 0 0 0.5px rgb(29 27 38 / 0.12),
+    0 0 0 0.5px rgb(29 27 38 / 0.2),
     var(--shadow);
   @media (prefers-reduced-transparency: reduce) {
     background: var(--c-card);

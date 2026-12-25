@@ -73,6 +73,8 @@
 
 ### Task 4: Scenery behind Yuki
 
+**Removed after it was built, at the user's request.**
+
 **Files:** Create `src/ui/scene.ts`, `src/ui/scene.test.ts`, `src/ui/Scenery.tsx`. Modify `src/ui/Today.tsx`, `src/ui/useToday.ts` (`useClock<T extends string>`), `scripts/browser-check.mjs`, `docs/design.md`.
 
 **Interfaces, produced:** `type Scene = "morning" | "day" | "sunset" | "night"`, `sceneAt(now: Date): Scene`, `Scenery({ scene: Scene; className?: string })`

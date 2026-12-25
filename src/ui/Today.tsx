@@ -31,8 +31,6 @@ import {
 import { Mascot } from "./Mascot";
 import { UntilEditor } from "./MoneyScreen";
 import { PopIcon } from "./PopIcon";
-import { sceneAt } from "./scene";
-import { Scenery } from "./Scenery";
 import { Section } from "./Section";
 import { NewBadge } from "./StreakBadges";
 import { UpdateContext } from "./update";
@@ -69,7 +67,6 @@ export function Today({
   const newBadge = badges.find((b) => b.earnedOn === today);
   const once = useOnce();
   const hello = useClock(greeting);
-  const scene = useClock(sceneAt);
   const todays = expenses.filter((e) => e.date === today);
   const message = catSays(budget);
   const worried = message.mood === "worried";
@@ -124,16 +121,11 @@ export function Today({
 
       <section
         aria-label="Budget status"
-        className="relative mt-5 flex min-h-44 items-end"
+        className="relative mt-5 flex min-h-40 items-end"
       >
-        {worried ? (
-          <div
-            data-alarm
-            className="absolute inset-x-0 bottom-0 h-28 bg-[#bf2237]"
-          />
-        ) : (
-          <Scenery scene={scene} className="absolute inset-0 size-full" />
-        )}
+        <div
+          className={`absolute inset-x-0 bottom-0 h-28 transition-colors duration-500 ${worried ? "bg-[#bf2237]" : "bg-collar"}`}
+        />
         <Mascot
           mood={message.mood}
           className={`relative shrink-0 [&_svg]:block [&_svg]:overflow-visible ml-1.5 mb-1 w-36`}

@@ -101,8 +101,6 @@ add button, and a large amount over a keypad. The identity is our own: the
 mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with
 bold black lines.
 The main color is orange and the accent is lime.
-On Today, Yuki sits in front of hills that follow the phone's clock: morning from 5, day from 9, sunset from 16 and night from 19
-(`src/ui/scene.ts`, drawn in `src/ui/Scenery.tsx`). Day is the app's orange. When Yuki is worried, a plain red band takes their place.
 Yuki has eight moods and always lounges the same way; the face, the front arm, the props and the motion change.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
 Empty screens use asleep. The tour also uses wave, love, think and cool.

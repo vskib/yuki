@@ -1,21 +1,20 @@
-# Ideas from Tarsi: due dates, wallet cards and scenery
+# Ideas from Tarsi: due dates, wallet cards and glass
 
 **Why:** the user likes Tarsi (tarsi.cloud) and asked to bring some of its design and features here. Most of it was already here,
 so these are the parts that were missing and fit one student, offline, with money that arrives on unknown days.
-**Approved:** in chat on 2026-12-26.
+**Approved:** in chat on 2026-12-26. Scenery behind Yuki was approved and built too, then removed the same day at the user's request.
+The plain orange band stays.
 
 ## Goals
 
 1. **Due dates on bills.** A bill can have a due day. Today shows a "Coming up" card with the bills that have one.
 2. **Wallet cards.** On the Money tab each wallet is a card in its own color, with its balance in large text.
-3. **Scenery behind Yuki.** The band on Today is a drawn scene that changes with the time of day.
+3. **Glass.** What floats over the page is clear and blurred. Asked for while the rest was being built.
 
 ## Approaches considered
 
 - **Due dates: an optional field on the bills there are (chosen).** Old plans and backups still load, and the budget does not change,
   because bills are already held back in full. A separate list of payments, as in Tarsi, would mean entering a bill twice.
-- **Scenery: drawn in code as SVG (chosen).** It is small, sharp, works offline and can follow the time and the theme. Pictures, as
-  in Tarsi, would add files to download and one more for each theme.
 - **Wallet cards: only on the Money tab (chosen).** The Dashboard keeps its plain rows, because it is for reading, not managing.
 
 ## How it works
@@ -36,13 +35,6 @@ so these are the parts that were missing and fit one student, offline, with mone
 - Two across, in the wallet's color: brown for Cash, blue for GCash, dark green for Maya, dark teal for GoTyme. White text, at least
   4.5:1 in both themes. Tapping one still sets what it really has. A balance below zero has a minus sign and says "Below zero".
 
-**Scenery**
-
-- Morning, day, sunset and night. Hills, a sun or moon and clouds, in our own style. Nothing is copied from Tarsi.
-- Day keeps orange as its main color, so the app still looks like itself.
-- When Yuki is worried, the band is plain red as before.
-- It is decoration: hidden from screen readers, and it does not move.
-
 **Glass** (asked for in chat while the rest was being built: "make it glassy too like in tarsi")
 
 - The bar at the bottom, the chat button and Settings are clear, blurred glass with a bright edge, in light and dark. The plus button
@@ -51,7 +43,6 @@ so these are the parts that were missing and fit one student, offline, with mone
 
 ## Our calls
 
-- Morning is 5 to 9, day 9 to 16, sunset 16 to 19, and night the rest.
 - The daily amount never changes because of a due day.
 
 ## Left out
@@ -63,6 +54,6 @@ so these are the parts that were missing and fit one student, offline, with mone
 ## Checks
 
 - Unit tests: order, total and wording of due days; validation; a backup that keeps the day, one without it, and a damaged one;
-  changing and removing a day in storage; the times of day.
+  changing and removing a day in storage.
 - Browser checks: adding, changing and paying a dated bill, the card in light and dark at 320px, large and negative balances on
-  the cards, text contrast on the cards, and each scene.
+  the cards, text contrast on the cards, and icons on the glass.

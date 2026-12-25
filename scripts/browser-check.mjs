@@ -1906,43 +1906,6 @@ const scenarios = {
     await server.stop();
   },
 
-  /** The scene behind Yuki follows the clock while the app stays open, and gives way to red when money is overspent. */
-  async scenery() {
-    const server = await serve();
-    const { page, context } = await open(server, "scenery", {
-      date: "2026-01-05T06:00:00",
-    });
-    await load(page, plan, []);
-    const scene = page.locator("[data-scene]");
-    for (const [hour, name] of [
-      ["08", "morning"],
-      ["12", "day"],
-      ["17", "sunset"],
-      ["21", "night"],
-    ]) {
-      await page.clock.setSystemTime(
-        new Date(`2026-01-05T${hour}:00:00+08:00`),
-      );
-      await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
-      await page.locator(`[data-scene=${name}]`).waitFor();
-      assert.equal(await scene.count(), 1);
-      assert.equal(await scene.getAttribute("aria-hidden"), "true");
-      await bubbleShown(page);
-      await shot(page, `67-scene-${name}`);
-    }
-    await page.emulateMedia({ colorScheme: "dark" });
-    await shot(page, "68-scene-dark");
-    await page.setViewportSize({ width: 320, height: 640 });
-    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
-    await shot(page, "69-scene-small");
-    await load(page, plan, [expense("a", "2026-01-05", 15000)]);
-    await page.locator("[data-alarm]").waitFor();
-    assert.equal(await scene.count(), 0, "red replaces the scene");
-    await shot(page, "70-scene-over");
-    await context.close();
-    await server.stop();
-  },
-
   /** The bar and the round buttons are glass. Their icons stay readable over the most colorful part of the app. */
   async glass() {
     const server = await serve();
@@ -1966,7 +1929,10 @@ const scenarios = {
       3,
       "the bar, the chat button and Settings are glass, and none is inside another",
     );
-    const bar = page.locator("[data-bar]");
+    // Everything on the glass: the tabs, the chat button and Settings.
+    const buttons = page.locator(
+      '[data-bar] nav button, [data-bar] button[aria-label^="Tell Yuki"], [aria-label="Settings"]',
+    );
     const light = ([r, g, b]) => {
       const [x, y, z] = [r, g, b]
         .map((c) => c / 255)
@@ -1976,9 +1942,14 @@ const scenarios = {
     for (const scheme of ["light", "dark"]) {
       await page.emulateMedia({ colorScheme: scheme });
       const worst = { ratio: 99 };
-      for (const scroll of [0, 40, 80, 120, 700]) {
+      for (const [name, scroll] of [
+        ...[0, 40, 80, 120, 700].map((y) => ["Money", y]),
+        ...[0, 200, 420].map((y) => ["Dashboard", y]),
+      ]) {
+        await tab(page, name);
         await page.evaluate((y) => window.scrollTo(0, y), scroll);
-        const icons = await bar.locator("nav button").evaluateAll((list) =>
+        await page.waitForTimeout(450); // the page and the highlight have stopped
+        const icons = await buttons.evaluateAll((list) =>
           list.map((button) => {
             const { x, y, width, height } = button
               .querySelector("svg")
@@ -1989,9 +1960,11 @@ const scenarios = {
         );
         // What is behind the icons, without the icons themselves.
         const image = await page.screenshot({
-          style: "nav svg { visibility: hidden }",
+          style:
+            "[data-bar] svg, [aria-label=Settings] svg { visibility: hidden }",
         });
         for (const { color, ...box } of icons) {
+          if (box.y < 0) continue; // Settings scrolls away with the page
           const { data, info } = await sharp(image)
             .extract({
               left: Math.round(box.x * 2),
@@ -2004,13 +1977,15 @@ const scenarios = {
           for (let i = 0; i < data.length; i += info.channels) {
             const [a, b] = [light(color), light(data.subarray(i, i + 3))];
             const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-            if (ratio < worst.ratio) Object.assign(worst, { ratio, scroll });
+            if (ratio < worst.ratio)
+              Object.assign(worst, { ratio, name, scroll });
           }
         }
-        if (scroll === 40) await shot(page, `71-glass-${scheme}`);
+        if (name === "Money" && scroll === 40)
+          await shot(page, `71-glass-${scheme}`);
       }
       console.log(
-        `      weakest icon on the glass, ${scheme}: ${worst.ratio.toFixed(2)} at ${worst.scroll}px`,
+        `      weakest icon on the glass, ${scheme}: ${worst.ratio.toFixed(2)} on ${worst.name} at ${worst.scroll}px`,
       );
       assert.ok(worst.ratio >= 3, `icons are readable in ${scheme}`);
     }
