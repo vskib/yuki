@@ -11,7 +11,7 @@
 ## Structure
 - `src/core`: money, dates, budget, insights, forms, backup. No React, no database.
 - `src/db.ts`: Dexie. `expenses` and `incomes` tables plus one plan record. Import replaces all of them in one transaction.
-- `src/ui`: screens, using Radix (dialogs), Motion (icon pops) and Ionicons (icons, drawn by `src/ui/icons.tsx`).
+- `src/ui`: screens, using Radix (dialogs), Motion (icon pops) and Tabler (outline icons, named in `src/ui/icons.tsx`).
 
 ## Decisions beyond the spec
 - Changed from the original spec on request: no semester and no fixed allowance, because money arrives in

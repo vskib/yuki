@@ -91,11 +91,6 @@
   &[aria-invalid='true'] { border-color: var(--c-bad); }
 }
 
-/* The class names come from the Ionicons drawings. Lines are a little bolder than their usual 32px. */
-.ionicon { fill: currentColor; stroke: currentColor; }
-.ionicon-fill-none { fill: none; }
-.ionicon-stroke-width { stroke-width: 44px; }
-
 .yk { overflow: visible; }
 /* Yuki. Origins are in the drawing's own units. Every loop starts and ends at rest, so the pose still reads with
    motion turned off. */
