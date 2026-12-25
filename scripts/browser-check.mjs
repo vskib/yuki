@@ -11,13 +11,14 @@ const OUT = '.browser-check'
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
 
 async function serve() {
-  const site = { newVersion: false }
+  const site = { newVersion: false, looks: 0 } // looks: how often the app was asked for its latest version
   const server = createServer(async (req, res) => {
     const path = new URL(req.url, 'http://x').pathname
     if (!path.startsWith('/repo-name/')) return res.writeHead(404).end()
     try {
       const file = normalize(path.slice('/repo-name/'.length) || 'index.html')
       let body = await readFile(join('dist', file))
+      if (file === 'sw.js') site.looks++
       if (site.newVersion && file === 'sw.js') body = Buffer.concat([body, Buffer.from('\n// new version')])
       res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body)
     } catch { res.writeHead(404).end() }
@@ -61,6 +62,10 @@ const closeSettings = async (page) => {
 }
 const tab = (page, name) => page.getByRole('navigation').getByRole('button', { name }).click()
 const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/${name}.png` }) }
+const bubbleShown = async (page) => {
+  const opacity = () => page.evaluate(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity)
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity === '1').catch(async () => assert.fail(`Yuki's bubble stopped at opacity ${await opacity()}`))
+}
 /** Not innerWidth: a phone browser widens that to match whatever sticks out. */
 const fitsAcross = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
 const main = (page, text) => page.getByTestId('main-number').filter({ hasText: new RegExp(`^${text.replace(/[.$]/g, '\\$&')}$`) }).waitFor()
@@ -168,7 +173,7 @@ const scenarios = {
     await shot(page, '26-settings')
     await closeSettings(page)
     await page.getByText('Good evening, Miguel 🐱!', { exact: true }).waitFor()
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity === '1')
+    await bubbleShown(page)
     await shot(page, '27-greeting')
     await context.close()
     await server.stop()
@@ -433,7 +438,7 @@ const scenarios = {
       await button.click()
       assert.equal(await button.getAttribute('aria-pressed'), 'true')
       await closeSettings(page)
-      await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity === '1')
+      await bubbleShown(page)
       await page.waitForTimeout(500) // Yuki springs into place
       const gaps = []
       for (let i = 0; i < 6; i++) {
@@ -858,7 +863,11 @@ const scenarios = {
     await page.waitForFunction(() => navigator.serviceWorker.controller)
     await page.getByText('Siomai').waitFor()
     assert.equal(await page.getByText('A new version is ready').count(), 0)
-    await page.waitForTimeout(3000) // the browser looks once by itself shortly after opening
+    // The browser also looks by itself shortly after opening. Let that pass, however slow this machine is.
+    for (let seen = -1; seen !== server.site.looks;) {
+      seen = server.site.looks
+      await page.waitForTimeout(3000)
+    }
     server.site.newVersion = true
     // A home-screen app is rarely started again, so coming back to it has to be enough to find an update.
     const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
@@ -867,10 +876,10 @@ const scenarios = {
     const form = page.getByRole('dialog')
     await form.getByLabel('Note (optional)').fill('Half typed')
     const popup = page.getByText('A new version is ready')
-    await page.waitForTimeout(2000)
-    assert.equal(await popup.count(), 0, 'the browser does not look again by itself')
+    const looks = server.site.looks
     await comeBack()
     await popup.waitFor()
+    assert.ok(server.site.looks > looks, 'coming back looks for a new version')
     // It slides in from above the screen, then has to be on top of the open form.
     await page.waitForFunction((e) => { const { left, top, width, height } = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(left + width / 2, top + height / 2)) }, await popup.elementHandle())
     await shot(page, '36-update')
@@ -991,13 +1000,12 @@ const scenarios = {
     await shot(page, '22-needs-date')
     await page.getByRole('button', { name: /Tell Yuki/ }).click()
     const chat = page.getByRole('dialog')
-    for (const text of ['can I buy shoes 45?', 'how much is left?', '2 weeks']) {
+    const choose = chat.getByRole('button', { name: 'Choose the day' })
+    for (const [i, text] of ['can I buy shoes 45?', 'how much is left?', '2 weeks'].entries()) {
       await chat.getByLabel('Message to Yuki').fill(text)
       await page.keyboard.press('Enter')
-      await chat.getByText(text, { exact: true }).waitFor()
+      await choose.nth(i).waitFor() // Yuki takes one message at a time
     }
-    const choose = chat.getByRole('button', { name: 'Choose the day' })
-    await choose.nth(2).waitFor()
     await shot(page, '22-chat-needs-date')
     await choose.nth(2).click()
     await chat.waitFor({ state: 'hidden' })
