@@ -199,13 +199,13 @@ function Wallets({
         Total, including money you set aside. Tap a wallet to enter what it
         really has.
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-x-4">
         {WALLETS.map((wallet) => (
           <button
             key={wallet}
             type="button"
             onClick={() => onWallet(wallet)}
-            className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-well p-3 text-left"
+            className="flex min-w-0 items-center gap-2.5 rounded-2xl py-2 text-left"
           >
             <WalletBadge wallet={wallet} />
             <span className="min-w-0">
@@ -325,7 +325,7 @@ function Reserves({
 
   return (
     <Section icon={icon} title={title}>
-      <p className="text-sm text-soft">{children}</p>
+      <p className="text-sm text-soft">{items.length === 0 && children}</p>
       <ul className="mt-1">
         {items.map((item) => (
           <li

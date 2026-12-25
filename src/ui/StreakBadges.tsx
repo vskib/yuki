@@ -49,7 +49,7 @@ export function StreakBadges({ badges, best, current, onWear }: Props) {
       id={BADGES_ID}
       tabIndex={-1}
       aria-labelledby={`${BADGES_ID}-title`}
-      className="outline-none scroll-mt-[calc(env(safe-area-inset-top)+16px)] rounded-[26px] bg-card p-5 shadow-soft"
+      className="outline-none scroll-mt-[calc(env(safe-area-inset-top)+16px)] rounded-[20px] bg-card p-5"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 id={`${BADGES_ID}-title`} className="text-lg font-bold">
@@ -131,7 +131,7 @@ export function NewBadge({
       initial={{ scale: 0.9, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
       transition={{ type: "spring", stiffness: 380, damping: 20 }}
-      className="flex items-center gap-3 rounded-[26px] bg-card p-4 shadow-soft"
+      className="flex items-center gap-3 rounded-[20px] bg-card p-4"
     >
       <BadgeArt badge={badge} className="w-24 shrink-0" />
       <div className="min-w-0">

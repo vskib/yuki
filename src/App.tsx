@@ -176,7 +176,7 @@ export function App() {
   return (
     <OutfitContext value={wearing}>
       <div
-        className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? "pb-[calc(env(safe-area-inset-bottom)+176px)]" : "pb-[calc(env(safe-area-inset-bottom)+120px)]"}`}
+        className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? "pb-[calc(env(safe-area-inset-bottom)+152px)]" : "pb-[calc(env(safe-area-inset-bottom)+100px)]"}`}
       >
         <main className="relative">
           <motion.button
@@ -184,7 +184,7 @@ export function App() {
             aria-label="Settings"
             whileTap={{ scale: 0.88 }}
             onClick={() => openSettings(false)}
-            className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full bg-card text-accent shadow-soft"
+            className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full bg-card text-ink"
           >
             <PopIcon icon={SettingsIcon} size={22} />
           </motion.button>
@@ -237,46 +237,37 @@ export function App() {
           </div>
         </main>
 
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-page from-40% to-transparent pt-8 pb-[calc(env(safe-area-inset-bottom)+14px)]">
-          <div className="pointer-events-auto relative mx-auto flex max-w-md items-center gap-2.5 px-4">
+        {/* Solid, so amounts never show through it. */}
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-card pb-[env(safe-area-inset-bottom)]">
+          <div className="relative mx-auto flex h-[72px] max-w-md items-center gap-2 pr-3 pl-1">
             {canChat && (
               <motion.button
                 type="button"
                 aria-label="Tell Yuki what you spent"
                 whileTap={{ scale: 0.88 }}
                 onClick={openChat}
-                className="absolute right-[22px] bottom-full mb-2.5 grid size-14 place-items-center rounded-full border border-line bg-card text-accent shadow-soft"
+                className="absolute right-3 bottom-full mb-3 grid size-[52px] place-items-center rounded-full border border-line bg-card text-accent shadow-soft"
               >
-                <PopIcon icon={ChatIcon} size={26} />
+                <PopIcon icon={ChatIcon} />
               </motion.button>
             )}
-            <nav
-              aria-label="Main"
-              className="flex h-[68px] flex-1 rounded-full border border-line bg-card p-1.5 shadow-soft"
-            >
+            <nav aria-label="Main" className="flex h-full min-w-0 flex-1">
               {TABS.map(({ id, label, icon }) => {
                 const on = tab === id;
                 return (
                   <button
                     key={id}
                     type="button"
+                    aria-label={label}
                     aria-current={on ? "page" : undefined}
                     onClick={() => go(id)}
-                    className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold ${on ? "text-accent" : "text-soft"}`}
+                    className={`grid flex-1 place-items-center ${on ? "text-accent" : "text-soft"}`}
                   >
-                    {on && (
-                      <motion.span
-                        layoutId="tab"
-                        className="absolute inset-0 rounded-full bg-tint"
-                        transition={{
-                          type: "spring",
-                          stiffness: 460,
-                          damping: 34,
-                        }}
-                      />
-                    )}
-                    <PopIcon icon={icon} pop={on} className="relative" />
-                    <span className="relative">{label}</span>
+                    <span
+                      className={`grid size-12 place-items-center rounded-full ${on ? "bg-tint" : ""}`}
+                    >
+                      <PopIcon icon={icon} size={26} pop={on} />
+                    </span>
                   </button>
                 );
               })}
@@ -287,9 +278,9 @@ export function App() {
               whileTap={{ scale: 0.86, rotate: 90 }}
               transition={{ type: "spring", stiffness: 500, damping: 14 }}
               onClick={() => show({ kind: "expense" })}
-              className="grid size-[68px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink shadow-soft"
+              className="grid size-[52px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink"
             >
-              <PopIcon icon={AddIcon} size={30} />
+              <PopIcon icon={AddIcon} size={28} />
             </motion.button>
           </div>
         </div>

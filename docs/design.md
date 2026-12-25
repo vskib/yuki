@@ -56,7 +56,10 @@
   all of that week was tracked. It uses the same rules as the Dashboard, stores nothing, and is gone on Monday.
 - While a phone's keyboard is open, the chat fills exactly the part of the screen above it, following the view if the
   browser slides it, and shrinks the summary to one line. Sending keeps the keyboard open.
-- A round chat button floats above the add button on every tab once money has been added.
+- The bar at the bottom is solid and shows only icons; the tab names are there for screen readers. A round chat button floats above the add
+  button on every tab once money has been added.
+- Today says each number once: what is safe to spend, how much of today's limit is used, and what is left until the last day. Yuki only
+  names an amount when something is wrong. Today's expenses come right after.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.
 - Settings opens from a button at the top of every tab. It holds the nickname, light or dark, streak badges, app lock, backup and tour, so the Money tab
@@ -78,8 +81,8 @@
 
 ## Look
 
-Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, soft cards, a floating
-pill nav with a round add button, and a large amount over a keypad. The identity is our own: the
+Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, flat cards, a round
+add button, and a large amount over a keypad. The identity is our own: the
 mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with
 bold black lines.
 The main color is orange and the accent is lime.

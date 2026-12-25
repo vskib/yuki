@@ -2,20 +2,13 @@ import { motion } from "motion/react";
 import { useMemo, useState, type PointerEvent } from "react";
 import { computeBudget, sum, totalSaved, type Budget } from "../core/budget";
 import { formatDay } from "../core/dates";
-import { spendingReport, streak, type SpendingReport } from "../core/insights";
+import { spendingReport, type SpendingReport } from "../core/insights";
 import { formatMoney } from "../core/money";
 import { WALLETS, type AppData, type Wallet } from "../core/types";
 import { heldForUtang } from "../core/utang";
 import { walletBalances } from "../core/wallets";
 import { CATEGORY_STYLE } from "./categories";
-import {
-  AverageIcon,
-  CompareIcon,
-  MoneyInIcon,
-  MoneyOutIcon,
-  StreakIcon,
-  WaitingIcon,
-} from "./icons";
+import { WaitingIcon } from "./icons";
 import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
 import { WalletBadge } from "./wallets";
@@ -41,7 +34,6 @@ export function Dashboard({ data, today, onWallet }: Props) {
     () => spendingReport(expenses, today, 7).average,
     [expenses, today],
   );
-  const days = useMemo(() => streak(expenses, today), [expenses, today]);
   const arrived = sum(
     incomes.filter((i) => i.date >= report.days[0]!.date && i.date <= today),
   );
@@ -51,7 +43,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
     <div className="space-y-4 px-4">
       <h1 className="px-1 text-[28px] font-bold">Dashboard</h1>
 
-      <section className="rounded-[26px] bg-card p-5 shadow-soft">
+      <section className="rounded-[20px] bg-card p-5">
         <h2 className="font-sans font-semibold text-soft">All your money</h2>
         <p className="font-display text-4xl font-bold break-words">
           {formatMoney(WALLETS.reduce((t, w) => t + balances[w], 0))}
@@ -66,13 +58,14 @@ export function Dashboard({ data, today, onWallet }: Props) {
             )}
           />
         )}
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <Forecast budget={budget} average={average} />
+        <div className="mt-4 grid grid-cols-2 gap-x-4 border-t border-line pt-2">
           {WALLETS.map((wallet) => (
             <button
               key={wallet}
               type="button"
               onClick={() => onWallet(wallet)}
-              className="flex min-w-0 items-center gap-2.5 rounded-2xl bg-well p-2.5 text-left"
+              className="flex min-w-0 items-center gap-2.5 rounded-2xl py-2 text-left"
             >
               <WalletBadge wallet={wallet} />
               <span className="min-w-0">
@@ -88,133 +81,89 @@ export function Dashboard({ data, today, onWallet }: Props) {
         </div>
       </section>
 
-      <Forecast budget={budget} average={average} />
-
-      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Range">
-        {RANGES.map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={length === n}
-            onClick={() => setLength(n)}
-            className="h-11 rounded-full bg-card font-semibold shadow-soft aria-pressed:bg-collar aria-pressed:text-collar-ink"
+      <section className="rounded-[20px] bg-card p-5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Spending</h2>
+          <div
+            role="group"
+            aria-label="Range"
+            className="flex rounded-full bg-well p-1"
           >
-            Last {n} days
-          </button>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <Fact
-          icon={MoneyInIcon}
-          label="Money in"
-          value={formatMoney(arrived)}
-        />
-        <Fact
-          icon={MoneyOutIcon}
-          label="Money out"
-          value={formatMoney(report.total)}
-        />
-      </div>
-
-      {report.total === 0 ? (
-        <div className="pt-8 text-center">
-          <Mascot mood="asleep" className="mx-auto w-40" />
-          <p className="mt-4 text-lg font-semibold">
-            No spending in the last {length} days
-          </p>
-          <p className="text-soft">
-            Log an expense to see where your money goes.
-          </p>
+            {RANGES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={length === n}
+                aria-label={`Last ${n} days`}
+                onClick={() => setLength(n)}
+                className="h-11 rounded-full px-4 text-sm font-semibold text-soft aria-pressed:bg-card aria-pressed:text-ink"
+              >
+                {n} days
+              </button>
+            ))}
+          </div>
         </div>
-      ) : (
-        <>
-          <section className="rounded-[26px] bg-card p-5 shadow-soft">
-            <h2 className="font-sans font-semibold text-soft">
-              Spent in the last {length} days
-            </h2>
-            <p className="font-display text-4xl font-bold">
+        {report.total === 0 ? (
+          <div className="py-6 text-center">
+            <Mascot mood="asleep" className="mx-auto w-40" />
+            <p className="mt-4 text-lg font-semibold">
+              No spending in the last {length} days
+            </p>
+            <p className="text-soft">
+              Log an expense to see where your money goes.
+            </p>
+          </div>
+        ) : (
+          <>
+            <p className="mt-3 font-display text-4xl font-bold">
               {formatMoney(report.total)}
             </p>
-            <DayBars key={length} days={report.days} />
-          </section>
-
-          <div className="grid grid-cols-2 gap-4">
-            <Fact
-              icon={AverageIcon}
-              label="Average a day"
-              value={formatMoney(report.average)}
-            />
-            <Fact
-              icon={StreakIcon}
-              label="Logging streak"
-              value={`${days} day${days === 1 ? "" : "s"}`}
-            />
-          </div>
-
-          {report.hasPrevious && (
-            <section className="flex items-center gap-3 rounded-[26px] bg-card p-4 shadow-soft">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-tint text-accent">
-                <PopIcon icon={CompareIcon} size={20} />
-              </span>
-              <p className="font-semibold">
-                {change === 0
+            <p className="text-soft">
+              About {formatMoney(report.average)} a day.{" "}
+              {report.hasPrevious &&
+                (change === 0
                   ? `The same as the ${length} days before.`
-                  : `${formatMoney(Math.abs(change))} ${change < 0 ? "less" : "more"} than the ${length} days before.`}
-              </p>
-            </section>
-          )}
-
-          <section className="rounded-[26px] bg-card p-5 shadow-soft">
-            <h2 className="text-lg font-bold">Where it went</h2>
-            <ul className="mt-3 space-y-4">
-              {report.categories.map(({ category, amount, percent }, i) => {
+                  : `${formatMoney(Math.abs(change))} ${change < 0 ? "less" : "more"} than the ${length} days before.`)}
+            </p>
+            <DayBars key={length} days={report.days} />
+            <ul className="mt-5 border-t border-line pt-1">
+              {report.categories.map(({ category, amount, percent }) => {
                 const { icon, color } = CATEGORY_STYLE[category];
                 return (
                   <li
                     key={category}
-                    className="grid grid-cols-[auto_1fr] items-center gap-3"
+                    className="flex min-h-[52px] items-center gap-3"
                   >
                     <span
-                      className="grid size-11 place-items-center rounded-2xl text-white"
+                      className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
                       style={{ background: color }}
                     >
-                      <PopIcon icon={icon} delay={i * 0.05} />
+                      <PopIcon icon={icon} size={18} />
                     </span>
-                    <div>
-                      <p className="flex justify-between gap-2">
-                        <span className="font-semibold">
-                          {category}{" "}
-                          <span className="font-normal text-soft">
-                            {percent}%
-                          </span>
+                    {/* A huge amount moves under the name instead of widening the page. */}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+                      <span className="font-semibold">
+                        {category}{" "}
+                        <span className="text-sm font-normal text-soft">
+                          {percent}%
                         </span>
-                        <span className="font-display font-bold">
-                          {formatMoney(amount)}
-                        </span>
-                      </p>
-                      <div className="mt-1.5 h-2 rounded-full bg-well">
-                        <motion.div
-                          className="h-2 rounded-full bg-collar"
-                          initial={{ width: 0 }}
-                          animate={{
-                            width: `${Math.max(2, (amount * 100) / report.categories[0]!.amount)}%`,
-                          }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 120,
-                            damping: 20,
-                          }}
-                        />
-                      </div>
-                    </div>
+                      </span>
+                      <span className="font-display text-lg font-bold">
+                        {formatMoney(amount)}
+                      </span>
+                    </span>
                   </li>
                 );
               })}
             </ul>
-          </section>
-        </>
-      )}
+            {arrived > 0 && (
+              <p className="mt-2 border-t border-line pt-3 text-soft">
+                {formatMoney(arrived)} came in over the same days.
+              </p>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }
@@ -311,14 +260,13 @@ function Forecast({ budget, average }: { budget: Budget; average: number }) {
   const short = budget.daysLeft - 1 - lasts;
   const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
   return (
-    <section className="flex items-center gap-3 rounded-[26px] bg-card p-4 shadow-soft">
-      <span
-        className={`grid size-10 shrink-0 place-items-center rounded-2xl ${short > 0 ? "bg-bad-tint text-bad" : "bg-tint text-accent"}`}
-      >
-        <PopIcon icon={WaitingIcon} size={20} />
-      </span>
+    <div className="mt-4 flex gap-2.5 border-t border-line pt-4">
+      <WaitingIcon
+        size={20}
+        className={`mt-0.5 shrink-0 ${short > 0 ? "text-bad" : "text-soft"}`}
+      />
       <div>
-        <p className="font-semibold">
+        <p className={`font-semibold ${short > 0 ? "text-bad" : ""}`}>
           {short > 0
             ? `Your money may run out ${plural(short)} early.`
             : `Your money should last until ${formatDay(budget.until, "short")}.`}
@@ -327,7 +275,7 @@ function Forecast({ budget, average }: { budget: Budget; average: number }) {
           Based on {formatMoney(average)} a day, your average this past week.
         </p>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -398,27 +346,5 @@ function DayBars({ days }: { days: SpendingReport["days"] }) {
             ))}
       </div>
     </div>
-  );
-}
-
-function Fact({
-  icon,
-  label,
-  value,
-}: {
-  icon: typeof StreakIcon;
-  label: string;
-  value: string;
-}) {
-  return (
-    <section className="rounded-[26px] bg-card p-4 shadow-soft">
-      <span className="grid size-10 place-items-center rounded-2xl bg-tint text-accent">
-        <PopIcon icon={icon} size={20} delay={0.1} />
-      </span>
-      <h2 className="mt-2.5 font-sans text-sm font-medium text-soft">
-        {label}
-      </h2>
-      <p className="font-display text-xl font-bold">{value}</p>
-    </section>
   );
 }

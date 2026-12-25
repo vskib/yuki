@@ -81,14 +81,14 @@ export function History({
               value={search}
               maxLength={60}
               onChange={(e) => setSearch(e.target.value)}
-              className="field !bg-card !pl-10 shadow-soft"
+              className="field !bg-card !pl-10"
             />
           </label>
           <select
             aria-label="Category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="field min-w-0 !bg-card !px-2 shadow-soft"
+            className="field min-w-0 !bg-card !px-2"
           >
             <option value="">Type</option>
             {CATEGORIES.map((c) => (
@@ -99,7 +99,7 @@ export function History({
             aria-label="Wallet"
             value={wallet}
             onChange={(e) => setWallet(e.target.value)}
-            className="field min-w-0 !bg-card !px-2 shadow-soft"
+            className="field min-w-0 !bg-card !px-2"
           >
             <option value="">Wallet</option>
             {WALLETS.map((w) => (
@@ -110,7 +110,7 @@ export function History({
             aria-label="Period"
             value={period}
             onChange={(e) => setPeriod(Number(e.target.value))}
-            className="field min-w-0 !bg-card !px-2 shadow-soft"
+            className="field min-w-0 !bg-card !px-2"
           >
             {PERIODS.map(({ label }, i) => (
               <option key={label} value={i}>
@@ -145,30 +145,26 @@ export function History({
           </p>
         </div>
       )}
-      <div className="mt-4 space-y-4">
+      <div className="mt-5 space-y-6">
         {groups.slice(0, shown).map(([date, items]) => (
-          <section
-            key={date}
-            className="rounded-[26px] bg-card p-3 shadow-soft"
-          >
-            <div className="flex items-center justify-between gap-3 px-2 pt-1">
-              <div>
-                <h2 className="text-lg leading-tight font-bold">
-                  {date === today ? "Today" : formatDay(date)}
-                </h2>
-                <p className="text-sm text-soft">{formatDay(date, "short")}</p>
-              </div>
-              <p className="font-display text-xl font-bold">
+          <section key={date}>
+            <div className="flex items-baseline justify-between gap-3 px-2 pb-2">
+              <h2 className="font-bold">
+                {date === today ? "Today" : formatDay(date)}
+              </h2>
+              <p className="font-semibold text-soft">
                 <span className="sr-only">Total </span>
                 {formatMoney(sum(items))}
               </p>
             </div>
             {firstDay(data) !== null && !isCounted(date, data) && (
-              <p className="mx-2 mt-2 rounded-xl bg-well px-3 py-2 text-sm text-soft">
+              <p className="px-2 pb-2 text-sm text-soft">
                 Not counted. This is before the first money you added.
               </p>
             )}
-            <ExpenseList expenses={items} onEdit={onEdit} />
+            <div className="rounded-[20px] bg-card px-3 py-1">
+              <ExpenseList expenses={items} onEdit={onEdit} />
+            </div>
           </section>
         ))}
       </div>

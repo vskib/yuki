@@ -86,15 +86,15 @@ export function catSays(budget: Budget): CatMessage {
   if (safeToday * 5 <= dailyLimit)
     return {
       mood: "alert",
-      text: `Only ${formatMoney(safeToday)} left for today. Go easy.`,
+      text: "That's almost all for today. Go easy.",
     };
   if (spentToday === 0)
     return {
       mood: "happy",
-      text: `Nothing spent yet today. You have ${formatMoney(safeToday)} to use.`,
+      text: "Nothing spent yet today.",
     };
   return {
     mood: "happy",
-    text: `You're on track, with ${formatMoney(safeToday)} left for today.`,
+    text: "You're on track today.",
   };
 }

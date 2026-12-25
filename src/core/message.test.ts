@@ -58,7 +58,7 @@ it("asks for a new day when the last one passed", () =>
 it("is happy with money left", () =>
   expect(says({ expenses: spend(2000) })).toMatchObject({
     mood: "happy",
-    text: expect.stringContaining("₱80.00"),
+    text: expect.stringContaining("on track"),
   }));
 it("turns alert at a fifth of the limit", () => {
   expect(says({ expenses: spend(7999) }).mood).toBe("happy");

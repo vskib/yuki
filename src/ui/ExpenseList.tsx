@@ -19,13 +19,13 @@ export function ExpenseList({
             <button
               type="button"
               onClick={() => onEdit(e)}
-              className="flex min-h-16 w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left active:bg-well"
+              className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left active:bg-well"
             >
               <span
-                className="grid size-11 shrink-0 place-items-center rounded-2xl text-white"
+                className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
                 style={{ background: color }}
               >
-                <PopIcon icon={icon} delay={Math.min(i, 6) * 0.05} />
+                <PopIcon icon={icon} size={18} delay={Math.min(i, 6) * 0.05} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">

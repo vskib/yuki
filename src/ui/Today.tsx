@@ -4,7 +4,6 @@ import {
   computeBudget,
   isCounted,
   overspend,
-  sum,
   type Budget,
 } from "../core/budget";
 import { formatDay } from "../core/dates";
@@ -24,12 +23,8 @@ import {
   CalendarIcon,
   CashIcon,
   InfoIcon,
-  LimitIcon,
   StreakIcon,
   UtangIcon,
-  WaitingIcon,
-  WalletIcon,
-  type Icon,
 } from "./icons";
 import { Mascot } from "./Mascot";
 import { UntilEditor } from "./MoneyScreen";
@@ -69,6 +64,16 @@ export function Today({
   const message = catSays(budget);
   const worried = message.mood === "worried";
   const { waiting } = useContext(UpdateContext);
+  const noMoney = budget.status === "no-money";
+  const addMoney = (
+    <button
+      type="button"
+      onClick={onAddMoney}
+      className={`flex w-full items-center justify-center gap-2 rounded-full font-display text-lg font-bold ${noMoney ? "h-14 bg-collar text-collar-ink" : "h-12 bg-card text-accent"}`}
+    >
+      <PopIcon icon={CashIcon} pop={incomes.length} /> Add money
+    </button>
+  );
 
   return (
     <>
@@ -122,7 +127,7 @@ export function Today({
             delay: 0.08,
           }}
           style={{ originX: 0 }}
-          className="relative mr-4 mb-4 ml-3 min-w-0 flex-1 rounded-[22px] bg-card px-4 py-3 shadow-soft"
+          className="relative mr-4 mb-4 ml-3 min-w-0 flex-1 rounded-[22px] bg-card px-4 py-3"
         >
           <span
             aria-hidden
@@ -150,19 +155,36 @@ export function Today({
           <NewBadge key={newBadge.days} badge={newBadge} onSee={onBadges} />
         )}
         {budget.status !== "no-money" && <Numbers budget={budget} />}
-        <UtangNote data={data} />
         {budget.status === "no-date" && (
           <Section icon={CalendarIcon} title="Make it last until">
             <UntilEditor until={plan?.until ?? null} today={today} />
           </Section>
         )}
-        <button
-          type="button"
-          onClick={onAddMoney}
-          className={`flex w-full items-center justify-center gap-2 rounded-full font-display text-lg font-bold ${budget.status === "no-money" ? "h-14 bg-collar text-collar-ink" : "h-12 bg-tint text-accent"}`}
-        >
-          <PopIcon icon={CashIcon} pop={incomes.length} /> Add money
-        </button>
+        {noMoney && addMoney}
+
+        <section className="rounded-[20px] bg-card px-3 pt-4 pb-2">
+          <div className="flex items-baseline justify-between px-2">
+            <h2 className="text-lg font-bold">Today's expenses</h2>
+            {todays.length > 1 && (
+              <span className="font-semibold text-soft">
+                {todays.length} logged
+              </span>
+            )}
+          </div>
+          {todays.length ? (
+            <ExpenseList expenses={todays} onEdit={onEdit} />
+          ) : (
+            <p className="px-2 pt-1 pb-3 text-soft">
+              Nothing logged yet. Tap the plus button to add one.
+            </p>
+          )}
+          {todays.length > 0 && !isCounted(today, data) && (
+            <p className="flex gap-2 px-2 pb-2 text-sm text-soft">
+              <InfoIcon size={18} className="mt-0.5 shrink-0" /> You haven't
+              added any money yet, so these are kept but not counted.
+            </p>
+          )}
+        </section>
 
         {recap && (
           <Section icon={CalendarIcon} title="Your week so far">
@@ -191,7 +213,7 @@ export function Today({
                       `${pick.note || pick.category} added`,
                     )
                   }
-                  className="flex h-11 max-w-full items-center gap-2 rounded-full bg-card pr-4 pl-1.5 font-semibold shadow-soft"
+                  className="flex h-11 max-w-full items-center gap-2 rounded-full bg-card pr-4 pl-1.5 font-semibold"
                 >
                   <span
                     className="grid size-8 shrink-0 place-items-center rounded-full text-white"
@@ -213,29 +235,8 @@ export function Today({
           </section>
         )}
 
-        <section className="rounded-[26px] bg-card p-3 shadow-soft">
-          <div className="flex items-baseline justify-between px-2 pt-1">
-            <h2 className="text-lg font-bold">Today's expenses</h2>
-            {todays.length > 0 && (
-              <span className="font-semibold text-soft">
-                {formatMoney(sum(todays))}
-              </span>
-            )}
-          </div>
-          {todays.length ? (
-            <ExpenseList expenses={todays} onEdit={onEdit} />
-          ) : (
-            <p className="px-2 pt-1 pb-3 text-soft">
-              Nothing logged yet. Tap the plus button to add one.
-            </p>
-          )}
-          {todays.length > 0 && !isCounted(today, data) && (
-            <p className="flex gap-2 px-2 pb-2 text-sm text-soft">
-              <InfoIcon size={18} className="mt-0.5 shrink-0" /> You haven't
-              added any money yet, so these are kept but not counted.
-            </p>
-          )}
-        </section>
+        {!noMoney && addMoney}
+        <UtangNote data={data} />
       </div>
     </>
   );
@@ -261,75 +262,63 @@ function Numbers({
       ? { label: "Safe to spend today", value: active.safeToday }
       : { label: "Money you have", value: budget.moneyLeft };
   const text = formatMoney(main.value);
-  // Long amounts get smaller type, then the full width of the card.
   const size =
-    text.length <= 7
-      ? "text-[clamp(2rem,11.8vw,3rem)]"
-      : text.length <= 10
-        ? "text-[clamp(1.5rem,8.4vw,2.25rem)]"
-        : "text-3xl";
+    text.length <= 10
+      ? "text-[clamp(2.25rem,13vw,3.25rem)]"
+      : "text-[clamp(1.75rem,9vw,2.25rem)]";
+  const used = active
+    ? active.dailyLimit > 0
+      ? Math.min(1, active.spentToday / active.dailyLimit)
+      : 1
+    : 0;
 
   return (
-    <>
-      <section className="flex items-center gap-3 rounded-[26px] bg-card p-5 shadow-soft">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-sans font-semibold text-soft">{main.label}</h2>
-          <motion.p
-            key={main.value}
-            data-testid="main-number"
-            initial={{ scale: 0.92 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 500, damping: 15 }}
-            style={{ originX: 0 }}
-            className={`font-display leading-tight font-bold tracking-tight ${size} ${over ? "text-bad" : ""}`}
-          >
-            {text}
-          </motion.p>
-          {active && (
-            <p className="mt-1 text-sm text-soft">
-              {formatMoney(active.spentToday)} spent today
-            </p>
-          )}
-        </div>
-        {active && text.length <= 10 && (
-          <Ring
-            used={
-              active.dailyLimit > 0 ? active.spentToday / active.dailyLimit : 1
-            }
-            bad={Boolean(over)}
-          />
-        )}
-      </section>
-
+    <section className="rounded-[20px] bg-card p-5">
+      <h2 className="font-sans font-semibold text-soft">{main.label}</h2>
+      <motion.p
+        key={main.value}
+        data-testid="main-number"
+        initial={{ scale: 0.92 }}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", stiffness: 500, damping: 15 }}
+        style={{ originX: 0 }}
+        className={`font-display leading-tight font-bold tracking-tight ${size} ${over ? "text-bad" : ""}`}
+      >
+        {text}
+      </motion.p>
       {active && (
-        <div className="grid grid-cols-2 gap-4">
-          <Tile
-            icon={WalletIcon}
-            label="Money left"
-            value={formatMoney(active.moneyLeft)}
-            bad={active.moneyLeft < 0}
-          />
-          <Tile
-            icon={LimitIcon}
-            label="Today's limit"
-            value={formatMoney(Math.max(0, active.dailyLimit))}
-          />
-        </div>
-      )}
-      {active && (
-        <p className="flex gap-2 px-2 text-sm text-soft">
-          <InfoIcon size={18} className="mt-0.5 shrink-0" />
-          Counts only money that has arrived, spread until{" "}
-          {formatDay(active.until)}.
-        </p>
+        <>
+          <div aria-hidden className="mt-2 h-2.5 rounded-full bg-well">
+            <motion.div
+              className={`h-full rounded-full ${over ? "bg-bad" : "bg-collar"}`}
+              initial={{ width: 0 }}
+              animate={{ width: `${used * 100}%` }}
+              transition={{ type: "spring", stiffness: 120, damping: 20 }}
+            />
+          </div>
+          <p className="mt-2 text-soft">
+            {formatMoney(active.spentToday)} spent of{" "}
+            {formatMoney(Math.max(0, active.dailyLimit))}
+          </p>
+          <p className="mt-4 flex items-baseline justify-between gap-3 border-t border-line pt-4">
+            <span className="text-soft">
+              Left until{" "}
+              {formatDay(active.until, "short").replace(/, \d+$/, "")}
+            </span>
+            <span
+              className={`font-display text-xl font-bold ${active.moneyLeft < 0 ? "text-bad" : ""}`}
+            >
+              {formatMoney(active.moneyLeft)}
+            </span>
+          </p>
+        </>
       )}
       {budget.waiting > 0 && (
-        <p className="flex gap-2 px-2 text-sm text-soft">
-          <WaitingIcon size={18} className="mt-0.5 shrink-0" />
+        <p className="mt-1 text-sm text-soft">
           Still waiting for {formatMoney(budget.waiting)}. Not counted yet.
         </p>
       )}
-    </>
+    </section>
   );
 }
 
@@ -346,71 +335,5 @@ function UtangNote({ data }: { data: AppData }) {
       <UtangIcon size={18} className="mt-0.5 shrink-0" />
       {notes.join(" ")}
     </p>
-  );
-}
-
-function Tile({
-  icon,
-  label,
-  value,
-  bad,
-}: {
-  icon: Icon;
-  label: string;
-  value: string;
-  bad?: boolean;
-}) {
-  return (
-    <section className="rounded-[26px] bg-card p-4 shadow-soft">
-      <span className="grid size-10 place-items-center rounded-2xl bg-tint text-accent">
-        <PopIcon icon={icon} size={20} delay={0.1} />
-      </span>
-      <h2 className="mt-2.5 font-sans text-sm font-medium text-soft">
-        {label}
-      </h2>
-      <p
-        className={`font-display text-xl font-bold break-words ${bad ? "text-bad" : ""}`}
-      >
-        {value}
-      </p>
-    </section>
-  );
-}
-
-function Ring({ used, bad }: { used: number; bad: boolean }) {
-  const share = Math.min(1, Math.max(0, used));
-  return (
-    <div className="relative size-[84px] shrink-0">
-      <svg viewBox="0 0 84 84" className="-rotate-90" aria-hidden>
-        <circle
-          cx="42"
-          cy="42"
-          r="35"
-          fill="none"
-          strokeWidth="10"
-          className="stroke-well"
-        />
-        {share > 0 && (
-          <motion.circle
-            cx="42"
-            cy="42"
-            r="35"
-            fill="none"
-            strokeWidth="10"
-            strokeLinecap="round"
-            className={bad ? "stroke-bad" : "stroke-collar"}
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: share }}
-            transition={{ type: "spring", stiffness: 90, damping: 18 }}
-          />
-        )}
-      </svg>
-      <p className="absolute inset-0 grid place-content-center text-center leading-none">
-        <span className="font-display text-lg font-bold">
-          {used > 9.99 ? "999+" : Math.floor(used * 100)}%
-        </span>
-        <span className="text-xs text-soft">used</span>
-      </p>
-    </div>
   );
 }

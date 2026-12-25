@@ -36,7 +36,7 @@ export function BackupReminder({
   return (
     <section
       aria-label="Backup reminder"
-      className="rounded-[26px] bg-card p-4 shadow-soft"
+      className="rounded-[20px] bg-card p-4"
     >
       <div className="flex items-center gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-tint text-accent">

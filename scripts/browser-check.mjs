@@ -1673,7 +1673,7 @@ const scenarios = {
     await tab(page, "Today");
     await main(page, "₱80.00");
     await page.getByText("₱200.00 is owed to you.").waitFor();
-    await page.getByText("₱0.00 spent today").waitFor();
+    await page.getByText("₱0.00 spent of ₱80.00").waitFor();
 
     const say = async (text) => {
       await sheet.getByLabel("Message to Yuki").fill(text);
@@ -1807,9 +1807,8 @@ const scenarios = {
         .filter({ has: page.getByRole("heading", { name, exact: true }) })
         .getByText(value, { exact: true })
         .waitFor();
-    await fact("Spent in the last 7 days", "₱264.00");
-    await fact("Average a day", "₱44.00"); // over the 6 days since the first expense
-    await fact("Logging streak", "3 days");
+    await fact("Spending", "₱264.00");
+    await page.getByText("About ₱44.00 a day.").waitFor(); // over the 6 days since the first expense
     await page
       .getByRole("button", { name: "Friday, January 9: ₱78.00" })
       .click();
@@ -2237,7 +2236,8 @@ const scenarios = {
     );
 
     await add(page, "85", "Food");
-    await page.getByText("Only ₱15.00 left for today").waitFor();
+    await page.getByText("That's almost all for today").waitFor();
+    await main(page, "₱15.00");
     await shot(page, "8-low");
     await add(page, "40", "Personal", { note: "Milk tea" });
     await page.getByText("You're ₱25.00 over today's limit").waitFor();
@@ -2390,10 +2390,7 @@ const scenarios = {
         [money("i", "2026-01-07", allowance)],
       );
       await main(page, text);
-      assert.ok(
-        await numberFits(),
-        `${allowance} centavos fits beside the ring`,
-      );
+      assert.ok(await numberFits(), `${allowance} centavos fits in its card`);
     }
     await page.getByRole("button", { name: "Add expense" }).click();
     await fits("Add expense");
