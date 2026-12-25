@@ -5,6 +5,11 @@ import type { Reserve } from "../core/types";
 import { DateTile } from "./DateTile";
 
 const SHORT_LIST = 3;
+const COLOR = {
+  late: "font-semibold text-bad",
+  soon: "font-semibold text-accent",
+  later: "text-soft",
+};
 
 /** Bills with a due day, on Today. Nothing without one. */
 export function ComingUp({
@@ -33,7 +38,7 @@ export function ComingUp({
       </div>
       <ul>
         {dated.slice(0, SHORT_LIST).map((bill) => {
-          const { text, late } = dueSays(bill.due, today);
+          const { text, when } = dueSays(bill.due, today);
           return (
             <li key={bill.id} className="border-line not-first:border-t">
               <button
@@ -41,16 +46,14 @@ export function ComingUp({
                 onClick={() => onPay(bill)}
                 className="flex min-h-16 w-full items-center gap-3 px-2 py-2 text-left"
               >
-                <DateTile date={bill.due} late={late} />
+                <DateTile date={bill.due} when={when} />
                 {/* A huge amount moves under the name instead of widening the page. */}
                 <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3">
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">
                       {bill.name}
                     </span>
-                    <span
-                      className={`block text-sm ${late ? "font-semibold text-bad" : "text-soft"}`}
-                    >
+                    <span className={`block text-sm ${COLOR[when]}`}>
                       {text}
                       <span className="sr-only">
                         , {formatDay(bill.due)}. Mark as paid,

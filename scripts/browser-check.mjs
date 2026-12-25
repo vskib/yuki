@@ -1993,7 +1993,8 @@ const scenarios = {
     await server.stop();
   },
 
-  /** Orange is the only color besides Yuki, and red for what is wrong. Everything else is black, white or grey. */
+  /** The app is black, white and grey, with orange. Other colors are only on what they say something about: wallets, money coming in,
+   *  the parts of all the money, and what is wrong. */
   async monochrome() {
     const server = await serve();
     const { page, context } = await open(server, "monochrome", {
@@ -2025,10 +2026,12 @@ const scenarios = {
         }).getContext("2d", { willReadFrequently: true });
         const found = new Set();
         for (const e of document.querySelectorAll("body *")) {
-          if (e.closest(".yk") || !e.checkVisibility()) continue;
+          if (
+            e.closest(".yk, [data-color], .text-good") ||
+            !e.checkVisibility()
+          )
+            continue;
           const style = getComputedStyle(e);
-          if (e.tagName === "IMG" && !style.filter.includes("grayscale"))
-            found.add(`picture ${e.src}`);
           for (const part of ["color", "backgroundColor"]) {
             pen.clearRect(0, 0, 1, 1);
             pen.fillStyle = style[part];

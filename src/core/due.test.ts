@@ -3,14 +3,14 @@ import { comingUp, dueSays } from "./due";
 
 describe("dueSays", () => {
   it.each([
-    ["2026-01-05", "Due today", false],
-    ["2026-01-06", "Due tomorrow", false],
-    ["2026-01-07", "2 days left", false],
-    ["2026-02-04", "30 days left", false],
-    ["2026-01-04", "1 day overdue", true],
-    ["2025-12-31", "5 days overdue", true],
-  ])("%s seen on January 5", (due, text, late) =>
-    expect(dueSays(due, "2026-01-05")).toEqual({ text, late }),
+    ["2026-01-05", "Due today", "soon"],
+    ["2026-01-06", "Due tomorrow", "soon"],
+    ["2026-01-07", "2 days left", "later"],
+    ["2026-02-04", "30 days left", "later"],
+    ["2026-01-04", "1 day overdue", "late"],
+    ["2025-12-31", "5 days overdue", "late"],
+  ])("%s seen on January 5", (due, text, when) =>
+    expect(dueSays(due, "2026-01-05")).toEqual({ text, when }),
   );
 });
 

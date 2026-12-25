@@ -186,19 +186,19 @@ function Split({
     {
       label: "Bills",
       amount: budget.held - savings - utang,
-      color: "bg-[#2e2e2e] dark:bg-[#ededed]",
+      color: "bg-[#2a78d6] dark:bg-[#3987e5]",
     },
     {
       label: "Savings",
       amount: savings,
-      color: "bg-[#6f6f6f] dark:bg-[#a0a0a0]",
+      color: "bg-[#1baf7a] dark:bg-[#199e70]",
     },
     ...(utang > 0
       ? [
           {
             label: "Utang",
             amount: utang,
-            color: "bg-[#a3a3a3] dark:bg-[#6a6a6a]",
+            color: "bg-[#9b51c9] dark:bg-[#a865d3]",
           },
         ]
       : []),
@@ -215,6 +215,7 @@ function Split({
             .map((p) => (
               <motion.span
                 key={p.label}
+                data-color
                 className={`min-w-1 ${p.color}`}
                 initial={{ flexGrow: 0 }}
                 animate={{ flexGrow: p.amount }}
@@ -232,6 +233,7 @@ function Split({
             <dt className="flex items-center gap-1.5 text-sm text-soft">
               <span
                 aria-hidden
+                data-color
                 className={`size-2.5 shrink-0 rounded-full ${p.color}`}
               />
               {p.label}

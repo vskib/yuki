@@ -18,11 +18,11 @@ export function comingUp(bills: readonly Reserve[]): {
 export function dueSays(
   due: string,
   today: string,
-): { text: string; late: boolean } {
+): { text: string; when: "late" | "soon" | "later" } {
   const days = daysBetween(today, due);
   const count = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
-  if (days < 0) return { text: `${count(-days)} overdue`, late: true };
-  if (days === 0) return { text: "Due today", late: false };
-  if (days === 1) return { text: "Due tomorrow", late: false };
-  return { text: `${count(days)} left`, late: false };
+  if (days < 0) return { text: `${count(-days)} overdue`, when: "late" };
+  if (days === 0) return { text: "Due today", when: "soon" };
+  if (days === 1) return { text: "Due tomorrow", when: "soon" };
+  return { text: `${count(days)} left`, when: "later" };
 }

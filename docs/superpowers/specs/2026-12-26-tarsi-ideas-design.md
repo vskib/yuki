@@ -25,15 +25,15 @@ The plain orange band stays.
 - A bill's due day can be added, changed or removed later from its row, without deleting the bill.
 - Bills in the Money tab say when they are due. Bills without a day look as they did.
 - "Coming up" on Today lists bills with a day, earliest first: a tile with the month and day, the name, the amount, and "Due today",
-  "Due tomorrow", "3 days left" or "2 days overdue". Overdue is in red. The heading has the total.
+  "Due tomorrow", "3 days left" or "2 days overdue". Overdue is in red, today and tomorrow in orange. The heading has the total.
 - It shows at most 3. With more, a button leads to the Money tab. Tapping a bill opens the same form as Paid.
 - With no dated bills there is no card.
 - A due day in the past is allowed, since a bill may already be late.
 
 **Wallet cards**
 
-- Two across, dark grey with white text, at least 4.5:1 in both themes. They were first built in each wallet's color, until the user asked
-  for the app to be monochrome except for orange and Yuki. Tapping one still sets what it really has. A balance below zero has a minus
+- Two across, in the wallet's color with white text, at least 4.5:1 in both themes. The rest of the app was made black, white and grey at
+  the user's request, keeping orange, Yuki and the colors that say something important. Tapping one still sets what it really has. A balance below zero has a minus
   sign and says "Below zero".
 
 **Glass** (asked for in chat while the rest was being built: "make it glassy too like in tarsi")

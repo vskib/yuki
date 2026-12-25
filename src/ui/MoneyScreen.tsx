@@ -50,7 +50,7 @@ import { Section } from "./Section";
 import { UntilPicker } from "./UntilPicker";
 import { useOnce } from "./useOnce";
 import { UtangSection } from "./Utang";
-import { WalletBadge } from "./wallets";
+import { WALLET_COLOR, WalletBadge } from "./wallets";
 
 interface Props {
   data: AppData;
@@ -211,10 +211,12 @@ function Wallets({
           <motion.button
             key={wallet}
             type="button"
+            data-color
             data-wallet={wallet}
+            style={{ background: WALLET_COLOR[wallet] }}
             whileTap={{ scale: 0.97 }}
             onClick={() => onWallet(wallet)}
-            className="flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-[18px] bg-tile p-3 text-left text-white"
+            className="flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-[18px] p-3 text-left text-white"
           >
             <span className="flex items-center gap-2 font-semibold">
               <WalletBadge wallet={wallet} small /> {wallet}
@@ -469,7 +471,7 @@ function DueButton({
     <button
       type="button"
       onClick={() => onDue(bill)}
-      className={`flex min-h-11 items-center text-left text-sm font-semibold ${says?.late ? "text-bad" : "text-accent"}`}
+      className={`flex min-h-11 items-center text-left text-sm font-semibold ${says?.when === "late" ? "text-bad" : "text-accent"}`}
     >
       {bill.due && says
         ? `${formatDay(bill.due, "short").replace(/, \d+$/, "")}, ${says.text.replace(/^Due /, "")}`

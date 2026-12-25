@@ -2,7 +2,8 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Black, white and grey, with orange as the only color. Red is kept for what is wrong or cannot be undone. */
+/* Black, white and grey, with orange as the main color. Other colors only say something: green for money coming in, red for what is
+   wrong or cannot be undone, and each wallet's own. */
 :root {
   color-scheme: light;
   --c-page: #e6e6e6;
@@ -15,8 +16,8 @@
   --c-tint: #ffdcbf;
   --c-bad: #b51d32;
   --c-bad-tint: #fde8ea;
-  --c-good: #1a1a1a;
-  /* Behind white icons and on the wallet cards. */
+  --c-good: #4f6200;
+  /* Behind white icons. */
   --c-tile: #3a3a3a;
   --c-lock: #9b9b9b;
   --c-glass: rgb(255 255 255 / 0.66);
@@ -38,7 +39,7 @@
   --c-tint: #3b271c;
   --c-bad: #ff8d98;
   --c-bad-tint: #3d1d28;
-  --c-good: #f2f2f2;
+  --c-good: #c6dc52;
   --c-tile: #4d4d4d;
   --c-lock: #505050;
   --c-glass: rgb(36 36 36 / 0.6);
