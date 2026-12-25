@@ -44,6 +44,14 @@ describe("openingArt", () => {
     expect([...used].sort()).toEqual([...ids].sort());
   });
 
+  it("can be drawn twice on one page, with another edge and view", () => {
+    const peek = openingArt(logo, { id: "peek", edge: 331, view: "1 2 3 4" });
+    expect(peek).toContain('viewBox="1 2 3 4"');
+    expect(peek).toContain("V331H");
+    expect(peek).not.toContain("opening-");
+    expect(shapes(peek)).toHaveLength(shapes(art).length);
+  });
+
   it("says so when the logo changes in a way it cannot animate", () => {
     expect(() => openingArt("<svg></svg>")).toThrow(/logo/i);
   });

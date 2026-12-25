@@ -1756,7 +1756,23 @@ const scenarios = {
 
   async update() {
     const server = await serve();
-    const { page, context } = await open(server, "update");
+    const { page, context } = await open(server, "update", {
+      width: 320,
+      height: 640,
+      // Notes what is on screen too briefly to be checked from outside, across the reload.
+      init: () =>
+        new MutationObserver(() => {
+          const popup = document.querySelector("[role=alertdialog]");
+          if (popup && document.querySelector("#opening:not(.out)"))
+            sessionStorage.setItem("popup-behind-opening", "1");
+          if (popup?.textContent.includes("Updating…"))
+            sessionStorage.setItem("said-updating", "1");
+        }).observe(document, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        }),
+    });
     await page.evaluate(() => navigator.serviceWorker.ready);
     await add(page, "15", "Food", { note: "Siomai" });
     await reopen(page);
@@ -1785,7 +1801,7 @@ const scenarios = {
     await comeBack();
     await popup.waitFor();
     assert.ok(server.site.looks > looks, "coming back looks for a new version");
-    // It slides in from above the screen, then has to be on top of the open form.
+    // It slides in from below the screen, then has to be on top of the open form.
     await page.waitForFunction(
       (e) => {
         const { left, top, width, height } = e.getBoundingClientRect();
@@ -1796,6 +1812,22 @@ const scenarios = {
       await popup.elementHandle(),
     );
     await shot(page, "36-update");
+    const wallet = page.getByRole("alertdialog", {
+      name: "A new version is ready",
+    });
+    const inside = await wallet.evaluate((e) =>
+      [e, ...e.querySelectorAll("button, svg")].every((part) => {
+        const { left, top, right, bottom } = part.getBoundingClientRect();
+        return (
+          left >= 0 && top >= 0 && right <= innerWidth && bottom <= innerHeight
+        );
+      }),
+    );
+    assert.ok(inside, "the whole wallet and Yuki fit on a small phone");
+    assert.ok(
+      await wallet.evaluate((e) => e.contains(document.activeElement)),
+      "a keyboard or screen reader is taken to it",
+    );
     assert.ok(
       await page.evaluate(() => window.beforeUpdate),
       "it waits for permission to reload",
@@ -1827,6 +1859,16 @@ const scenarios = {
     await page.getByRole("button", { name: "Update" }).click();
     await page.waitForFunction(() => !window.beforeUpdate);
     await page.getByText("Siomai").waitFor();
+    assert.equal(
+      await page.evaluate(() => sessionStorage.getItem("said-updating")),
+      "1",
+      "a tap on Update shows that something is happening",
+    );
+    assert.equal(
+      await page.evaluate(() => sessionStorage.getItem("popup-behind-opening")),
+      null,
+      "it waits for the opening animation",
+    );
     assert.equal(await page.getByText("A new version is ready").count(), 0);
     await context.close();
     await server.stop();

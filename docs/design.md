@@ -32,6 +32,8 @@
 - Backups are rebuilt field by field, so unknown fields are dropped.
 - App updates ask before reloading. The app looks for one each time it is returned to, and every hour while open, because one on the
   home screen is rarely started again. The message sits on top of everything, the lock screen included. "Later" hides it until the next look.
+  It looks like the logo: Yuki peeks over the wallet, and the wallet's strap is the Update button, which says "Updating…" until the app reloads.
+  It waits for the opening animation.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the

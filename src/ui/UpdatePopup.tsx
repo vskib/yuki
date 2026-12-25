@@ -1,18 +1,28 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AlertDialog } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
-import { NewIcon } from "./icons";
+import logo from "../../scripts/logo.svg?raw";
 import { opened } from "./opening";
-import { PopIcon } from "./PopIcon";
+import { openingArt } from "./openingArt";
 import { useToast } from "./Toast";
 
 const HOUR_MS = 3_600_000;
+/** If the new version has not taken over by then, reloading offers it again. */
+const STUCK_MS = 10_000;
 
-/** Finds new versions and offers them on top of whatever is open, the lock screen included. */
+/** Yuki and the paws from the logo. The message itself is the wallet. */
+const PEEK = {
+  __html: openingArt(logo, { id: "peek", edge: 331, view: "62 20 410 340" }),
+};
+
+/** Finds new versions and offers them on top of whatever is open, the lock screen included. It looks like the logo: Yuki peeks over a
+ *  wallet, and its strap is the button (see .update-wallet in index.css). */
 export function UpdatePopup() {
   const toast = useToast();
   const registration = useRef<ServiceWorkerRegistration>(undefined);
   const [later, setLater] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [appShows, setAppShows] = useState(false);
   const {
     needRefresh: [ready, setReady],
     updateServiceWorker,
@@ -23,6 +33,10 @@ export function UpdatePopup() {
       registration.current = found;
     },
   });
+
+  useEffect(() => {
+    void opened.then(() => setAppShows(true));
+  }, []);
 
   // Browsers only look when an app starts, but one on the home screen stays open in the background for days.
   useEffect(() => {
@@ -45,6 +59,9 @@ export function UpdatePopup() {
   }, [setReady]);
 
   const update = () => {
+    if (updating) return;
+    setUpdating(true);
+    setTimeout(() => location.reload(), STUCK_MS);
     const waiting = registration.current?.waiting;
     if (!waiting) return location.reload(); // already switched on from another tab
     // On the first visit the page is not yet controlled, so nothing else would reload it.
@@ -55,51 +72,53 @@ export function UpdatePopup() {
   };
 
   return (
-    <div
-      aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+12px)] z-[70] flex justify-center px-4"
+    <AlertDialog.Root
+      open={ready && !later && appShows}
+      onOpenChange={(open) => {
+        if (!open && !updating) setLater(true);
+      }}
     >
-      <AnimatePresence>
-        {ready && !later && (
-          <motion.div
-            initial={{ y: -80, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -80, opacity: 0, transition: { duration: 0.15 } }}
-            transition={{ type: "spring", stiffness: 420, damping: 28 }}
-            // An open form or Settings would take a tap here as one outside it, and close.
-            onPointerDown={(event) => event.stopPropagation()}
-            className="pointer-events-auto w-full max-w-md rounded-[26px] border border-line bg-card p-4 shadow-soft"
-          >
-            <div className="flex items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-tint text-accent">
-                <PopIcon icon={NewIcon} size={20} delay={0.1} />
-              </span>
-              <div className="min-w-0">
-                <p className="font-bold">A new version is ready</p>
-                <p className="text-sm text-soft">
-                  Your records stay as they are.
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setLater(true)}
-                className="h-12 rounded-full bg-well font-bold"
+      <AlertDialog.Portal>
+        <AlertDialog.Overlay className="fixed inset-0 z-[70] bg-black/55 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <AlertDialog.Content
+          // Focus goes to the message, not to a button, so nothing looks chosen already.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement).focus();
+          }}
+          className="update-wallet fixed inset-x-3.5 bottom-[calc(env(safe-area-inset-bottom)+22px)] z-[70] mx-auto max-w-[420px] outline-none"
+        >
+          <div className="update-wallet-body">
+            <AlertDialog.Title className="pr-5 text-[22px] leading-tight font-bold">
+              A new version is ready
+            </AlertDialog.Title>
+            <AlertDialog.Description className="mt-1 pr-5 leading-snug font-semibold text-balance">
+              It takes a few seconds. Your records stay as they are.
+            </AlertDialog.Description>
+            <div className="mt-4.5 flex items-center justify-between">
+              <AlertDialog.Cancel
+                className={`-ml-4.5 h-13 px-4.5 text-[17px] font-bold ${updating ? "invisible" : ""}`}
               >
                 Later
-              </button>
+              </AlertDialog.Cancel>
               <button
                 type="button"
+                aria-disabled={updating}
                 onClick={update}
-                className="h-12 rounded-full bg-collar font-bold text-collar-ink"
+                className="update-strap"
               >
-                Update
+                <span aria-hidden />
+                {updating ? "Updating…" : "Update"}
               </button>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+          </div>
+          <div
+            aria-hidden
+            className="update-peek"
+            dangerouslySetInnerHTML={PEEK}
+          />
+        </AlertDialog.Content>
+      </AlertDialog.Portal>
+    </AlertDialog.Root>
   );
 }

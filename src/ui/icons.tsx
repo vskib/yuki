@@ -41,7 +41,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
-  Sparkles,
   Square,
   Sun,
   Target,
@@ -126,7 +125,6 @@ export const MicIcon = icon(Mic);
 export const MoneyInIcon = icon(ArrowDownLeft);
 export const MoneyOutIcon = icon(ArrowUpRight);
 export const MoveIcon = icon(ArrowLeftRight);
-export const NewIcon = icon(Sparkles);
 export const NicknameIcon = icon(CircleUserRound);
 export const OtherIcon = icon(Shapes);
 export const PawIcon = icon(PawPrint);

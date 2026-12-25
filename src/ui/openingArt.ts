@@ -1,5 +1,18 @@
-/** Splits the logo (scripts/logo.svg) into the parts that opening.css moves. vite.config.ts puts the result in the page. */
-export function openingArt(logo: string): string {
+interface Options {
+  /** Starts the name of every id, so that two of these can be on one page. */
+  id?: string;
+  /** How far down Yuki shows. The wallet's top edge is at 330. */
+  edge?: number;
+  /** The part of the drawing to show, as an SVG viewBox. */
+  view?: string;
+}
+
+/** Splits the logo (scripts/logo.svg) into parts that can move: Yuki, the paws, the eyes, the ears and the wallet.
+ *  vite.config.ts puts it in the page for the opening animation, and the update message uses it too. */
+export function openingArt(
+  logo: string,
+  { id = "opening", edge = 342, view = "0 0 524 524" }: Options = {},
+): string {
   let art = logo.trim();
   const swap = (from: string, to: string) => {
     if (art.split(from).length !== 2)
@@ -11,8 +24,8 @@ export function openingArt(logo: string): string {
   // Yuki rises from behind the wallet, so nothing of it may show below the wallet's top edge.
   swap(
     '<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">',
-    '<svg viewBox="0 0 524 524"><clipPath id="opening-edge"><path d="M-200-400H800V342H-200Z"/></clipPath>' +
-      '<g clip-path="url(#opening-edge)"><g class="rise"><g class="idle">',
+    `<svg viewBox="${view}"><clipPath id="${id}-edge"><path d="M-200-400H800V${edge}H-200Z"/></clipPath>` +
+      `<g clip-path="url(#${id}-edge)"><g class="rise"><g class="idle">`,
   );
   swap('scale(0.76)"><g><g>', 'scale(0.76)"><g><g class="ear-l">');
   swap('<g><path d="M420 180', '<g class="ear-r"><path d="M420 180');
@@ -20,10 +33,10 @@ export function openingArt(logo: string): string {
     ["ba", "-14"],
     ["bb", "-26"],
   ]) {
-    swap(`<clipPath id="${eye}">`, `<clipPath id="opening-${eye}">`);
+    swap(`<clipPath id="${eye}">`, `<clipPath id="${id}-${eye}">`);
     swap(
       `<g clip-path="url(#${eye})"><g>`,
-      `<g clip-path="url(#opening-${eye})"><g class="gaze">`,
+      `<g clip-path="url(#${id}-${eye})"><g class="gaze">`,
     );
     swap(`rotate(${angle})"><g>`, `rotate(${angle})"><g class="blink">`);
   }
