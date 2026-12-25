@@ -1,8 +1,18 @@
 import { Trash2, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import type { ReactNode } from 'react'
+import { useKeyboard } from './useKeyboard'
 
-export function Sheet({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+interface SheetProps {
+  open: boolean
+  onClose: () => void
+  /** Fills exactly the part of the screen above the keyboard while one is open. The content must fit itself to that. */
+  aboveKeyboard?: boolean
+  children: ReactNode
+}
+
+export function Sheet({ open, onClose, aboveKeyboard = false, children }: SheetProps) {
+  const area = useKeyboard(open && aboveKeyboard)
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
@@ -12,8 +22,9 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
           onInteractOutside={(e) => e.preventDefault()}
           onOpenAutoFocus={(e) => {
             e.preventDefault()
-            document.querySelector<HTMLElement>('#amount, #tell-yuki')?.focus()
+            document.querySelector<HTMLElement>('#amount, #tell-yuki')?.focus({ preventScroll: true })
           }}
+          style={area ? { top: area.top, bottom: 'auto', height: area.height, maxHeight: 'none', paddingTop: 8, paddingBottom: 8 } : undefined}
           className="fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[96dvh] max-w-md overflow-y-auto rounded-t-[32px] bg-card px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)] outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
         >
           {children}

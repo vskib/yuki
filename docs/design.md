@@ -42,6 +42,8 @@
   installed iPhone apps, Yuki points to the keyboard's microphone instead.
 - On Sundays, Today shows a recap of Monday to Sunday: the total, the biggest category, and the change from last week when
   all of that week was tracked. It uses the same rules as the Dashboard, stores nothing, and is gone on Monday.
+- While a phone's keyboard is open, the chat fills exactly the part of the screen above it, following the view if the
+  browser slides it, and shrinks the summary to one line. Sending keeps the keyboard open.
 - A round chat button floats above the add button on every tab once money has been added.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.

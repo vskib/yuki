@@ -174,6 +174,59 @@ const scenarios = {
     await server.stop()
   },
 
+  // A phone keyboard covers the page without shrinking it, and the browser may also slide the view up to the message box.
+  // This browser has no keyboard, so the view it leaves is faked.
+  async chatKeyboard() {
+    const server = await serve()
+    const fakeView = () => {
+      const view = Object.assign(new EventTarget(), { width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0, scale: 1 })
+      Object.defineProperty(window, 'visualViewport', { value: view })
+      window.keyboard = (height, slid = 0) => {
+        Object.assign(view, { height: innerHeight - height, offsetTop: slid })
+        view.dispatchEvent(new Event('resize'))
+        view.dispatchEvent(new Event('scroll'))
+      }
+    }
+    const wrong = []
+    await Promise.all([[390, 844, 336], [375, 667, 304], [320, 568, 253]].map(async ([width, height, keys]) => {
+      const { page, context } = await open(server, `chatKeyboard-${width}`, { date: '2026-01-05T09:00:00', width, height, init: fakeView })
+      await load(page, plan, [])
+      await page.getByRole('button', { name: /Tell Yuki/ }).click()
+      const box = page.getByLabel('Message to Yuki')
+      for (const [i, text] of ['jeep 26', 'lunch 20', 'how much is left?'].entries()) {
+        await box.fill(text)
+        await box.press('Enter')
+        await page.waitForFunction((count) => document.querySelector('[role=log]').children.length === count, 3 + 2 * i) // the greeting, then a message and a reply each time
+      }
+      await page.getByText('how much is left?', { exact: true }).waitFor()
+      await page.waitForTimeout(500) // the sheet finishes sliding in
+      const closed = await page.getByRole('dialog').boundingBox()
+      for (const slid of [0, keys, Math.round(keys / 2)]) {
+        await page.evaluate(([k, s]) => window.keyboard(k, s), [keys, slid])
+        await page.waitForTimeout(500)
+        const seen = await page.evaluate(() => {
+          const { offsetTop: top, height } = visualViewport, sheet = document.querySelector('[role=dialog]'), log = sheet.querySelector('[role=log]')
+          const parts = { close: sheet.querySelector('[aria-label=Close]'), amount: sheet.querySelector('[data-testid=chat-number]'), log, last: log.lastElementChild, box: document.getElementById('tell-yuki') }
+          const hidden = Object.entries(parts).filter(([, e]) => { const r = e.getBoundingClientRect(); return r.top < top - 1 || r.bottom > top + height + 1 }).map(([name]) => name)
+          return { hidden, log: Math.round(log.clientHeight), gap: Math.round(top + height - parts.box.getBoundingClientRect().bottom) }
+        })
+        if (seen.hidden.length || seen.log < 90 || seen.gap > 24) wrong.push(`${width}x${height}, slid ${slid}: ${JSON.stringify(seen)}`)
+        await page.screenshot({ path: `${OUT}/39-keyboard-${width}-${slid}.png`, clip: { x: 0, y: slid, width, height: height - keys } })
+      }
+      await box.fill('coffee 5')
+      await page.getByRole('button', { name: 'Send' }).tap()
+      await page.getByText('coffee 5', { exact: true }).waitFor()
+      if (await page.evaluate(() => document.activeElement?.id) !== 'tell-yuki') wrong.push(`${width}x${height}: sending closes the keyboard`)
+      await page.evaluate(() => window.keyboard(0))
+      await page.waitForTimeout(200)
+      const after = await page.getByRole('dialog').boundingBox()
+      if (Math.abs(after.y - closed.y) > 1 || Math.abs(after.height - closed.height) > 1) wrong.push(`${width}x${height}: the chat does not go back to its size`)
+      await context.close()
+    }))
+    assert.deepEqual(wrong, [])
+    await server.stop()
+  },
+
   // Settings from every tab, the PIN, and the tour.
   async settings() {
     const server = await serve()

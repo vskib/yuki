@@ -1,6 +1,6 @@
 import { ArrowUp, Grip, Mic, Square } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { canAfford } from '../core/afford'
 import { computeBudget, overspend } from '../core/budget'
 import { afterLogging, findHeld, readMessage, spentReply, statusReply, type Reply } from '../core/chat'
@@ -14,6 +14,7 @@ import { CATEGORY_STYLE } from './categories'
 import { Mascot } from './Mascot'
 import { PopIcon } from './PopIcon'
 import { SheetHeader } from './Sheet'
+import { useKeyboard } from './useKeyboard'
 import { useSpeech, type SpeechProblem } from './useSpeech'
 
 type Said = { from: 'me'; text: string } | {
@@ -46,23 +47,8 @@ interface Props {
   onKeypad: () => void
 }
 
-/** How much of the screen the on-screen keyboard covers, so the message box can sit above it. */
-function useKeyboardHeight(): number {
-  const [height, setHeight] = useState(0)
-  useEffect(() => {
-    const view = window.visualViewport
-    if (!view) return
-    const measure = () => setHeight(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)))
-    measure()
-    view.addEventListener('resize', measure)
-    view.addEventListener('scroll', measure)
-    return () => {
-      view.removeEventListener('resize', measure)
-      view.removeEventListener('scroll', measure)
-    }
-  }, [])
-  return height
-}
+/** Keeps the message box focused when a button is tapped, so the keyboard does not close and reopen. */
+const keepKeyboard = (event: MouseEvent) => event.preventDefault()
 
 export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onAddMoney, onMove, onKeypad }: Props) {
   const [draft, setDraft] = useState('')
@@ -70,13 +56,15 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
   const [earlier] = useState(() => new Set(messages.flatMap((m) => (m.from === 'yuki' ? (m.logged ?? []).map((e) => e.id) : []))))
   const busy = useRef(false)
   const input = useRef<HTMLInputElement>(null)
-  const end = useRef<HTMLDivElement>(null)
-  const keyboard = useKeyboardHeight()
+  const list = useRef<HTMLDivElement>(null)
+  const keyboard = useKeyboard()
+  const room = keyboard?.height
   const budget = computeBudget(data, today)
   const over = overspend(budget)
   const picks = quickPicks(data.expenses, today, 2)
 
-  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages, keyboard])
+  // Moves only the list. scrollIntoView would move the page behind the keyboard too.
+  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }) }, [messages, room])
 
   const say = (...said: Said[]) => onMessages((list) => [...list, ...said.map((s) => ({ ...s, id: crypto.randomUUID() }))])
   // What was heard waits in the box, so a wrong number can be fixed before it is logged.
@@ -150,19 +138,20 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
   const isHeld = (id: string) => [...(data.plan?.setAside ?? []), ...(data.plan?.goals ?? [])].some((r) => r.id === id)
 
   return (
-    <div className="flex h-[calc(92dvh-env(safe-area-inset-bottom)-32px)] flex-col" style={{ paddingBottom: keyboard }}>
+    <div className={`flex flex-col ${keyboard ? 'h-full' : 'h-[calc(92dvh-env(safe-area-inset-bottom)-32px)]'}`}>
       <SheetHeader title="Tell Yuki" />
-      <div className="mt-3 flex shrink-0 items-center gap-3 rounded-[22px] bg-well px-3 py-2">
-        <Mascot mood={catSays(budget).mood} className="w-14 shrink-0 [&_svg]:block [&_svg]:overflow-visible" />
-        <div className="min-w-0">
+      {/* One line while typing, to leave room for the messages. */}
+      <div className={`flex shrink-0 items-center gap-3 bg-well px-3 ${keyboard ? 'mt-1 rounded-2xl py-1' : 'mt-3 rounded-[22px] py-2'}`}>
+        {!keyboard && <Mascot mood={catSays(budget).mood} className="w-14 shrink-0 [&_svg]:block [&_svg]:overflow-visible" />}
+        <div className={`min-w-0 ${keyboard ? 'flex flex-1 flex-wrap items-baseline justify-between gap-x-3' : ''}`}>
           <p className="text-sm text-soft">{over ? { money: 'Over the money you got by', held: 'Into your bills and savings by', today: "Over today's limit by" }[over.kind] : budget.status === 'active' ? 'Safe to spend today' : 'Money you have'}</p>
-          <p data-testid="chat-number" className={`font-display text-2xl leading-tight font-bold break-words ${over ? 'text-bad' : ''}`}>
+          <p data-testid="chat-number" className={`font-display leading-tight font-bold break-words ${keyboard ? 'text-lg' : 'text-2xl'} ${over ? 'text-bad' : ''}`}>
             {formatMoney(over ? over.amount : budget.status === 'active' ? budget.safeToday : budget.status === 'no-date' ? budget.moneyLeft : 0)}
           </p>
         </div>
       </div>
 
-      <div role="log" aria-label="Chat with Yuki" className="-mx-5 mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-3">
+      <div ref={list} role="log" aria-label="Chat with Yuki" className="-mx-5 mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-3">
         <Bubble>Tell me what you spent, like “jeep 26” or “coffee 45 gcash”. You can also ask if you can buy something.</Bubble>
         {messages.map((m) => {
           if (m.from === 'me') return <p key={m.id} className="ml-auto w-fit max-w-[85%] rounded-[20px] rounded-br-md bg-collar px-4 py-2 font-semibold break-words text-collar-ink">{m.text}</p>
@@ -187,10 +176,9 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
             </Bubble>
           )
         })}
-        <div ref={end} />
       </div>
 
-      <div className="-mx-5 flex shrink-0 gap-2 overflow-x-auto px-5 pb-2">
+      <div onMouseDown={keepKeyboard} className="-mx-5 flex shrink-0 gap-2 overflow-x-auto px-5 pb-2">
         {picks.map((pick) => (
           <Chip key={`${pick.category}${pick.amount}${pick.note}`} onClick={() => void run(`${pick.note || pick.category} ${formatMoney(pick.amount)}`, () => log([{ ...pick, date: today }]))}>
             {pick.note || pick.category} {formatMoney(pick.amount)}
@@ -225,7 +213,7 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
             <Mic size={23} strokeWidth={2.4} />
           </motion.button>
         ) : (
-          <motion.button key="send" whileTap={{ scale: 0.9 }} type="submit" aria-label="Send" disabled={!draft.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-collar text-collar-ink disabled:opacity-45">
+          <motion.button key="send" whileTap={{ scale: 0.9 }} type="submit" aria-label="Send" onMouseDown={keepKeyboard} disabled={!draft.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-collar text-collar-ink disabled:opacity-45">
             <ArrowUp size={24} strokeWidth={2.6} />
           </motion.button>
         )}

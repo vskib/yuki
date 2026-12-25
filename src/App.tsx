@@ -157,7 +157,7 @@ export function App() {
         </div>
       </div>
 
-      <Sheet open={open} onClose={close}>
+      <Sheet open={open} onClose={close} aboveKeyboard={form.kind === 'chat'}>
         {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} start={form.start} data={data} today={today} onClose={form.fromChat ? openChat : close} />}
         {form.kind === 'chat' && (
           <ChatForm
