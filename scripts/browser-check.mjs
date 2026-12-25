@@ -182,6 +182,7 @@ const scenarios = {
     await load(page, { ...plan, setAside: [{ id: 'b', name: 'Boarding house', amount: 20000 }] }, [])
     await main(page, '₱80.00')
     await page.getByRole('button', { name: /Tell Yuki/ }).click()
+    assert.equal(await page.getByText('Can I afford this?').count(), 0, 'the chat answers this now')
     const chat = page.getByRole('dialog'), log = chat.getByRole('log'), box = chat.getByLabel('Message to Yuki')
     const number = (text) => chat.getByTestId('chat-number').filter({ hasText: text }).waitFor()
     const say = async (text) => { await box.fill(text); await page.keyboard.press('Enter') }

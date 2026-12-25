@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import type { Expense, ExpenseFields, Goal, Income, Reserve, Wallet as WalletName } from './core/types'
 import { getSnapshot } from './db'
-import { AffordForm } from './ui/AffordSheet'
 import { ChatForm, type ChatMessage } from './ui/ChatSheet'
 import { Dashboard } from './ui/Dashboard'
 import { ExpenseForm } from './ui/ExpenseSheet'
@@ -23,7 +22,7 @@ import { BalanceForm, TransferForm } from './ui/WalletSheets'
 import { useToday } from './ui/useToday'
 
 type Tab = 'today' | 'dashboard' | 'history' | 'money'
-type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve; price?: number; start?: ExpenseFields; fromChat?: boolean } | { kind: 'chat' } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' } | { kind: 'afford' } | { kind: 'goal'; id?: string }
+type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve; start?: ExpenseFields; fromChat?: boolean } | { kind: 'chat' } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' } | { kind: 'goal'; id?: string }
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'today', label: 'Today', icon: House },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -82,7 +81,7 @@ export function App() {
         </div>
       )}
       <main>
-        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} onAfford={() => show({ kind: 'afford' })} />}
+        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} />}
         {tab === 'dashboard' && <Dashboard data={data} today={today} onWallet={(wallet) => show({ kind: 'wallet', wallet })} />}
         {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
         {/* Stays mounted so half-typed entries survive switching tabs. */}
@@ -147,7 +146,7 @@ export function App() {
       </div>
 
       <Sheet open={open} onClose={close}>
-        {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} price={form.price} start={form.start} data={data} today={today} onClose={form.fromChat ? openChat : close} />}
+        {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} start={form.start} data={data} today={today} onClose={form.fromChat ? openChat : close} />}
         {form.kind === 'chat' && (
           <ChatForm
             data={data}
@@ -163,7 +162,6 @@ export function App() {
         )}
         {form.kind === 'income' && <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />}
         {form.kind === 'wallet' && <BalanceForm wallet={form.wallet} data={data} today={today} onClose={close} />}
-        {form.kind === 'afford' && <AffordForm data={data} today={today} onBuy={(price) => show({ kind: 'expense', price })} />}
         {form.kind === 'goal' && !form.id && <NewGoalForm onClose={close} />}
         {goal && <GoalForm goal={goal} data={data} today={today} onClose={close} />}
         {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}

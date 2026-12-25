@@ -8,12 +8,11 @@ export interface CatMessage {
 }
 
 /** What the cat says about a price. */
-export function affordSays(verdict: Verdict): { mood: 'cool' | 'alert' | 'worried'; title: string; text: string } {
+export function affordSays(verdict: Verdict): { title: string; text: string } {
   switch (verdict.kind) {
-    case 'yes': return { mood: 'cool', title: 'Yes, it fits today', text: `You'd still have ${formatMoney(verdict.leftToday)} for the rest of today.` }
-    case 'no': return { mood: 'worried', title: 'Not right now', text: `You're ${formatMoney(verdict.short)} short, without touching your bills and savings.` }
+    case 'yes': return { title: 'Yes, it fits today', text: `You'd still have ${formatMoney(verdict.leftToday)} for the rest of today.` }
+    case 'no': return { title: 'Not right now', text: `You're ${formatMoney(verdict.short)} short, without touching your bills and savings.` }
     case 'stretch': return {
-      mood: 'alert',
       title: "You can, but it's over today's limit",
       text: `You'd have ${formatMoney(verdict.perDay)} a day for the next ${verdict.days} day${verdict.days === 1 ? '' : 's'}. Your limit today is ${formatMoney(verdict.before)}.`,
     }

@@ -1,4 +1,4 @@
-import { CalendarClock, Flame, Gauge, HandCoins, Hourglass, Info, Plus, ShoppingBag, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarClock, Flame, Gauge, HandCoins, Hourglass, Info, Plus, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
 import { computeBudget, isCounted, overspend, sum, type Budget } from '../core/budget'
@@ -23,10 +23,9 @@ interface Props {
   today: string
   onEdit: (e: Expense) => void
   onAddMoney: () => void
-  onAfford: () => void
 }
 
-export function Today({ data, today, onEdit, onAddMoney, onAfford }: Props) {
+export function Today({ data, today, onEdit, onAddMoney }: Props) {
   const { expenses, incomes, plan } = data
   const budget = useMemo(() => computeBudget(data, today), [data, today])
   const picks = useMemo(() => quickPicks(expenses, today), [expenses, today])
@@ -76,11 +75,6 @@ export function Today({ data, today, onEdit, onAddMoney, onAfford }: Props) {
           <Section icon={CalendarClock} title="Make it last until">
             <UntilEditor until={plan?.until ?? null} today={today} />
           </Section>
-        )}
-        {budget.status === 'active' && (
-          <button type="button" onClick={onAfford} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-card font-display text-lg font-bold shadow-soft">
-            <PopIcon icon={ShoppingBag} className="text-accent" /> Can I afford this?
-          </button>
         )}
         <button
           type="button"

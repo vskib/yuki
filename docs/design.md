@@ -31,7 +31,8 @@
   logged as an expense and is removed if the move is undone.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.
-- "Can I afford this?" only calculates. It saves nothing unless the user goes on to add the expense.
+- Asking Yuki "can I buy…" only calculates. It saves nothing unless the user then says they bought it. This replaced a
+  separate "Can I afford this?" button.
 - "Tell Yuki" logs and answers from typed text ("jeep 26, lunch 65 gcash", "can I buy shoes 450?"). The rules are plain
   code in `src/core/chat.ts`, with no AI or network. Anything uncertain is asked about, never saved: two prices in one
   expense, money coming in, moves between wallets, and bills or goals already set aside. The conversation is not stored.
@@ -55,7 +56,7 @@ bold black lines.
 The main color is orange and the accent is lime.
 Yuki has eight moods and always lounges the same way; the face, the front arm, the props and the motion change.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
-Empty screens use asleep. The tour and the afford check also use wave, love, think and cool.
+Empty screens use asleep. The tour also uses wave, love, think and cool.
 Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`.
 The artwork is SVG in `src/ui/catArt.ts`.

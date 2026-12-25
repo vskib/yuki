@@ -21,8 +21,6 @@ interface Props {
   expense?: Expense
   /** A set-aside bill being paid, or a goal being bought. Saving also takes it off the list. */
   bill?: Reserve
-  /** A price to start with. */
-  price?: number
   /** What Yuki already understood from a chat message. */
   start?: Pick<ExpenseFields, 'category' | 'wallet' | 'date'>
   data: AppData
@@ -30,8 +28,8 @@ interface Props {
   onClose: () => void
 }
 
-export function ExpenseForm({ expense, bill, price, start, data: { incomes, expenses, plan }, today, onClose }: Props) {
-  const source = expense ?? bill ?? (price ? { amount: price } : null)
+export function ExpenseForm({ expense, bill, start, data: { incomes, expenses, plan }, today, onClose }: Props) {
+  const source = expense ?? bill
   const isGoal = Boolean(bill && plan?.goals?.some((g) => g.id === bill.id))
   const [amount, setAmount] = useState(source ? centavosToInput(source.amount) : '')
   const [category, setCategory] = useState<string>((expense ?? start)?.category ?? '')
