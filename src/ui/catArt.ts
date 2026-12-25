@@ -2,45 +2,52 @@
  * Yuki, the mascot: a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with bold
  * black lines. Yuki lounges the same way in
  * every mood, so it always looks like one character; the face, the front arm and the props change. Parts that move are their own
- * groups, and the motion lives in index.css under "Yuki".
+ * groups, and the motion lives in index.css under "Yuki". The clothes are in outfits.ts.
  */
+import type { Outfit } from '../core/badges'
+import { at, COAT as C, f, fl, INK as K, l, ORANGE as O, SHADE as S } from './draw'
+import { DOME, WEAR, type Wear } from './outfits'
+
 export const CAT_NAME = 'Yuki'
 
 export type Mood = 'asleep' | 'happy' | 'alert' | 'worried' | 'wave' | 'love' | 'think' | 'cool'
 
-/* Colors: coat, ink, orange, eyes, inner ear, socks and shoes. */
-const C = '#c9ced6', K = '#1c1a1e', O = '#f47a14', B = '#3aa6ff', S = '#a7aeba', SHOE = '#f3f1ec'
-const TEAR = '#bfe6ff', HEART = '#f2545b'
+const B = '#3aa6ff', TEAR = '#bfe6ff', HEART = '#f2545b'
 
-const f = (d: string, color: string) => `<path d="${d}" fill="${color}"/>`
-const l = (d: string, w = 11, color = K) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
-const fl = (d: string, color: string, w = 11) => f(d, color) + l(d, w)
 const g = (name: string, content: string) => `<g class="${name}">${content}</g>`
 /** A moving part that turns around x, y. */
 const turn = (name: string, x: number, y: number, content: string) => `<g class="${name}" style="transform-origin:${x}px ${y}px">${content}</g>`
-const at = (x: number, y: number, angle: number, scale: number | string, content: string) => `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">${content}</g>`
+
+/* Sleeves are the arm drawn again in cloth, inside a clip that stops at the wrist, so the paw stays bare. */
+const sleeve = (w: Wear, id: string, d: string, region: string, over = '') =>
+  w.top ? `<clipPath id="${id}"><path d="${region}"/></clipPath><g clip-path="url(#${id})">${fl(d, w.top)}</g>${over}` : ''
+const cuff = (w: Wear, d: string) => (w.top ? l(d, 30) + l(d, 13, w.cuff) : '')
 
 /* The lounging body: one paw on the ground, the other over a raised knee, both sneakers out. */
 const T='M165 706C100 700 54 655 54 597C54 545 86 514 124 517'
 const tail=g('yk-tail',`<path d="${T}" fill="none" stroke="${K}" stroke-width="79" stroke-linecap="round"/><path d="${T}" fill="none" stroke="${C}" stroke-width="57" stroke-linecap="round"/>`)
-const armL=fl('M318 530C266 540 236 572 206 620C174 668 150 706 131 745C88 744 48 772 42 806C40 826 58 832 78 827C92 835 110 833 122 825C146 836 176 830 194 818L262 700L330 610Z',C)
+const ARM_L = 'M318 530C266 540 236 572 206 620C174 668 150 706 131 745C88 744 48 772 42 806C40 826 58 832 78 827C92 835 110 833 122 825C146 836 176 830 194 818L262 700L330 610Z'
+const armL=(w: Wear, id: string)=>fl(ARM_L,C)
  +l('M70 824C60 804 72 784 94 779',9)+l('M116 823C106 802 120 784 146 781',9)
+ +sleeve(w,id+'l',ARM_L,'M0 480H360V640L232 792L112 716Z')+cuff(w,'M136 734L212 782')
 const neck=f('M312 505H396V575H312Z',C)
-const torso=neck+f('M306 534L400 526L500 540L500 700L420 740L370 770L230 740L262 660Z',C)+f('M303 592C276 618 256 654 243 694C262 668 284 636 303 592Z',K)
-const legR=fl('M498 604C540 566 598 570 608 620C614 660 613 690 611 716L560 800L464 812C462 770 470 730 486 700Z',C)+f('M378 752C396 722 418 706 440 698L488 702C470 748 444 780 412 808Z',C)+l('M378 750C392 724 408 712 420 704',9)+f('M412 808C444 778 468 742 488 698C478 742 470 780 468 836L456 856Z',K)
-const shoeR=g('yk-foot',fl('M472 838C472 800 496 766 540 750L640 750C690 764 716 806 717 846C716 874 690 890 644 890C580 890 520 880 472 866Z',SHOE)
- +fl('M492 832C498 800 526 780 566 778L570 836C540 838 514 836 492 832Z',O,8)
- +fl('M550 758C518 736 548 692 612 690C640 696 640 724 624 730Z',SHOE,9)+fl('M562 780C534 758 566 726 630 726C658 732 656 756 642 762Z',SHOE,9)
- +f('M560 836C570 790 610 752 660 760C700 776 718 810 717 846L560 868Z',SHOE)+l('M562 838C568 790 612 750 662 762C698 776 717 810 717 846',9)+l('M474 838C510 842 540 840 562 838',8)
+const torso=(w: Wear)=>neck+f('M306 534L400 526L500 540L500 700L420 740L370 770L230 740L262 660Z',w.top ?? C)+f('M303 592C276 618 256 654 243 694C262 668 284 636 303 592Z',K)
+const legR=(w: Wear)=>fl('M498 604C540 566 598 570 608 620C614 660 613 690 611 716L560 800L464 812C462 770 470 730 486 700Z',w.legs ?? C)+f('M378 752C396 722 418 706 440 698L488 702C470 748 444 780 412 808Z',w.legs ?? C)+l('M378 750C392 724 408 712 420 704',9)+f('M412 808C444 778 468 742 488 698C478 742 470 780 468 836L456 856Z',K)
+const shoeR=(w: Wear)=>g('yk-foot',fl('M472 838C472 800 496 766 540 750L640 750C690 764 716 806 717 846C716 874 690 890 644 890C580 890 520 880 472 866Z',w.shoe)
+ +fl('M492 832C498 800 526 780 566 778L570 836C540 838 514 836 492 832Z',w.trim,8)
+ +fl('M550 758C518 736 548 692 612 690C640 696 640 724 624 730Z',w.shoe,9)+fl('M562 780C534 758 566 726 630 726C658 732 656 756 642 762Z',w.shoe,9)
+ +f('M560 836C570 790 610 752 660 760C700 776 718 810 717 846L560 868Z',w.shoe)+l('M562 838C568 790 612 750 662 762C698 776 717 810 717 846',9)+l('M474 838C510 842 540 840 562 838',8)
  +f('M476 866C540 868 560 862 590 850C630 834 680 830 717 838C722 872 700 891 644 891C580 891 520 880 476 866Z',K))
-const legL=fl('M190 880C178 790 206 690 272 688C340 690 384 752 412 812L400 860L260 900Z',C)+l('M272 688C306 690 332 706 350 728')
-const shoeL=g('yk-tap',fl('M254 852C196 862 154 888 152 922L154 958C142 990 146 1022 166 1034C226 1062 326 1056 384 1034C446 1006 480 956 474 902C466 852 420 832 372 836Z',SHOE)
- +fl('M172 956C180 914 208 884 252 878L262 900L222 966C206 950 194 952 184 958Z',O,8)+l('M154 958C176 960 190 956 200 950',8)
- +fl('M262 862C228 806 288 758 362 760C396 770 398 796 388 808Z',SHOE,9)+fl('M266 882C254 826 330 794 392 802C426 812 428 836 416 846Z',SHOE,9)
- +f('M248 906C262 860 330 832 396 836C452 846 480 890 474 930L230 1000Z',SHOE)+l('M202 1004C206 966 236 938 248 906C264 860 330 832 396 836C448 844 478 880 474 926',9)
+const legL=(w: Wear)=>fl('M190 880C178 790 206 690 272 688C340 690 384 752 412 812L400 860L260 900Z',w.legs ?? C)+l('M272 688C306 690 332 706 350 728')
+const shoeL=(w: Wear)=>g('yk-tap',fl('M254 852C196 862 154 888 152 922L154 958C142 990 146 1022 166 1034C226 1062 326 1056 384 1034C446 1006 480 956 474 902C466 852 420 832 372 836Z',w.shoe)
+ +fl('M172 956C180 914 208 884 252 878L262 900L222 966C206 950 194 952 184 958Z',w.trim,8)+l('M154 958C176 960 190 956 200 950',8)
+ +fl('M262 862C228 806 288 758 362 760C396 770 398 796 388 808Z',w.shoe,9)+fl('M266 882C254 826 330 794 392 802C426 812 428 836 416 846Z',w.shoe,9)
+ +f('M248 906C262 860 330 832 396 836C452 846 480 890 474 930L230 1000Z',w.shoe)+l('M202 1004C206 966 236 938 248 906C264 860 330 832 396 836C448 844 478 880 474 926',9)
  +f('M212 1042C196 992 250 930 328 900C400 874 466 878 472 906C478 962 440 1012 382 1034C324 1056 252 1056 212 1042Z',K))
-const armR=g('yk-hand',f('M384 558L432 566C416 584 408 602 404 622Z',K)+f('M388 530C440 508 512 498 548 512C584 526 588 562 566 578C552 590 534 588 520 594C518 632 516 668 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650C398 612 414 582 440 560Z',C)
- +l('M388 530C440 508 512 498 548 512C584 526 588 562 566 578C552 590 534 588 520 594C518 632 516 668 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650C398 604 428 562 488 536')+l('M424 640C419 660 421 678 428 692',9)+l('M464 638C468 658 469 676 466 690',9))
+const ARM_R = 'M388 530C440 508 512 498 548 512C584 526 588 562 566 578C552 590 534 588 520 594C518 632 516 668 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650C398 604 428 562 488 536'
+const armR=(w: Wear, id: string)=>g('yk-hand',f('M384 558L432 566C416 584 408 602 404 622Z',K)+f('M388 530C440 508 512 498 548 512C584 526 588 562 566 578C552 590 534 588 520 594C518 632 516 668 502 688C492 700 474 698 466 690C456 708 434 704 428 692C406 700 390 682 394 650C398 612 414 582 440 560Z',C)
+ +l(ARM_R)+l('M424 640C419 660 421 678 428 692',9)+l('M464 638C468 658 469 676 466 690',9)
+ +(w.top?sleeve(w,id+'r',ARM_R,'M380 480H620V600L520 612L396 606Z',f('M400 612C412 580 440 556 488 536L560 560L520 604Z',w.top)+l('M400 612C412 584 440 552 488 536'))+cuff(w,'M404 616L516 614'):''))
 
 /* The head. */
 const earL=g('yk-ear-l',fl('M182 420C130 372 90 296 98 260C108 232 156 236 190 258C228 284 252 326 264 372L240 440Z',C)+f('M166 366C138 330 122 292 126 274C146 262 180 276 204 304C194 322 178 344 166 366Z',S))
@@ -78,17 +85,17 @@ const GRIN = fl('M388 464C410 474 452 462 480 434C488 466 470 498 438 502C408 50
 const OH = `<ellipse cx="440" cy="479" rx="12" ry="15" fill="${K}"/>`
 const WOBBLE = l('M404 494C412 476 424 478 430 486C438 496 448 478 462 470', 8)
 
-const head = (eyes: string, mouth: string) =>
-  g('yk-head', earL + earR + faceFill + faceLine + cap + g('yk-eyes', eyes) + g('yk-pleased', SMILING) + mouth + NOSE + whisk)
+const head = (w: Wear, eyes: string, mouth: string) =>
+  g('yk-head', (w.behindHead ?? '') + earL + earR + faceFill + (w.hat ? DOME : '') + faceLine + (w.hat ?? cap) + g('yk-eyes', eyes) + g('yk-pleased', SMILING) + mouth + NOSE + whisk + (w.overFace ?? ''))
 
 /* The front arm bent at the knee, with the paw free. The forearm turns at the elbow. */
 const PAW = 'M-36-26C-56 6-56 50-35 66C-23 74-9 72-2 64C6 75 23 74 32 63C50 50 54 8 36-26Z'
 const paw = (x: number, y: number, angle: number) => at(x, y, angle, 1, fl(PAW, C) + l('M-15 35L-13 61M12 35L14 61', 9))
-const UPPER_ARM = f('M388 530C440 514 500 524 548 554C566 580 556 612 532 626C500 602 466 582 432 572Z', C) + l('M388 530C440 514 496 522 538 548') + l('M432 572C466 580 500 600 526 622') + f('M392 560L434 570C418 584 409 602 405 620Z', K)
+const upperArm = (w: Wear) => f('M388 530C440 514 500 524 548 554C566 580 556 612 532 626C500 602 466 582 432 572Z', w.top ?? C) + l('M388 530C440 514 496 522 538 548') + l('M432 572C466 580 500 600 526 622') + f('M392 560L434 570C418 584 409 602 405 620Z', K)
 const FOREARM = 'M536 562C566 546 590 516 606 470L668 492C656 556 632 614 594 638C560 654 524 622 536 562Z'
-const raised = turn('yk-forearm', 568, 600, paw(640, 474, 200) + f(FOREARM, C) + l('M540 552C566 542 590 514 606 474M666 496C654 556 632 614 594 638C572 650 546 642 534 620')) + UPPER_ARM
+const raised = (w: Wear, id: string) => turn('yk-forearm', 568, 600, paw(640, 474, 200) + f(FOREARM, C) + sleeve(w, id + 'r', FOREARM, 'M400 520H700V700H400Z') + l('M540 552C566 542 590 514 606 474M666 496C654 556 632 614 594 638C572 650 546 642 534 620') + cuff(w, 'M592 512L654 528')) + upperArm(w)
 const CHIN_ARM = 'M524 634C500 612 484 580 474 548L532 516C556 540 590 566 606 590C616 628 566 658 524 634Z'
-const onChin = turn('yk-forearm', 568, 610, paw(504, 540, 146) + f(CHIN_ARM, C) + l('M518 630C500 610 486 584 476 554M534 520C556 542 590 566 606 590C614 626 568 656 530 638'))
+const onChin = (w: Wear) => turn('yk-forearm', 568, 610, paw(504, 540, 146) + f(CHIN_ARM, w.top ?? C) + l('M518 630C500 610 486 584 476 554M534 520C556 542 590 566 606 590C614 626 568 656 530 638') + cuff(w, 'M488 570L542 530'))
 
 /* Props. */
 const heart = (x: number, y: number, size: number, n: number) => turn(`yk-heart yk-n${n}`, x, y, at(x, y, 0, size, f(HEART_SHAPE, HEART) + l(HEART_SHAPE, 9)))
@@ -102,14 +109,13 @@ const moth = turn('yk-moth', 574, 700, fl('M574 700C552 664 528 676 536 698C540 
 const tear = (x: number, y: number, n: number) => turn(`yk-tear yk-n${n}`, x, y, fl(`M${x} ${y - 26}C${x + 20} ${y} ${x + 16} ${y + 20} ${x} ${y + 20}C${x - 16} ${y + 20} ${x - 20} ${y} ${x} ${y - 26}Z`, TEAR, 6))
 
 type Pose = { eyes: string; mouth: string; tilt?: number; arm?: string; held?: string; extras?: string }
-/** id keeps a mood's clip paths apart from the others. */
-const POSES: Record<Mood, (id: string) => Pose> = {
+const POSES: Record<Mood, (id: string, w: Wear) => Pose> = {
   cool: (id) => ({ eyes: half(id), mouth: COOL }),
   asleep: () => ({
     eyes: CLOSED, mouth: COOL, tilt: 9,
     extras: ([[600, 250, 0.8, 1], [650, 190, 1.15, 2], [712, 116, 1.5, 3]] as const).map(([x, y, size, n]) => turn(`yk-z yk-n${n}`, x, y, at(x, y, 8, size, l('M-20-22H20L-20 22H20', 13)))).join(''),
   }),
-  happy: () => ({ eyes: SMILING, mouth: GRIN, tilt: -4, arm: raised, held: coin }),
+  happy: (id, w) => ({ eyes: SMILING, mouth: GRIN, tilt: -4, arm: raised(w, id), held: coin }),
   alert: (id) => ({
     eyes: wide(id, 0.78), mouth: OH, tilt: -3,
     extras: turn('yk-bang', 670, 260, l('M646 150L652 226M702 146L694 224', 24) + `<circle cx="655" cy="268" r="14" fill="${K}"/><circle cx="692" cy="266" r="14" fill="${K}"/>`),
@@ -118,20 +124,28 @@ const POSES: Record<Mood, (id: string) => Pose> = {
     eyes: wide(id, 1.12) + l('M274 398L352 366M462 336L516 342', 10), mouth: WOBBLE + tear(306, 500, 1) + tear(504, 452, 2), tilt: 5,
     held: wallet, extras: `<g transform="translate(84 -330)">${moth}</g>`,
   }),
-  wave: (id) => ({ eyes: half(id, 350, 486), mouth: SMILE, tilt: -3, arm: raised, extras: g('yk-swish', l('M700 380C722 404 728 434 720 462', 11)) }),
-  love: () => ({ eyes: SMILING, mouth: SMILE, tilt: 3, arm: raised, held: gift }),
-  think: (id) => ({
-    eyes: half(id, 352, 486), mouth: '', tilt: 3, arm: UPPER_ARM, held: onChin,
+  wave: (id, w) => ({ eyes: half(id, 350, 486), mouth: SMILE, tilt: -3, arm: raised(w, id), extras: g('yk-swish', l('M700 380C722 404 728 434 720 462', 11)) }),
+  love: (id, w) => ({ eyes: SMILING, mouth: SMILE, tilt: 3, arm: raised(w, id), held: gift }),
+  think: (id, w) => ({
+    eyes: half(id, 352, 486), mouth: '', tilt: 3, arm: upperArm(w), held: onChin(w),
     extras: turn('yk-ask', 672, 260, l('M628 170C632 112 720 116 712 174C706 208 670 208 672 240', 22) + `<circle cx="672" cy="280" r="14" fill="${K}"/>`),
   }),
 }
 
-const BODY = tail + armL + torso + legR + shoeR + legL + shoeL
-
-export const catArt = (mood: Mood): string => {
-  const { eyes, mouth, tilt = 0, arm = armR, held = '', extras = '' } = POSES[mood](`yk-${mood}-`)
-  const face = `<g transform="rotate(${tilt} 350 520)">${head(eyes, mouth)}</g>`
+/** `id` keeps this drawing's clip paths apart from every other one on the page. */
+export const catArt = (mood: Mood, outfit: Outfit, id: string): string => {
+  const w = WEAR[outfit]
+  const { eyes, mouth, tilt = 0, arm = armR(w, id), held = '', extras = '' } = POSES[mood](id, w)
+  const body = (w.behind ?? '') + tail + armL(w, id) + torso(w) + legR(w) + shoeR(w) + legL(w) + shoeL(w)
+  const face = (w.neck ?? '') + `<g transform="rotate(${tilt} 350 520)">${head(w, eyes, mouth)}</g>`
   // The empty wallet hangs behind the paw; everything else is in front of the face.
-  const drawing = mood === 'worried' ? BODY + held + arm + face : BODY + arm + face + held
+  const drawing = mood === 'worried' ? body + held + arm + face : body + arm + face + held
   return `<svg class="yk yk-${mood}" viewBox="-10 84 780 850" xmlns="http://www.w3.org/2000/svg">${g('yk-shadow', `<ellipse cx="370" cy="918" rx="290" ry="15" fill="${K}" opacity=".2"/>`)}${g('yk-body', at(66, 34, 0, 0.84, drawing))}${g('yk-extras', extras)}${g('yk-hearts', HEARTS)}</svg>`
+}
+
+/** Only the head, for badges. It sits around 350, 330 and is about 520 wide. */
+export const catHead = (outfit: Outfit, id: string): string => {
+  const w = WEAR[outfit]
+  const proud = outfit === 'graduate' || outfit === 'astronaut'
+  return head(w, proud || outfit === 'royal' ? SMILING : half(id), proud ? GRIN : SMILE)
 }

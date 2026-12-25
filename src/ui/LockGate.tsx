@@ -2,6 +2,7 @@ import { ScanFace } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AWAY_MS, biometricsAreOn, biometricsName, checkBiometrics, checkPin, lockIsOn, waitSeconds } from './lock'
 import { Mascot } from './Mascot'
+import { lastWorn, OutfitContext } from './outfit'
 import { PinPad } from './PinPad'
 import { PopIcon } from './PopIcon'
 
@@ -31,6 +32,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const [wait, setWait] = useState(waitSeconds)
   const [help, setHelp] = useState(false)
   const [biometrics] = useState(biometricsAreOn)
+  const [outfit] = useState(lastWorn)
   const asking = useRef(false)
 
   const scan = useCallback(async (quiet: boolean) => {
@@ -61,7 +63,9 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)] text-center">
-      <Mascot mood="alert" className="w-28 [&_svg]:block [&_svg]:overflow-visible" />
+      <OutfitContext value={outfit}>
+        <Mascot mood="alert" className="w-28 [&_svg]:block [&_svg]:overflow-visible" />
+      </OutfitContext>
       <h1 className="mt-4 text-2xl font-bold">Yuki is keeping this locked</h1>
       <p role="status" className={`mt-1 mb-5 min-h-6 ${message || wait ? 'font-semibold text-bad' : 'text-soft'}`}>
         {wait > 0 ? `Too many wrong tries. Wait ${wait} second${wait === 1 ? '' : 's'}.` : message || 'Enter your PIN'}

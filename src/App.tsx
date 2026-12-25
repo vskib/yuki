@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { History as HistoryIcon, House, LayoutDashboard, MessageCircle, Plus, Settings as SettingsIcon, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { highestBadge, outfitToWear, streakBadges, type Outfit } from './core/badges'
 import type { Expense, ExpenseFields, Goal, Income, Reserve, Wallet as WalletName } from './core/types'
 import { getSnapshot } from './db'
 import { ChatForm, type ChatMessage } from './ui/ChatSheet'
@@ -13,9 +14,11 @@ import { History } from './ui/History'
 import { IncomeForm } from './ui/IncomeSheet'
 import { MoneyScreen } from './ui/MoneyScreen'
 import { NicknameScreen } from './ui/Nickname'
+import { loadOutfitChoice, noteWorn, OutfitContext, saveOutfitChoice } from './ui/outfit'
 import { PopIcon } from './ui/PopIcon'
 import { Settings } from './ui/Settings'
 import { Sheet } from './ui/Sheet'
+import { BADGES_ID } from './ui/StreakBadges'
 import { Today } from './ui/Today'
 import { useToast } from './ui/Toast'
 import { Tour } from './ui/Tour'
@@ -44,6 +47,10 @@ export function App() {
   // Null until the tour is opened or closed by hand; before that, only a new user sees it.
   const [tour, setTour] = useState<boolean | null>(null)
   const [seen] = useState(tourSeen)
+  const [choice, setChoice] = useState(loadOutfitChoice)
+  const expenses = data?.expenses
+  const { best, badges } = useMemo(() => streakBadges(expenses ?? [], today), [expenses, today])
+  const wearing = outfitToWear(badges, choice)
   const toast = useToast()
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
     onOfflineReady: () => toast('Ready to use offline'),
@@ -53,9 +60,22 @@ export function App() {
     void navigator.storage?.persist?.().catch(() => {})
   }, [])
 
+  useEffect(() => {
+    if (expenses) noteWorn(wearing)
+  }, [expenses, wearing])
+
+  const wear = (outfit: Outfit) => {
+    const next = { outfit, highest: highestBadge(badges)?.days ?? 0 }
+    saveOutfitChoice(next)
+    setChoice(next)
+  }
   const go = (next: Tab) => {
     setTab(next)
     window.scrollTo(0, 0)
+  }
+  const seeBadges = () => {
+    go('dashboard')
+    requestAnimationFrame(() => document.getElementById(BADGES_ID)?.scrollIntoView())
   }
   const show = (next: Form) => {
     setForm(next)
@@ -77,109 +97,111 @@ export function App() {
   const canChat = data.incomes.length > 0
   const goal = form.kind === 'goal' && data.plan?.goals?.find((g) => g.id === form.id)
   return (
-    <div className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? 'pb-[calc(env(safe-area-inset-bottom)+176px)]' : 'pb-[calc(env(safe-area-inset-bottom)+120px)]'}`}>
-      {needRefresh && (
-        <div role="status" className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl bg-tint py-2 pr-2 pl-4 font-semibold">
-          A new version is ready.
-          <button type="button" onClick={() => void updateServiceWorker()} className="h-11 rounded-full bg-collar px-5 font-bold text-collar-ink">Update</button>
-        </div>
-      )}
-      <main className="relative">
-        <motion.button
-          type="button"
-          aria-label="Settings"
-          whileTap={{ scale: 0.88 }}
-          onClick={() => setSettings(true)}
-          className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full bg-card text-accent shadow-soft"
-        >
-          <PopIcon icon={SettingsIcon} size={22} />
-        </motion.button>
-        {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} />}
-        {tab === 'dashboard' && <Dashboard data={data} today={today} onWallet={(wallet) => show({ kind: 'wallet', wallet })} />}
-        {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
-        {/* Stays mounted so half-typed entries survive switching tabs. */}
-        <div hidden={tab !== 'money'}>
-          <MoneyScreen
-            data={data}
-            today={today}
-            onAddMoney={addMoney}
-            onEditMoney={(income) => show({ kind: 'income', income })}
-            onArrived={(waiting) => show({ kind: 'income', waiting })}
-            onWallet={(wallet) => show({ kind: 'wallet', wallet })}
-            onTransfer={() => show({ kind: 'transfer' })}
-            onGoal={(goal?: Goal) => show({ kind: 'goal', id: goal?.id })}
-            onPay={(bill) => show({ kind: 'expense', bill })}
-          />
-        </div>
-      </main>
-
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-page from-40% to-transparent pt-8 pb-[calc(env(safe-area-inset-bottom)+14px)]">
-        <div className="pointer-events-auto relative mx-auto flex max-w-md items-center gap-2.5 px-4">
-          {canChat && (
-            <motion.button
-              type="button"
-              aria-label="Tell Yuki what you spent"
-              whileTap={{ scale: 0.88 }}
-              onClick={openChat}
-              className="absolute right-[22px] bottom-full mb-2.5 grid size-14 place-items-center rounded-full border border-line bg-card text-accent shadow-soft"
-            >
-              <PopIcon icon={MessageCircle} size={26} strokeWidth={2.4} />
-            </motion.button>
-          )}
-          <nav aria-label="Main" className="flex h-[68px] flex-1 rounded-full border border-line bg-card p-1.5 shadow-soft">
-            {TABS.map(({ id, label, icon }) => {
-              const on = tab === id
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-current={on ? 'page' : undefined}
-                  onClick={() => go(id)}
-                  className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold ${on ? 'text-accent' : 'text-soft'}`}
-                >
-                  {on && <motion.span layoutId="tab" className="absolute inset-0 rounded-full bg-tint" transition={{ type: 'spring', stiffness: 460, damping: 34 }} />}
-                  <PopIcon icon={icon} pop={on} className="relative" />
-                  <span className="relative">{label}</span>
-                </button>
-              )
-            })}
-          </nav>
+    <OutfitContext value={wearing}>
+      <div className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? 'pb-[calc(env(safe-area-inset-bottom)+176px)]' : 'pb-[calc(env(safe-area-inset-bottom)+120px)]'}`}>
+        {needRefresh && (
+          <div role="status" className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl bg-tint py-2 pr-2 pl-4 font-semibold">
+            A new version is ready.
+            <button type="button" onClick={() => void updateServiceWorker()} className="h-11 rounded-full bg-collar px-5 font-bold text-collar-ink">Update</button>
+          </div>
+        )}
+        <main className="relative">
           <motion.button
             type="button"
-            aria-label="Add expense"
-            whileTap={{ scale: 0.86, rotate: 90 }}
-            transition={{ type: 'spring', stiffness: 500, damping: 14 }}
-            onClick={() => show({ kind: 'expense' })}
-            className="grid size-[68px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink shadow-soft"
+            aria-label="Settings"
+            whileTap={{ scale: 0.88 }}
+            onClick={() => setSettings(true)}
+            className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full bg-card text-accent shadow-soft"
           >
-            <PopIcon icon={Plus} size={30} strokeWidth={2.6} />
+            <PopIcon icon={SettingsIcon} size={22} />
           </motion.button>
-        </div>
-      </div>
+          {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} badges={badges} onBadges={seeBadges} />}
+          {tab === 'dashboard' && <Dashboard data={data} today={today} onWallet={(wallet) => show({ kind: 'wallet', wallet })} badges={badges} bestStreak={best} onWear={wear} />}
+          {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
+          {/* Stays mounted so half-typed entries survive switching tabs. */}
+          <div hidden={tab !== 'money'}>
+            <MoneyScreen
+              data={data}
+              today={today}
+              onAddMoney={addMoney}
+              onEditMoney={(income) => show({ kind: 'income', income })}
+              onArrived={(waiting) => show({ kind: 'income', waiting })}
+              onWallet={(wallet) => show({ kind: 'wallet', wallet })}
+              onTransfer={() => show({ kind: 'transfer' })}
+              onGoal={(goal?: Goal) => show({ kind: 'goal', id: goal?.id })}
+              onPay={(bill) => show({ kind: 'expense', bill })}
+            />
+          </div>
+        </main>
 
-      <Sheet open={open} onClose={close} aboveKeyboard={form.kind === 'chat'}>
-        {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} start={form.start} data={data} today={today} onClose={form.fromChat ? openChat : close} />}
-        {form.kind === 'chat' && (
-          <ChatForm
-            data={data}
-            today={today}
-            messages={chat}
-            onMessages={setChat}
-            onEdit={(expense) => show({ kind: 'expense', expense, fromChat: true })}
-            onPay={(bill, start) => show({ kind: 'expense', bill, start, fromChat: true })}
-            onAddMoney={addMoney}
-            onMove={() => show({ kind: 'transfer' })}
-            onKeypad={() => show({ kind: 'expense' })}
-          />
-        )}
-        {form.kind === 'income' && <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />}
-        {form.kind === 'wallet' && <BalanceForm wallet={form.wallet} data={data} today={today} onClose={close} />}
-        {form.kind === 'goal' && !form.id && <NewGoalForm onClose={close} />}
-        {goal && <GoalForm goal={goal} data={data} today={today} onClose={close} />}
-        {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}
-      </Sheet>
-      <Settings open={settings} data={data} onClose={() => setSettings(false)} onTour={() => { setSettings(false); setTour(true) }} />
-      <Tour open={tour ?? isNew} onClose={endTour} onStart={() => { endTour(); addMoney() }} />
-    </div>
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-page from-40% to-transparent pt-8 pb-[calc(env(safe-area-inset-bottom)+14px)]">
+          <div className="pointer-events-auto relative mx-auto flex max-w-md items-center gap-2.5 px-4">
+            {canChat && (
+              <motion.button
+                type="button"
+                aria-label="Tell Yuki what you spent"
+                whileTap={{ scale: 0.88 }}
+                onClick={openChat}
+                className="absolute right-[22px] bottom-full mb-2.5 grid size-14 place-items-center rounded-full border border-line bg-card text-accent shadow-soft"
+              >
+                <PopIcon icon={MessageCircle} size={26} strokeWidth={2.4} />
+              </motion.button>
+            )}
+            <nav aria-label="Main" className="flex h-[68px] flex-1 rounded-full border border-line bg-card p-1.5 shadow-soft">
+              {TABS.map(({ id, label, icon }) => {
+                const on = tab === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-current={on ? 'page' : undefined}
+                    onClick={() => go(id)}
+                    className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold ${on ? 'text-accent' : 'text-soft'}`}
+                  >
+                    {on && <motion.span layoutId="tab" className="absolute inset-0 rounded-full bg-tint" transition={{ type: 'spring', stiffness: 460, damping: 34 }} />}
+                    <PopIcon icon={icon} pop={on} className="relative" />
+                    <span className="relative">{label}</span>
+                  </button>
+                )
+              })}
+            </nav>
+            <motion.button
+              type="button"
+              aria-label="Add expense"
+              whileTap={{ scale: 0.86, rotate: 90 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 14 }}
+              onClick={() => show({ kind: 'expense' })}
+              className="grid size-[68px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink shadow-soft"
+            >
+              <PopIcon icon={Plus} size={30} strokeWidth={2.6} />
+            </motion.button>
+          </div>
+        </div>
+
+        <Sheet open={open} onClose={close} aboveKeyboard={form.kind === 'chat'}>
+          {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} start={form.start} data={data} today={today} onClose={form.fromChat ? openChat : close} />}
+          {form.kind === 'chat' && (
+            <ChatForm
+              data={data}
+              today={today}
+              messages={chat}
+              onMessages={setChat}
+              onEdit={(expense) => show({ kind: 'expense', expense, fromChat: true })}
+              onPay={(bill, start) => show({ kind: 'expense', bill, start, fromChat: true })}
+              onAddMoney={addMoney}
+              onMove={() => show({ kind: 'transfer' })}
+              onKeypad={() => show({ kind: 'expense' })}
+            />
+          )}
+          {form.kind === 'income' && <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />}
+          {form.kind === 'wallet' && <BalanceForm wallet={form.wallet} data={data} today={today} onClose={close} />}
+          {form.kind === 'goal' && !form.id && <NewGoalForm onClose={close} />}
+          {goal && <GoalForm goal={goal} data={data} today={today} onClose={close} />}
+          {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}
+        </Sheet>
+        <Settings open={settings} data={data} onClose={() => setSettings(false)} onTour={() => { setSettings(false); setTour(true) }} />
+        <Tour open={tour ?? isNew} onClose={endTour} onStart={() => { endTour(); addMoney() }} />
+      </div>
+    </OutfitContext>
   )
 }

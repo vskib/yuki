@@ -1,17 +1,20 @@
 import { motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { catArt, type Mood } from './catArt'
+import { OutfitContext } from './outfit'
 
 /** How far the pupils can move, in the drawing's units. */
 const REACH = 4
 const LOOK_AWAY_MS = 1600
 const PET_MS = 1500
 
-/** Yuki. Each mood has its own pose and performance (see index.css). The eyes follow a finger or mouse, and
+/** Yuki, in the outfit being worn. Each mood has its own pose and performance (see index.css). The eyes follow a finger or mouse, and
  *  a tap is a pet. Purely decorative, so it is hidden from screen readers.
  *  The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
 export function Mascot({ mood, className = '' }: { mood: Mood; className?: string }) {
-  const html = useMemo(() => ({ __html: catArt(mood) }), [mood])
+  const outfit = useContext(OutfitContext)
+  const id = useId().replace(/\W/g, '')
+  const html = useMemo(() => ({ __html: catArt(mood, outfit, `yk${id}`) }), [mood, outfit, id])
   const box = useRef<HTMLDivElement>(null)
   // Counts pets, so petting again restarts the hearts.
   const [pets, setPets] = useState(0)

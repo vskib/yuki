@@ -1,6 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight, ChartColumn, Flame, Hourglass, Scale } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo, useState, type PointerEvent } from 'react'
+import type { Badge, Outfit } from '../core/badges'
 import { computeBudget, sum, totalSaved, type Budget } from '../core/budget'
 import { formatDay } from '../core/dates'
 import { spendingReport, streak, type SpendingReport } from '../core/insights'
@@ -10,6 +11,7 @@ import { walletBalances } from '../core/wallets'
 import { CATEGORY_STYLE } from './categories'
 import { Mascot } from './Mascot'
 import { PopIcon } from './PopIcon'
+import { StreakBadges } from './StreakBadges'
 import { WalletBadge } from './wallets'
 
 const RANGES = [7, 30]
@@ -18,9 +20,12 @@ interface Props {
   data: AppData
   today: string
   onWallet: (wallet: Wallet) => void
+  badges: Badge[]
+  bestStreak: number
+  onWear: (outfit: Outfit) => void
 }
 
-export function Dashboard({ data, today, onWallet }: Props) {
+export function Dashboard({ data, today, onWallet, badges, bestStreak, onWear }: Props) {
   const { expenses, incomes } = data
   const budget = useMemo(() => computeBudget(data, today), [data, today])
   const balances = useMemo(() => walletBalances(data, today), [data, today])
@@ -53,6 +58,8 @@ export function Dashboard({ data, today, onWallet }: Props) {
       </section>
 
       <Forecast budget={budget} average={average} />
+
+      <StreakBadges badges={badges} best={bestStreak} current={days} onWear={onWear} />
 
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Range">
         {RANGES.map((n) => (

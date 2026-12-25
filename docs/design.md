@@ -47,8 +47,13 @@
 - A round chat button floats above the add button on every tab once money has been added.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.
-- Settings opens from a button at the top of every tab. It holds the nickname, app lock, backup and tour, so the Money tab
+- Settings opens from a button at the top of every tab. It holds the nickname, light or dark, app lock, backup and tour, so the Money tab
   is only about money. Changing the PIN asks for the current one and keeps Face ID, Touch ID or fingerprint set up.
+- The app is light, dark or, unless chosen otherwise, whatever the phone uses. The choice is kept in localStorage because it
+  belongs to the phone. A tiny script, `public/theme.js`, sets it before the first paint so opening never flashes.
+- Streaks of 3, 7, 14, 30, 60 and 100 days each earn a badge and an outfit for Yuki, kept after the streak breaks. They are worked
+  out from the expenses in `src/core/badges.ts`, so nothing extra is stored or backed up; editing the past can earn or remove one.
+  A new badge puts its outfit on; tapping an earned badge changes it, and that choice is kept in localStorage.
 - Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
   the phone. It is stored apart from the plan, is part of backups, and is kept when an imported backup has none.
@@ -69,5 +74,5 @@ Today uses happy (flips a peso), alert (startles and looks around) and worried (
 Empty screens use asleep. The tour also uses wave, love, think and cool.
 Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`.
-The artwork is SVG in `src/ui/catArt.ts`.
+The artwork is SVG in `src/ui/catArt.ts`, the clothes in `outfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood.
 The logo is Yuki peeking over an orange wallet, on near-black. It is drawn in `scripts/logo.svg`, and `npm run icons` redraws every app icon.

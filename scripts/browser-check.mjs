@@ -288,6 +288,157 @@ const scenarios = {
     await server.stop()
   },
 
+  /** Light, dark or whatever the phone uses, kept after reopening and there before anything is drawn. */
+  async theme() {
+    const server = await serve()
+    const { page, context } = await open(server, 'theme', { width: 320, height: 640, colorScheme: 'dark', serviceWorkers: 'block' })
+    const LIGHT = 'rgb(246, 247, 249)', DARK = 'rgb(12, 14, 24)'
+    const looks = async (color, scheme, when) => {
+      const seen = await page.evaluate(() => {
+        const style = getComputedStyle(document.documentElement)
+        return [style.backgroundColor, style.colorScheme, ...[...document.querySelectorAll('meta[name="theme-color"]')].map((meta) => meta.content)]
+      })
+      const bar = color === DARK ? '#0c0e18' : '#f6f7f9'
+      assert.deepEqual(seen, [color, scheme, bar, bar], when)
+    }
+    const choice = (name) => page.getByRole('group', { name: 'Appearance' }).getByRole('button', { name, exact: true })
+    await looks(DARK, 'dark', 'follows a dark phone at first')
+    await settings(page)
+    assert.equal(await choice('System').getAttribute('aria-pressed'), 'true')
+    await choice('Light').click()
+    await looks(LIGHT, 'light', 'light on a dark phone')
+    assert.ok(await fitsAcross(page), 'Settings scrolls sideways at 320px')
+    await shot(page, '40-theme-light')
+
+    // With the app's own code held back, only what runs before the first paint can set the theme.
+    await page.route('**/assets/*.js', (route) => route.abort())
+    await page.reload()
+    assert.equal(await page.locator('#root > *').count(), 0, 'the app itself has not started')
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), LIGHT, 'no dark flash while opening')
+    await page.unroute('**/assets/*.js')
+    problems.splice(0, problems.length, ...problems.filter((p) => !(p.startsWith('theme:') && p.includes('ERR_FAILED'))))
+    await page.reload()
+    await page.getByRole('navigation').waitFor()
+    await looks(LIGHT, 'light', 'light is kept')
+
+    await settings(page)
+    assert.equal(await choice('Light').getAttribute('aria-pressed'), 'true')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await choice('Dark').click()
+    await looks(DARK, 'dark', 'dark on a light phone')
+    await shot(page, '41-theme-dark')
+    await choice('System').click()
+    await looks(LIGHT, 'light', 'back to the phone')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.waitForTimeout(200)
+    await looks(DARK, 'dark', 'changes along with the phone')
+    await context.close()
+    await server.stop()
+  },
+
+  /** Badges from streaks, and Yuki's outfits. */
+  async badges() {
+    const server = await serve()
+    const { page, context } = await open(server, 'badges', { date: '2026-01-11T09:00:00', width: 320, height: 640, colorScheme: 'dark' })
+    const days = (last, length) => Array.from({ length }, (_, i) => new Date(Date.parse(`${last}T00:00:00Z`) - i * 86_400_000).toISOString().slice(0, 10)).map((date) => expense(`s${date}`, date, 1000))
+    const card = page.getByRole('region', { name: 'Streak badges' })
+    const news = page.getByRole('region', { name: 'New badge' })
+    const outfit = (name) => card.getByRole('button', { name: new RegExp(`wear the ${name} outfit`) })
+    const worn = async (name) => assert.equal(await outfit(name).getAttribute('aria-pressed'), 'true', `Yuki wears ${name}`)
+    const yukiHas = (color) => page.waitForFunction((c) => document.querySelector('[aria-label="Budget status"] .yk')?.innerHTML.includes(c), color)
+
+    // Nothing earned, and an expense dated tomorrow does not help.
+    await load(page, plan, days('2026-01-12', 3))
+    assert.equal(await news.count(), 0)
+    await tab(page, 'Dashboard')
+    await card.getByText('0 of 6').waitFor()
+    await card.getByText('1 more day in a row for the next badge.').waitFor()
+    assert.equal(await card.getByRole('button').count(), 0, 'there is nothing to choose yet')
+
+    // Seven days in a row, reached today.
+    await load(page, plan, days('2026-01-11', 7))
+    await news.getByText("You earned the Street outfit. I'm wearing it now.").waitFor()
+    await yukiHas('#7a5cff')
+    assert.ok(await fitsAcross(page), 'Today scrolls sideways at 320px')
+    await page.getByText('Backup imported').waitFor({ state: 'detached' })
+    await news.getByRole('button').evaluate((e) => e.scrollIntoView({ block: 'center' }))
+    await shot(page, '42-new-badge')
+    await news.getByRole('button', { name: 'See badges' }).click()
+    await card.getByText('2 of 6').waitFor()
+    await page.waitForTimeout(300)
+    const top = (await card.boundingBox()).y
+    assert.ok(top >= 0 && top < 200, `the badges come into view, at ${top}`)
+    assert.ok(await fitsAcross(page), 'the badges scroll sideways at 320px')
+    await worn('Street')
+    await shot(page, '43-badges-dark')
+
+    // A choice lasts, also after reopening and on the lock screen.
+    await outfit('Cozy').click()
+    await worn('Cozy')
+    await page.reload()
+    await yukiHas('#12a594')
+    assert.equal(await page.evaluate(() => localStorage.getItem('yuki-wearing')), 'cozy')
+    await page.evaluate(() => localStorage.setItem('yuki-lock', JSON.stringify({ salt: 'AAAA', hash: 'AAAA' })))
+    await page.reload()
+    await page.getByText('Yuki is keeping this locked').waitFor()
+    assert.ok((await page.locator('.yk-alert').innerHTML()).includes('#12a594'), 'the lock screen shows the outfit')
+    await shot(page, '44-badge-lock')
+    await page.evaluate(() => localStorage.removeItem('yuki-lock'))
+
+    // Ten days later nothing was logged: the badges stay, the card on Today does not.
+    await page.clock.fastForward(10 * 86_400_000)
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.reload()
+    await yukiHas('#12a594')
+    assert.equal(await news.count(), 0, 'the card is gone after its day')
+    await tab(page, 'Dashboard')
+    await page.getByText('No spending in the last 7 days').waitFor()
+    await card.getByText('Best streak: 7 days.').waitFor()
+    await card.getByText('14 days in a row for the next badge.').waitFor()
+    await worn('Cozy')
+    await context.close()
+    await server.stop()
+  },
+
+  /** Every outfit stays on screen and clear of the speech bubble while Yuki moves. On the real clock, which the movement needs. */
+  async outfits() {
+    const server = await serve()
+    const { page, context } = await open(server, 'outfits')
+    const now = Date.now() + 8 * 3600_000
+    const day = (ago) => new Date(now - ago * 86_400_000).toISOString().slice(0, 10)
+    await load(page, { ...plan, until: day(0) }, Array.from({ length: 100 }, (_, i) => expense(`s${i}`, day(i), 1000)), [money('i', day(120), 1_000_000)])
+    const card = page.getByRole('region', { name: 'Streak badges' })
+    await tab(page, 'Dashboard')
+    await card.getByText('You earned every badge!').waitFor()
+    assert.equal(await card.getByRole('button', { name: /wear the Royal outfit/ }).getAttribute('aria-pressed'), 'true', 'the newest outfit is worn')
+    await card.scrollIntoViewIfNeeded()
+    await shot(page, '45-badges-all')
+    await page.setViewportSize({ width: 320, height: 640 })
+    for (const name of ['Cozy', 'Street', 'DJ', 'Graduate', 'Astronaut', 'Royal', 'cap']) {
+      await tab(page, 'Dashboard')
+      const button = card.getByRole('button', { name: name === 'cap' ? 'Orange cap' : new RegExp(`wear the ${name} outfit`) })
+      await button.click()
+      assert.equal(await button.getAttribute('aria-pressed'), 'true')
+      await tab(page, 'Today')
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity === '1')
+      await page.waitForTimeout(500) // Yuki springs into place
+      const gaps = []
+      for (let i = 0; i < 6; i++) {
+        gaps.push(await page.evaluate(() => {
+          const yuki = document.querySelector('[aria-label="Budget status"] .yk')
+          const parts = ['.yk-forearm', '.yk-tail', '.yk-head', '.yk-hand', '.yk-body'].flatMap((s) => [...yuki.querySelectorAll(s)]).map((e) => e.getBoundingClientRect())
+          const bubble = document.querySelector('[aria-label="Budget status"] [role=status]').parentElement.getBoundingClientRect()
+          return Math.min(Math.min(...parts.map((p) => p.left)), bubble.left - Math.max(...parts.map((p) => p.right)))
+        }))
+        await page.waitForTimeout(200)
+      }
+      assert.ok(Math.min(...gaps) >= 0, `${name} runs into something: ${Math.min(...gaps).toFixed(1)}px`)
+      await page.locator('[aria-label="Budget status"]').screenshot({ path: `${OUT}/46-outfit-${name}.png` })
+    }
+    await context.close()
+    await server.stop()
+  },
+
   /** The longest date, the streak and the settings button share one row. */
   async longDate() {
     const server = await serve()

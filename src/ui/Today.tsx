@@ -6,6 +6,7 @@ import { formatDay } from '../core/dates'
 import { quickPicks, streak, weeklyRecap } from '../core/insights'
 import { catSays, greeting, recapSays } from '../core/message'
 import { formatMoney } from '../core/money'
+import type { Badge } from '../core/badges'
 import type { AppData, Expense } from '../core/types'
 import { addExpense } from '../db'
 import { BackupReminder } from './BackupReminder'
@@ -16,6 +17,7 @@ import { Mascot } from './Mascot'
 import { UntilEditor } from './MoneyScreen'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
+import { NewBadge } from './StreakBadges'
 import { useOnce } from './useOnce'
 import { useClock } from './useToday'
 
@@ -24,14 +26,17 @@ interface Props {
   today: string
   onEdit: (e: Expense) => void
   onAddMoney: () => void
+  badges: Badge[]
+  onBadges: () => void
 }
 
-export function Today({ data, today, onEdit, onAddMoney }: Props) {
+export function Today({ data, today, onEdit, onAddMoney, badges, onBadges }: Props) {
   const { expenses, incomes, plan } = data
   const budget = useMemo(() => computeBudget(data, today), [data, today])
   const picks = useMemo(() => quickPicks(expenses, today), [expenses, today])
   const days = useMemo(() => streak(expenses, today), [expenses, today])
   const recap = useMemo(() => weeklyRecap(expenses, today), [expenses, today])
+  const newBadge = badges.find((b) => b.earnedOn === today)
   const once = useOnce()
   const hello = useClock(greeting)
   const todays = expenses.filter((e) => e.date === today)
@@ -75,6 +80,7 @@ export function Today({ data, today, onEdit, onAddMoney }: Props) {
       </section>
 
       <div className="space-y-4 px-4 pt-4">
+        {newBadge && <NewBadge key={newBadge.days} badge={newBadge} onSee={onBadges} />}
         {budget.status !== 'no-money' && <Numbers budget={budget} />}
         {budget.status === 'no-date' && (
           <Section icon={CalendarClock} title="Make it last until">

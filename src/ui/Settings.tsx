@@ -5,6 +5,7 @@ import { BackupSection } from './BackupSection'
 import { LockSection } from './LockSection'
 import { NicknameSection } from './Nickname'
 import { PopIcon } from './PopIcon'
+import { ThemeSection } from './ThemeSection'
 
 interface Props {
   open: boolean
@@ -25,6 +26,7 @@ export function Settings({ open, data, onClose, onTour }: Props) {
               <Dialog.Close aria-label="Close" className="grid size-11 place-items-center rounded-full bg-card shadow-soft"><X size={20} /></Dialog.Close>
             </div>
             <NicknameSection nickname={data.nickname ?? ''} />
+            <ThemeSection />
             <LockSection />
             <BackupSection data={data} />
             <button type="button" onClick={onTour} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-card font-bold text-accent shadow-soft">

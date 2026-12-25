@@ -1,7 +1,9 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --c-page: #f6f7f9;
   --c-card: #ffffff;
   --c-well: #eff1f4;
@@ -13,23 +15,25 @@
   --c-bad: #bf2237;
   --c-bad-tint: #fde8ea;
   --c-good: #566a00;
+  --c-lock: #b9bdc8;
   --shadow: 0 1px 2px rgb(29 27 38 / 0.04), 0 14px 30px -20px rgb(29 27 38 / 0.28);
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --c-page: #0c0e18;
-    --c-card: #171a28;
-    --c-well: #232738;
-    --c-ink: #f4f1ee;
-    --c-soft: #a7abbd;
-    --c-line: #2b3044;
-    --c-accent: #ffa35c;
-    --c-tint: #3b271c;
-    --c-bad: #ff8d98;
-    --c-bad-tint: #3d1d28;
-    --c-good: #c6dc52;
-    --shadow: 0 14px 30px -20px rgb(0 0 0 / 0.8);
-  }
+/* Set by theme.ts, from the choice in Settings or the phone. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --c-page: #0c0e18;
+  --c-card: #171a28;
+  --c-well: #232738;
+  --c-ink: #f4f1ee;
+  --c-soft: #a7abbd;
+  --c-line: #2b3044;
+  --c-accent: #ffa35c;
+  --c-tint: #3b271c;
+  --c-bad: #ff8d98;
+  --c-bad-tint: #3d1d28;
+  --c-good: #c6dc52;
+  --c-lock: #4a5068;
+  --shadow: 0 14px 30px -20px rgb(0 0 0 / 0.8);
 }
 
 @theme inline {
@@ -92,6 +96,8 @@
    motion turned off. */
 .yk g { transform-box: view-box; }
 .yk .yk-pleased, .yk .yk-hearts { opacity: 0; }
+/* On a badge. */
+.yk-still g { animation: none !important; }
 .yk-look { transform: translate(calc(var(--look-x, 0) * 4px), calc(var(--look-y, 0) * 3px)); transition: transform 160ms ease-out; }
 .yk-shadow, .yk-body { transform-origin: 360px 916px; }
 .yk-body { animation: yk-breathe 3.6s ease-in-out infinite; }
