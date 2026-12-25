@@ -83,6 +83,6 @@ Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`.
 The artwork is SVG in `src/ui/catArt.ts`, the clothes in `outfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood.
 The logo is Yuki peeking over an orange wallet, on near-black. It is drawn in `scripts/logo.svg`, and `npm run icons` redraws every app icon.
-While the app opens, that same logo comes to life: the wallet lands, two paws grab it and Yuki pops up. It takes about 1.4 seconds, plays only when
+While the app opens, that same logo comes to life: the wallet lands, two paws grab it and Yuki pops up. It takes about 2.9 seconds, plays only when
 the app is opened afresh, and a tap skips it. It is part of the page, so it shows before the app's code has loaded, and Yuki idles until there is a
 screen to show. The phone's Face ID or fingerprint prompt waits for it, and reduced motion gets the still logo.

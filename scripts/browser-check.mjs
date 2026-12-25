@@ -589,7 +589,7 @@ const scenarios = {
       if (!sessionStorage.getItem("hold-opening")) return;
       const later = window.setTimeout;
       window.setTimeout = (run, ms, ...rest) =>
-        ms === 2000 ? 0 : later(run, ms, ...rest);
+        ms === 3500 ? 0 : later(run, ms, ...rest);
       const still = new CSSStyleSheet();
       still.replaceSync(
         "#opening * { animation-play-state: paused !important }",
@@ -599,7 +599,7 @@ const scenarios = {
 
     await reopen(page);
     const time = await page.evaluate(() => window.playedFor);
-    assert.ok(time >= 1080, `it is seen to the end, but left at ${time}ms`);
+    assert.ok(time >= 2480, `it is seen to the end, but left at ${time}ms`);
     assert.deepEqual(await bars(), ["#e2e6ee", "#e2e6ee"]);
     await page.getByLabel("What should I call you?").waitFor();
 
@@ -612,7 +612,7 @@ const scenarios = {
     );
     await page.reload({ waitUntil: "commit" });
     await splash.waitFor();
-    await page.waitForTimeout(2300);
+    await page.waitForTimeout(3200);
     assert.equal(await page.locator("#opening:not(.out)").count(), 1);
     assert.deepEqual(
       await bars(),

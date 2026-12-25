@@ -10,14 +10,14 @@
   pointer-events: auto;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.25s ease-out;
+  transition: opacity 0.35s ease-out;
 }
 #opening svg {
   width: min(56vw, 56vh, 240px);
   overflow: visible;
   transition:
-    transform 0.25s ease-in,
-    opacity 0.12s;
+    transform 0.35s ease-in,
+    opacity 0.18s;
 }
 #opening.out {
   opacity: 0;
@@ -29,43 +29,43 @@
 }
 #opening .wallet {
   transform-origin: 256px 514px;
-  animation: opening-land 0.42s both;
+  animation: opening-land 0.75s both;
 }
 #opening .paw-l {
   transform-origin: 150px 306px;
-  animation: opening-grab 0.2s 0.32s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation: opening-grab 0.3s 0.65s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 #opening .paw-r {
   transform-origin: 232px 306px;
-  animation: opening-grab 0.2s 0.39s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  animation: opening-grab 0.3s 0.82s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 }
 #opening .rise {
-  animation: opening-rise 0.4s 0.46s both;
+  animation: opening-rise 0.7s 1s both;
 }
 #opening .ear-l {
   transform-origin: 215px 400px;
   animation:
-    opening-ear-l 0.34s 0.74s,
-    opening-ear-l-idle 5s 1.4s infinite;
+    opening-ear-l 0.45s 1.62s,
+    opening-ear-l-idle 5s 2.7s infinite;
 }
 #opening .ear-r {
   transform-origin: 470px 250px;
   animation:
-    opening-ear-r 0.34s 0.7s,
-    opening-ear-r-idle 6.4s 1.4s infinite;
+    opening-ear-r 0.45s 1.55s,
+    opening-ear-r-idle 6.4s 2.7s infinite;
 }
-/* opening.ts waits for opening-blink, the last movement before the logo's pose. */
+/* opening.ts waits for opening-blink: a blink, then a moment to look at the finished logo. */
 #opening .blink {
   transform-origin: 0 0;
   animation:
-    opening-blink 0.17s 0.93s,
-    opening-blink-idle 2.6s 1.4s infinite;
+    opening-blink 0.5s 2s,
+    opening-blink-idle 2.6s 2.7s infinite;
 }
 #opening .gaze {
-  animation: opening-gaze 3.4s 1.4s ease-in-out infinite;
+  animation: opening-gaze 3.4s 2.7s ease-in-out infinite;
 }
 #opening .idle {
-  animation: opening-bob 2.6s 1.4s ease-in-out infinite;
+  animation: opening-bob 2.6s 2.7s ease-in-out infinite;
 }
 
 @keyframes opening-land {
@@ -150,7 +150,12 @@
   }
 }
 @keyframes opening-blink {
-  50% {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  25% {
     transform: scaleY(0.08);
   }
 }

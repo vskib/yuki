@@ -1,8 +1,8 @@
 /** Ends the opening animation, which is already playing in the page when this runs (see vite.config.ts and src/opening.css).
  *  It leaves once Yuki has popped up and there is a screen to show behind it. A tap leaves out the rest of the animation. */
 const STILL_MS = 500; // with reduced motion, how long the logo shows
-const LONGEST_MS = 2000; // in case the browser never says that the animation ended
-const FADE_MS = 300;
+const LONGEST_MS = 3500; // in case the browser never says that the animation ended
+const FADE_MS = 400;
 
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 

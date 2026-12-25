@@ -14,7 +14,7 @@
 
 - On the logo's dark background, the wallet drops in, two paws grab its edge and Yuki pops up, twitches both ears and blinks. It
   ends as the logo, then fades into the app.
-- It takes about 1.4 seconds. The app itself opens much faster, so most of that is added waiting; a tap skips it.
+- It takes about 2.9 seconds; the first version took 1.4 and felt rushed. The app itself opens much faster, so most of that is added waiting; a tap skips it.
 - If the app needs longer, Yuki blinks and looks around until it is ready.
 
 ## Rules
