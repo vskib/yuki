@@ -2326,6 +2326,50 @@ const scenarios = {
         .map((e) => `${e.tagName} ${e.style.cssText}`),
     );
     assert.deepEqual(stuck, [], "every animation finishes");
+    // The highlight in the bar glides from tab to tab and lands behind the chosen icon.
+    const highlight = page.locator("nav [data-highlight]");
+    const middle = async (part) => {
+      const { x, width } = await part.boundingBox();
+      return x + width / 2;
+    };
+    const nav = page.getByRole("navigation");
+    const from = await middle(highlight);
+    const to = await middle(nav.getByRole("button", { name: "Money" }));
+    await highlight.evaluate((e) =>
+      e.addEventListener(
+        "transitionrun",
+        () =>
+          e.getAnimations().forEach((a) => {
+            a.pause();
+            a.currentTime = 80;
+          }),
+        { once: true },
+      ),
+    );
+    await tab(page, "Money");
+    await page.waitForFunction(() =>
+      document
+        .querySelector("nav [data-highlight]")
+        .getAnimations()
+        .some((a) => a.playState === "paused"),
+    );
+    const between = await middle(highlight);
+    assert.ok(
+      between > from + 5 && between < to - 5,
+      `the highlight glides, but was at ${between} between ${from} and ${to}`,
+    );
+    await page.screenshot({ path: `${OUT}/15-glide.png` });
+    await highlight.evaluate((e) =>
+      e.getAnimations().forEach((a) => a.finish()),
+    );
+    for (const name of ["Money", "History", "Dashboard", "Today"]) {
+      await tab(page, name);
+      await page.waitForTimeout(500);
+      const off =
+        (await middle(highlight)) -
+        (await middle(nav.getByRole("button", { name })));
+      assert.ok(Math.abs(off) < 1, `the highlight misses ${name} by ${off}px`);
+    }
     await page.screenshot({ path: `${OUT}/14-over-real-clock.png` });
     await context.close();
     await server.stop();

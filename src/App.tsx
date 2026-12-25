@@ -250,7 +250,22 @@ export function App() {
               <PopIcon icon={ChatIcon} />
             </motion.button>
           )}
-          <nav aria-label="Main" className="flex h-full min-w-0 flex-1">
+          <nav
+            aria-label="Main"
+            className="relative flex h-full min-w-0 flex-1"
+          >
+            {/* One highlight glides between the tabs. A CSS transition stays smooth while the next tab renders. */}
+            <span
+              aria-hidden
+              data-highlight
+              style={{
+                width: `${100 / TABS.length}%`,
+                translate: `${TABS.findIndex(({ id }) => id === tab) * 100}%`,
+              }}
+              className="pointer-events-none absolute inset-y-0 left-0 grid place-items-center transition-[translate] duration-[350ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
+            >
+              <span className="size-12 rounded-full bg-tint" />
+            </span>
             {TABS.map(({ id, label, icon }) => {
               const on = tab === id;
               return (
@@ -260,13 +275,9 @@ export function App() {
                   aria-label={label}
                   aria-current={on ? "page" : undefined}
                   onClick={() => go(id)}
-                  className={`grid flex-1 place-items-center ${on ? "text-accent" : "text-soft"}`}
+                  className={`relative grid flex-1 place-items-center transition-colors duration-200 ${on ? "text-accent" : "text-soft"}`}
                 >
-                  <span
-                    className={`grid size-12 place-items-center rounded-full ${on ? "bg-tint" : ""}`}
-                  >
-                    <PopIcon icon={icon} size={26} pop={on} />
-                  </span>
+                  <PopIcon icon={icon} size={26} />
                 </button>
               );
             })}
