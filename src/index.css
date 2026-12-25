@@ -18,6 +18,10 @@
   --c-lock: #979cab;
   --shadow:
     0 1px 2px rgb(29 27 38 / 0.1), 0 14px 30px -18px rgb(29 27 38 / 0.35);
+  /* What floats above the cards: the bar and the chat button. */
+  --c-float: var(--c-card);
+  --c-float-line: var(--c-line);
+  --shadow-over: var(--shadow);
 }
 /* Set by theme.ts, from the choice in Settings or the phone. */
 :root[data-theme="dark"] {
@@ -35,6 +39,10 @@
   --c-good: #c6dc52;
   --c-lock: #4a5068;
   --shadow: 0 14px 30px -20px rgb(0 0 0 / 0.8);
+  /* Shadows barely show in the dark, so what floats is also lighter than the cards. */
+  --c-float: #2a3049;
+  --c-float-line: #4a5273;
+  --shadow-over: 0 8px 24px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -44,6 +52,8 @@
   --color-ink: var(--c-ink);
   --color-soft: var(--c-soft);
   --color-line: var(--c-line);
+  --color-float: var(--c-float);
+  --color-float-line: var(--c-float-line);
   --color-accent: var(--c-accent);
   --color-tint: var(--c-tint);
   --color-bad: var(--c-bad);
@@ -55,6 +65,7 @@
   --font-display:
     "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
   --shadow-soft: var(--shadow);
+  --shadow-float: var(--shadow-over);
   --animate-sheet-in: sheet-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1.04);
   --animate-sheet-out: sheet-out 180ms ease-in forwards;
   --animate-fade-in: fade-in 200ms ease-out;

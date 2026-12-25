@@ -59,7 +59,8 @@
 - The bar at the bottom is a rounded pill that floats above the page, as wide as the cards. It is solid and shows only icons; the tab
   names are there for screen readers. A round chat button floats above the add button on every tab once money has been added.
   One highlight glides between the tabs, with a CSS transition so it stays smooth while the next tab renders.
-  The new page fades in with a short slide the same way.
+  The new page fades in with a short slide the same way. In the dark, where shadows barely show, the bar and the chat button are
+  lighter than the cards.
 - Today says each number once: what is safe to spend, how much of today's limit is used, and what is left until the last day. Yuki only
   names an amount when something is wrong. Today's expenses come right after.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
