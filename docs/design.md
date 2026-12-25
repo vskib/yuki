@@ -41,9 +41,8 @@
 - Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
 - On the Money tab each wallet is a card in a darker shade of its own color, so white text is readable on it in light and dark. The Dashboard
-  keeps plain rows, because it is for reading. Each wallet has a plain icon on that color, never the company's logo, which belongs to the
-  company.
-- Settings ends with Credits: what the app is made with, that it has no connection to GCash, Maya or GoTyme, and the license text of
+  keeps plain rows, because it is for reading.
+- Settings ends with Credits: what the app is made with, whose the GCash, Maya and GoTyme logos are, that it has no connection to those companies, and the license text of
   every package inside it. `scripts/licenses.ts` collects the texts while building, and the build stops if one is missing.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.

@@ -1,7 +1,9 @@
 import { Dialog } from "radix-ui";
 import { useEffect, useState, type ReactNode } from "react";
+import type { Wallet } from "../core/types";
 import { CloseIcon, InfoIcon } from "./icons";
 import { PopIcon } from "./PopIcon";
+import { WalletBadge } from "./wallets";
 
 const MADE_WITH = [
   ["Figtree and Gabarito", "the letters"],
@@ -10,6 +12,13 @@ const MADE_WITH = [
   ["Motion", "the movement"],
   ["Dexie", "keeping your records on this phone"],
   ["Workbox", "opening without internet"],
+];
+
+/** The company that each app's own terms name. */
+const LOGOS_FROM: [Wallet, string][] = [
+  ["GCash", "G-Xchange, Inc."],
+  ["Maya", "Maya Philippines, Inc."],
+  ["GoTyme", "GoTyme Bank Corporation"],
 ];
 
 /** A button that opens who made the parts of the app, and their licenses. */
@@ -46,11 +55,24 @@ export function Credits() {
                 ))}
               </ul>
             </Card>
-            <Card title="Wallet names">
-              <p className="text-soft">
-                GCash, Maya and GoTyme are names that belong to their owners.
-                They are here only to show where you keep your money. This app
-                is not made by, approved by or connected to those companies.
+            <Card title="Wallet logos">
+              <ul className="space-y-3">
+                {LOGOS_FROM.map(([wallet, company]) => (
+                  <li key={wallet} className="flex items-center gap-3">
+                    <WalletBadge wallet={wallet} />
+                    <span className="min-w-0">
+                      <span className="block font-semibold">{wallet}</span>
+                      <span className="block text-sm text-soft">
+                        From {company}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-soft">
+                These names and logos belong to their owners. They are here only
+                to show where you keep your money. This app is not made by,
+                approved by or connected to those companies.
               </p>
             </Card>
             <Card title="Licenses">

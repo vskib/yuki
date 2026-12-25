@@ -169,11 +169,34 @@ const closeSettings = async (page) => {
     .click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
 };
-/** The tabs shrink to one button while reading down a page. */
+/** The tabs shrink to one button while reading down a page. The page reacts to a scroll a moment later, so this looks until
+ *  they have stayed for a while. */
 const showTabs = async (page) => {
   const small = page.getByRole("button", { name: "Show the tabs" });
-  if (await small.count()) await small.click();
+  for (let calm = 0; calm < 3; calm++) {
+    await page.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => setTimeout(done, 20)),
+          ),
+        ),
+    );
+    if (await small.count()) {
+      await small.click();
+      calm = -1;
+    }
+  }
 };
+/** Agrees to replace the records. The message is gone after a few seconds, so this looks for it from before the tap. */
+const replaceRecords = (page) =>
+  Promise.all([
+    page.getByText("Backup imported").last().waitFor(),
+    page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Replace" })
+      .click(),
+  ]);
 const tab = async (page, name) => {
   await showTabs(page);
   await page.getByRole("navigation").getByRole("button", { name }).click();
@@ -285,11 +308,7 @@ async function load(page, p, expenses, incomes = oneGive) {
       }),
     ),
   });
-  await page
-    .getByRole("alertdialog")
-    .getByRole("button", { name: "Replace" })
-    .click();
-  await page.getByText("Backup imported").last().waitFor();
+  await replaceRecords(page);
   await closeSettings(page);
   await tab(page, "Today");
 }
@@ -537,6 +556,18 @@ const scenarios = {
     await page.getByRole("button", { name: "Credits" }).click();
     const credits = page.getByRole("dialog", { name: "Credits" });
     await credits.getByText("not made by, approved by").waitFor();
+    // Every company whose logo is in the app is named beside it.
+    for (const company of [
+      "G-Xchange, Inc.",
+      "Maya Philippines, Inc.",
+      "GoTyme Bank Corporation",
+    ]) {
+      const row = credits.locator("li").filter({ hasText: company });
+      assert.ok(
+        await row.locator("img").evaluate((e) => e.naturalWidth > 0),
+        `the logo beside ${company} shows`,
+      );
+    }
     for (const [name, words] of [
       ["@fontsource-variable", "SIL OPEN FONT LICENSE"],
       ["lucide-react", "ISC License"],
@@ -559,6 +590,10 @@ const scenarios = {
     );
     await credits.evaluate((e) => e.scrollTo(0, 0));
     await shot(page, "80-credits");
+    await credits
+      .getByRole("heading", { name: "Wallet logos" })
+      .evaluate((e) => e.scrollIntoView());
+    await shot(page, "81-credits-logos");
     await credits.getByRole("button", { name: "Close" }).click();
     await credits.waitFor({ state: "detached" });
     await closeSettings(page);
@@ -1365,11 +1400,7 @@ const scenarios = {
     await main(page, "₱55.50");
     await settings(page);
     await page.getByLabel("Backup file").setInputFiles(good);
-    await page
-      .getByRole("alertdialog")
-      .getByRole("button", { name: "Replace" })
-      .click();
-    await page.getByText("Backup imported").last().waitFor();
+    await replaceRecords(page);
     await closeSettings(page);
     await main(page, "₱154.50");
     await reopen(page);
@@ -1907,12 +1938,6 @@ const scenarios = {
       }),
     );
     assert.equal(contrast.length, 4);
-    // Plain icons of our own, all different. The companies' logos are not ours to use.
-    assert.equal(await page.locator("img").count(), 0, "no logos");
-    const icons = await cards
-      .locator("svg")
-      .evaluateAll((list) => list.map((e) => e.innerHTML));
-    assert.equal(new Set(icons).size, 4, "each wallet has its own icon");
     assert.ok(
       contrast.every((c) => c >= 4.5),
       `white is readable on every card: ${contrast}`,
