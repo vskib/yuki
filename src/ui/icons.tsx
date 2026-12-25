@@ -9,6 +9,7 @@ import {
   ChartColumn,
   Check,
   CircleCheck,
+  CircleFadingArrowUp,
   CircleUserRound,
   DatabaseBackup,
   Delete,
@@ -142,5 +143,6 @@ export const StopIcon = icon(Square);
 export const StreakIcon = icon(Flame);
 export const ThemeIcon = icon(Palette);
 export const UnprotectedIcon = icon(ShieldAlert);
+export const UpdateIcon = icon(CircleFadingArrowUp);
 export const WaitingIcon = icon(Hourglass);
 export const WalletIcon = icon(Wallet);

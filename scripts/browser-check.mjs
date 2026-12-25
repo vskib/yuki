@@ -1839,15 +1839,50 @@ const scenarios = {
       "Half typed",
       "Later leaves the form alone",
     );
+    // Later means tomorrow. Until then a button beside Settings brings it back, on every tab.
+    const button = page.getByRole("button", { name: "Update the app" });
     await comeBack();
+    await page.waitForTimeout(700);
+    assert.equal(await popup.count(), 0, "coming back does not ask again");
+    await reopen(page);
+    await button.waitFor();
+    await page.waitForTimeout(700);
+    assert.equal(await popup.count(), 0, "nor does opening the app again");
+    for (const name of ["Dashboard", "History", "Money", "Today"]) {
+      await tab(page, name);
+      const clear = await button.evaluate((e) => {
+        const box = e.getBoundingClientRect();
+        return [...document.querySelectorAll("h1, [aria-label=Settings]")]
+          .filter((other) => other.checkVisibility())
+          .every((other) => {
+            const text = document.createRange();
+            text.selectNodeContents(other);
+            return [...text.getClientRects()].every(
+              (r) =>
+                r.right <= box.left ||
+                r.left >= box.right ||
+                r.top >= box.bottom ||
+                r.bottom <= box.top,
+            );
+          });
+      });
+      assert.ok(clear, `the button covers nothing on ${name}`);
+      assert.ok(await fitsAcross(page), `${name} scrolls sideways`);
+    }
+    await shot(page, "36-update-button");
+    await button.click();
     await popup.waitFor();
-    // Found earlier but never tapped: it is offered again on opening, even while locked.
-    await page.evaluate(() =>
+    await page.getByRole("button", { name: "Later" }).click();
+    await popup.waitFor({ state: "detached" });
+
+    // The next day it is offered again, even while locked.
+    await page.evaluate(() => {
+      localStorage.setItem("yuki-update-later", "2020-01-01");
       localStorage.setItem(
         "yuki-lock",
         JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
-      ),
-    );
+      );
+    });
     await reopen(page);
     await page.getByText("Yuki is keeping this locked").waitFor();
     await popup.waitFor();
@@ -1870,6 +1905,12 @@ const scenarios = {
       "it waits for the opening animation",
     );
     assert.equal(await page.getByText("A new version is ready").count(), 0);
+    assert.equal(await button.count(), 0, "nothing is left to update");
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("yuki-update-later")),
+      null,
+      "the next version is offered at once",
+    );
     await context.close();
     await server.stop();
   },

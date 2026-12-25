@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import {
   computeBudget,
   isCounted,
@@ -34,6 +34,7 @@ import { UntilEditor } from "./MoneyScreen";
 import { PopIcon } from "./PopIcon";
 import { Section } from "./Section";
 import { NewBadge } from "./StreakBadges";
+import { UpdateContext } from "./update";
 import { useOnce } from "./useOnce";
 import { useClock } from "./useToday";
 
@@ -65,11 +66,14 @@ export function Today({
   const todays = expenses.filter((e) => e.date === today);
   const message = catSays(budget);
   const worried = message.mood === "worried";
+  const { waiting } = useContext(UpdateContext);
 
   return (
     <>
-      {/* Room on the right for the settings button. */}
-      <header className="flex items-start justify-between gap-2 pr-[68px] pl-5">
+      {/* Room on the right for the settings button, and the update button while there is one. */}
+      <header
+        className={`flex items-start justify-between gap-2 pl-5 ${waiting ? "flex-wrap pr-[120px]" : "pr-[68px]"}`}
+      >
         <div>
           <h1 className="text-[28px] leading-tight font-bold">
             {formatDay(today)}

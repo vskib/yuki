@@ -19,10 +19,11 @@ createRoot(document.getElementById("root")!).render(
     <ErrorBoundary>
       <MotionConfig reducedMotion="user">
         <ToastProvider>
-          <LockGate>
-            <App />
-          </LockGate>
-          <UpdatePopup />
+          <UpdatePopup>
+            <LockGate>
+              <App />
+            </LockGate>
+          </UpdatePopup>
         </ToastProvider>
       </MotionConfig>
     </ErrorBoundary>

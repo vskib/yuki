@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import {
   highestBadge,
   outfitToWear,
@@ -28,6 +28,7 @@ import {
   HistoryIcon,
   HomeIcon,
   SettingsIcon,
+  UpdateIcon,
   WalletIcon,
   type Icon,
 } from "./ui/icons";
@@ -47,6 +48,7 @@ import { Sheet } from "./ui/Sheet";
 import { Today } from "./ui/Today";
 import { Tour } from "./ui/Tour";
 import { markTourSeen, tourSeen } from "./ui/tourSeen";
+import { UpdateContext } from "./ui/update";
 import { BalanceForm, TransferForm } from "./ui/WalletSheets";
 import { useToday } from "./ui/useToday";
 
@@ -73,6 +75,7 @@ const TABS: { id: Tab; label: string; icon: Icon }[] = [
 
 export function App() {
   const data = useLiveQuery(getSnapshot);
+  const update = useContext(UpdateContext);
   const loaded = data !== undefined;
   useEffect(() => {
     if (loaded) appReady();
@@ -156,6 +159,17 @@ export function App() {
           >
             <PopIcon icon={SettingsIcon} size={22} />
           </motion.button>
+          {update.waiting && (
+            <motion.button
+              type="button"
+              aria-label="Update the app"
+              whileTap={{ scale: 0.88 }}
+              onClick={update.offer}
+              className="absolute top-0 right-[68px] z-10 grid size-11 place-items-center rounded-full bg-collar text-collar-ink shadow-soft"
+            >
+              <PopIcon icon={UpdateIcon} size={24} />
+            </motion.button>
+          )}
           {tab === "today" && (
             <Today
               data={data}
