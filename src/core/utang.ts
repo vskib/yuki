@@ -145,7 +145,11 @@ export function writeOff(utang: Utang): {
         left,
         expense: { ...record, category: "Other", note: `Utang: ${name}` },
       }
-    : { left, income: { ...record, note: `From ${name}` } };
+    : {
+        left,
+        // Not new money, so none of it is held for an older utang.
+        income: { ...record, createdAt: 0, note: `From ${name}` },
+      };
 }
 
 function checkDate(date: string, today: string, errors: Errors) {
@@ -205,16 +209,25 @@ const words = (text: string) =>
     .split(/[^\p{L}\p{N}]+/u)
     .filter((w) => w.length > 1);
 
-/** The open utang with someone named in the text. Any word of a name is enough. Null when unsure which. */
+/** The open utang with someone named in the text. The closest name wins, then the oldest. */
 export function findUtang(
   plan: MaybePlan,
   text: string,
   kind?: Utang["kind"],
 ): Utang | null {
   const said = new Set(words(text));
-  const open = (plan?.utang ?? []).filter(
-    (u) => owedOn(u) > 0 && (!kind || u.kind === kind),
-  );
-  const named = open.filter((u) => words(u.name).some((w) => said.has(w)));
-  return named.length === 1 ? named[0]! : null;
+  const [best] = (plan?.utang ?? [])
+    .filter((u) => owedOn(u) > 0 && (!kind || u.kind === kind))
+    .map((utang) => ({
+      utang,
+      match: words(utang.name).filter((w) => said.has(w)).length,
+    }))
+    .filter(({ match }) => match > 0)
+    .sort(
+      (a, b) =>
+        b.match - a.match ||
+        a.utang.date.localeCompare(b.utang.date) ||
+        a.utang.createdAt - b.utang.createdAt,
+    );
+  return best?.utang ?? null;
 }

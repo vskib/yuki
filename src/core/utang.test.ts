@@ -231,6 +231,15 @@ describe("writeOff", () => {
     expect(active(after)).toEqual(active(d));
     expect(after.incomes[1]).toMatchObject({ amount: 50000, note: "From Ana" });
   });
+  it("forgiving one utang holds nothing for another", () => {
+    const ana = utang("borrowed", 50000);
+    const ben = utang("borrowed", 30000, { id: "ben", name: "Ben" });
+    const d = data([ben]);
+    const after = apply(d, ben);
+    after.plan!.utang = [ana];
+    d.plan!.utang = [ana, ben];
+    expect(active(after)).toEqual(active(d));
+  });
   it("only closes an utang that moved nothing", () =>
     expect(writeOff(utang("lent", 20000, { wallet: null }))).toEqual({
       left: null,

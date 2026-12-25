@@ -107,10 +107,16 @@ export function UtangSection({
                         : `Since ${formatDay(u.date, "short")}`}
                   </span>
                 </span>
-                <span className="shrink-0 font-display text-lg font-bold">
-                  {formatMoney(left || u.amount)}
+                <span className="shrink-0 text-right">
+                  <span className="block font-display text-lg font-bold">
+                    {formatMoney(left || u.amount)}
+                  </span>
+                  {left > 0 && (
+                    <span className="mt-0.5 inline-block rounded-full bg-tint px-3 py-1 text-sm font-bold text-accent">
+                      {u.kind === "borrowed" ? "Pay back" : "Got it back"}
+                    </span>
+                  )}
                 </span>
-                <span className="sr-only">Open</span>
               </button>
             </li>
           );
@@ -460,7 +466,9 @@ export function UtangForm({
         }
       >
         {!utang.wallet
-          ? "It will be closed. Your wallets and budget stay the same."
+          ? borrowed
+            ? "It will be closed. Anything held back for it goes back to your budget."
+            : "It will be closed. Your wallets and budget stay the same."
           : borrowed
             ? `The ${formatMoney(left)} becomes your own money and is no longer held back.`
             : `The ${formatMoney(left)} is logged as spending on ${formatDay(utang.date, "short")}.${utang.date < today ? " Today's amount stays the same." : ""}`}

@@ -130,7 +130,9 @@ const BORROWED =
   /\b(?:borrow|borrowed|umutang|nangutang|inutang|hiniram|nanghiram|humiram|utang)\b|\bi owe\b/;
 /** Someone else did the borrowing: "Ben borrowed 200", "umutang si Ben". */
 const BY_OTHERS =
-  /\bfrom me\b|\b(?:si|ni)\b|^(?!(?:i|we|just|already|have|had)\b)[^\s\d]+(?: \w+)? borrow(?:ed)?\b/;
+  /\bfrom me\b|\b(?:si|ni)\b|^(?!(?:i|we|just|already|have|had|today|also|yuki)\b)[^\s\d]+(?: \w+)? borrow(?:ed)?\b/;
+/** The user did, whatever comes before it: "today I borrowed 500", "also borrowed 500 from Ana". */
+const BY_ME = /\bi (?:\w+ )?borrow(?:ed)?\b|\bfrom (?!me\b|my\b)/;
 const PAID_BACK =
   /\b(?:paid|pays?|gave|returned)\b.*\bback\b|\bpaid me\b|\bi?binalik\b|\bsinauli\b|\b(?:paid|pay|\w*bayad\w*)\b.*\butang\b|\butang\b.*\b(?:paid|\w*bayad\w*)\b|\bbinayaran (?:na )?(?:ako|ni)\b|\bnagbayad (?:na )?si\b/;
 const PAID = /\b(?:paid|pay|gave|\w*bayad\w*|binayaran|bigay|binigay)\b/;
@@ -149,7 +151,7 @@ const EACH = /\b(?:each|per piece|isa|bawat isa)[.!]*$/i;
 
 /** Words around the thing itself. Removed only from the two ends, so "gift for Ana" stays whole. */
 const FILLER = new Set(
-  "can could should may i we you buy buying bought get got afford still pa spend spent pay paid want planning to log add for on at from with using via a an the my some of ba bang bumili bili bilhin binili nagbayad binayaran kumain uminom nag ng sa ni ako ko po kong this each isa kanina ngayong din rin then pwede kaya kasya gusto na lang today now ngayon php peso pesos is it please and".split(
+  "can could should may i we you buy buying bought get got afford still pa spend spent pay paid want planning to log add for on at from with using via a an the my some of ba bang bumili bili bilhin binili nagbayad binayaran kumain uminom nag ng sa ni ako ko po kong this each isa kanina ngayong din rin then pwede kaya kasya gusto na lang today also now ngayon php peso pesos is it please and".split(
     " ",
   ),
 );
@@ -309,7 +311,9 @@ function readUtang(
         );
   }
   const kind =
-    !LENT_TO_ME.test(low) && (lent || BY_OTHERS.test(low))
+    !LENT_TO_ME.test(low) &&
+    (lent ||
+      (!BY_ME.test(low.replace(WALLET_WORDS, " ")) && BY_OTHERS.test(low)))
       ? "lent"
       : "borrowed";
   return { kind: "utang", start: { kind, name: personIn(text), ...start } };
@@ -447,8 +451,14 @@ export function readMessage(
   );
   if (question) return { kind: "ask", expense: expenses[0]! };
 
-  const to = PAID.test(low) && findUtang(data.plan, text, "borrowed");
-  if (to && expenses.length === 1) {
+  const to =
+    PAID.test(low) &&
+    (findUtang(data.plan, text, "borrowed") ?? findUtang(data.plan, text));
+  if (to) {
+    if (expenses.length > 1)
+      return unclear(
+        `You have utang with ${to.name}. Send that payment in its own message so it isn't logged as spending.`,
+      );
     const [expense] = expenses as [ExpenseFields];
     const { amount, date, wallet } = expense;
     return {

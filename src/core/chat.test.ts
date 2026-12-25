@@ -506,6 +506,11 @@ describe("utang", () => {
       start("lent", "Ben", 20000, "GCash", "2026-12-15"),
     ],
     ["Ben borrowed 200", start("lent", "Ben", 20000)],
+    ["today I borrowed 500 from Ana", start("borrowed", "Ana", 50000)],
+    ["today borrowed 500", start("borrowed", "", 50000)],
+    ["also borrowed 500 from Ana", start("borrowed", "Ana", 50000)],
+    ["Ben borrowed 200 from me", start("lent", "Ben", 20000)],
+    ["Ben borrowed 200 from my gcash", start("lent", "Ben", 20000, "GCash")],
     ["Ben owes me 200", start("lent", "Ben", 20000)],
     ["pinahiram ko si Ben ng 200", start("lent", "Ben", 20000)],
     ["umutang si Ben 200", start("lent", "Ben", 20000)],
@@ -557,7 +562,25 @@ describe("utang", () => {
     expect(read("paid Ana 200")).toMatchObject({ kind: "log" });
     expect(read("gift for Ana 200", over)).toMatchObject({ kind: "log" });
   });
+  it("asks when someone who owes money paid", () =>
+    expect(read("Ben paid 200", over)).toMatchObject({
+      kind: "payback",
+      utang: { id: "b" },
+      instead: { amount: 20000 },
+    }));
+  it("takes the oldest of several with the same person", () => {
+    const again = { ...owes("a2", "borrowed", "Ana"), createdAt: 9 };
+    const plan = {
+      ...base.plan!,
+      utang: [again, owes("a", "borrowed", "Ana")],
+    };
+    expect(read("paid Ana 200", { plan })).toMatchObject({
+      kind: "payback",
+      utang: { id: "a" },
+    });
+  });
   it.each([
+    "lunch 65, paid Ana 200",
     "paid Carl back 200",
     "lent Ana 200 and lunch 65",
     "lent Ana 200 300",
