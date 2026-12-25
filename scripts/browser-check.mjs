@@ -391,6 +391,30 @@ const scenarios = {
     await server.stop()
   },
 
+  // Yuki sums up the week on Sundays.
+  async recap() {
+    const server = await serve()
+    const week = [expense('a', '2025-12-29', 30000), expense('b', '2026-01-05', 5000, 'Transport'), expense('c', '2026-01-10', 12000)]
+    const { page, context } = await open(server, 'recap', { date: '2026-01-11T09:00:00' })
+    await load(page, plan, week)
+    const card = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your week so far' }) })
+    await card.getByText('₱170.00', { exact: true }).waitFor()
+    await card.getByText('Food took the most, at ₱120.00. So far you spent ₱130.00 less than last week. Nice work!').waitFor()
+    await card.scrollIntoViewIfNeeded()
+    await shot(page, '36-recap')
+    await add(page, '200', 'School')
+    await card.getByText('School took the most, at ₱200.00. You spent ₱70.00 more than last week.').waitFor()
+    await context.close()
+
+    const small = await open(server, 'recap-small', { date: '2026-01-11T09:00:00', width: 320, height: 640, colorScheme: 'dark' })
+    await load(small.page, plan, [...week, expense('d', '2026-01-11', 987_654_321, 'Load/Data')])
+    await small.page.getByRole('heading', { name: 'Your week so far' }).scrollIntoViewIfNeeded()
+    await shot(small.page, '37-recap-small')
+    assert.ok(await small.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the recap scrolls sideways at 320px')
+    await small.context.close()
+    await server.stop()
+  },
+
   async history() {
     const server = await serve()
     const { page, context } = await open(server, 'history', { date: '2026-01-07T09:00:00' })
@@ -489,6 +513,7 @@ const scenarios = {
     await load(page, plan, [expense('a', '2026-01-04', 5000, 'Personal', 'New bag')])
     await page.getByText('Add the money you have').waitFor()
     await page.getByText("You haven't added any money yet").waitFor()
+    await page.getByRole('heading', { name: 'Your week so far' }).waitFor()
     await shot(page, '7-before')
     await page.getByRole('button', { name: 'Add expense' }).click()
     assert.equal(await page.getByRole('dialog').getByLabel('Date').inputValue(), '2026-01-04')
@@ -501,6 +526,7 @@ const scenarios = {
     await page.getByRole('button', { name: 'Close' }).click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
     await main(page, '₱100.00')
+    assert.equal(await page.getByText('Your week so far').count(), 0, 'the recap leaves when Sunday ends')
 
     await add(page, '85', 'Food')
     await page.getByText('Only ₱15.00 left for today').waitFor()

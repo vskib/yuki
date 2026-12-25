@@ -40,6 +40,8 @@
 - Voice typing uses the phone's own speech service, which may send audio to Apple or Google; the app itself never
   does. The words wait in the box to be checked before sending. Where the service is missing or blocked, as it can be in
   installed iPhone apps, Yuki points to the keyboard's microphone instead.
+- On Sundays, Today shows a recap of Monday to Sunday: the total, the biggest category, and the change from last week when
+  all of that week was tracked. It uses the same rules as the Dashboard, stores nothing, and is gone on Monday.
 - A round chat button floats above the add button on every tab once money has been added.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.

@@ -1,5 +1,5 @@
 import { sum } from './budget'
-import { addDays, daysBetween } from './dates'
+import { addDays, daysBetween, weekday } from './dates'
 import type { Category, Expense } from './types'
 
 export interface SpendingReport {
@@ -41,6 +41,21 @@ export function spendingReport(expenses: readonly Expense[], today: string, leng
     previousTotal: sum(expenses.filter((e) => e.date >= previousStart && e.date < start)),
     hasPrevious: firstEver <= previousStart,
   }
+}
+
+export interface WeeklyRecap {
+  total: number
+  top: { category: Category; amount: number }
+  /** Against the week before: negative is less. Null when that week was not fully tracked. */
+  change: number | null
+}
+
+/** Monday to Sunday, summed up on the Sunday. Null on other days and after a week without spending. */
+export function weeklyRecap(expenses: readonly Expense[], today: string): WeeklyRecap | null {
+  if (weekday(today) !== 0) return null
+  const { total, categories: [top], previousTotal, hasPrevious } = spendingReport(expenses, today, 7)
+  if (!top) return null
+  return { total, top: { category: top.category, amount: top.amount }, change: hasPrevious ? total - previousTotal : null }
 }
 
 /** Days in a row with something logged. Today can still be empty without breaking it. */

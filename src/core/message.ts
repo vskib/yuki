@@ -1,5 +1,6 @@
 import type { Verdict } from './afford'
 import { overspend, type Budget } from './budget'
+import type { WeeklyRecap } from './insights'
 import { formatMoney } from './money'
 
 export interface CatMessage {
@@ -17,6 +18,15 @@ export function affordSays(verdict: Verdict): { title: string; text: string } {
       text: `You'd have ${formatMoney(verdict.perDay)} a day for the next ${verdict.days} day${verdict.days === 1 ? '' : 's'}. Your limit today is ${formatMoney(verdict.before)}.`,
     }
   }
+}
+
+/** What the cat says about the week. Sunday is not over yet, so good news is only "so far". */
+export function recapSays({ top, change }: WeeklyRecap): string {
+  const most = `${top.category} took the most, at ${formatMoney(top.amount)}.`
+  if (change === null) return most
+  if (change === 0) return `${most} So far you spent the same as last week.`
+  if (change < 0) return `${most} So far you spent ${formatMoney(-change)} less than last week. Nice work!`
+  return `${most} You spent ${formatMoney(change)} more than last week. Let's go easier next week.`
 }
 
 /** What the cat says about the budget right now. */

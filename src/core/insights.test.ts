@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { quickPicks, spendingReport, streak } from './insights'
+import { quickPicks, spendingReport, streak, weeklyRecap } from './insights'
 import type { Category, Expense } from './types'
 
 let n = 0
@@ -47,4 +47,27 @@ describe('quickPicks', () => {
     expect(quickPicks(e, '2026-01-14')).toMatchObject([{ amount: 1300, category: 'Transport' }, { amount: 6000, category: 'Food', note: 'Lunch' }])
   })
   it('forgets old habits', () => expect(quickPicks([spend('2025-10-01', 5), spend('2025-10-02', 5)], '2026-01-14')).toEqual([]))
+})
+
+describe('weeklyRecap', () => {
+  const sunday = '2026-01-11'
+  it('covers Monday to Sunday', () => {
+    const e = [spend('2026-01-04', 9999), spend('2026-01-05', 200), spend(sunday, 500, 'School'), spend('2026-01-12', 9999)]
+    expect(weeklyRecap(e, sunday)).toEqual({ total: 700, top: { category: 'School', amount: 500 }, change: null })
+  })
+  it('shows only on a Sunday', () => {
+    const e = [spend('2026-01-09', 200)]
+    expect(weeklyRecap(e, '2026-01-10')).toBeNull()
+    expect(weeklyRecap(e, sunday)).not.toBeNull()
+    expect(weeklyRecap(e, '2026-01-12')).toBeNull()
+  })
+  it('stays away when nothing was spent this week', () => {
+    expect(weeklyRecap([], sunday)).toBeNull()
+    expect(weeklyRecap([spend('2026-01-04', 200)], sunday)).toBeNull()
+  })
+  it('compares only when the whole week before was tracked', () => {
+    expect(weeklyRecap([spend('2025-12-30', 300), spend(sunday, 500)], sunday)!.change).toBeNull()
+    expect(weeklyRecap([spend('2025-12-29', 300), spend(sunday, 500)], sunday)!.change).toBe(200)
+    expect(weeklyRecap([spend('2025-12-29', 800), spend(sunday, 500)], sunday)!.change).toBe(-300)
+  })
 })

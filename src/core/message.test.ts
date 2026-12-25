@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { computeBudget } from './budget'
 import { pressKey } from './keypad'
-import { catSays } from './message'
+import { catSays, recapSays } from './message'
 import type { AppData, Expense } from './types'
 
 const spend = (amount: number): Expense[] => [{ id: 'e', date: '2026-01-05', amount, category: 'Food', note: '', wallet: 'Cash', createdAt: 1 }]
@@ -32,3 +32,10 @@ it.each([
   ['', '5', '5'], ['0', '5', '5'], ['0', '0', '0'], ['5', '0', '50'], ['', '.', '0.'], ['5.', '.', '5.'], ['5.2', '.', '5.2'],
   ['5.2', '5', '5.25'], ['5.25', '1', '5.25'], ['99999999', '1', '99999999'], ['5.2', 'back', '5.'], ['', 'back', ''],
 ])('keypad: %j then %s gives %j', (text, key, expected) => expect(pressKey(text, key)).toBe(expected))
+it('sums up the week, and compares it only when it can', () => {
+  const recap = { total: 70000, top: { category: 'Food' as const, amount: 40000 } }
+  expect(recapSays({ ...recap, change: null })).toBe('Food took the most, at ₱400.00.')
+  expect(recapSays({ ...recap, change: -30000 })).toBe("Food took the most, at ₱400.00. So far you spent ₱300.00 less than last week. Nice work!")
+  expect(recapSays({ ...recap, change: 20000 })).toBe("Food took the most, at ₱400.00. You spent ₱200.00 more than last week. Let's go easier next week.")
+  expect(recapSays({ ...recap, change: 0 })).toBe('Food took the most, at ₱400.00. So far you spent the same as last week.')
+})

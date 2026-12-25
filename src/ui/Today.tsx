@@ -1,10 +1,10 @@
-import { CalendarClock, Flame, Gauge, HandCoins, Hourglass, Info, Plus, Wallet, type LucideIcon } from 'lucide-react'
+import { CalendarCheck, CalendarClock, Flame, Gauge, HandCoins, Hourglass, Info, Plus, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
 import { computeBudget, isCounted, overspend, sum, type Budget } from '../core/budget'
 import { formatDay } from '../core/dates'
-import { quickPicks, streak } from '../core/insights'
-import { catSays } from '../core/message'
+import { quickPicks, streak, weeklyRecap } from '../core/insights'
+import { catSays, recapSays } from '../core/message'
 import { formatMoney } from '../core/money'
 import type { AppData, Expense } from '../core/types'
 import { addExpense } from '../db'
@@ -30,6 +30,7 @@ export function Today({ data, today, onEdit, onAddMoney }: Props) {
   const budget = useMemo(() => computeBudget(data, today), [data, today])
   const picks = useMemo(() => quickPicks(expenses, today), [expenses, today])
   const days = useMemo(() => streak(expenses, today), [expenses, today])
+  const recap = useMemo(() => weeklyRecap(expenses, today), [expenses, today])
   const once = useOnce()
   const todays = expenses.filter((e) => e.date === today)
   const message = catSays(budget)
@@ -83,6 +84,14 @@ export function Today({ data, today, onEdit, onAddMoney }: Props) {
         >
           <PopIcon icon={HandCoins} pop={incomes.length} /> Add money
         </button>
+
+        {recap && (
+          <Section icon={CalendarCheck} title="Your week so far">
+            <p className="font-display text-3xl font-bold break-words">{formatMoney(recap.total)}</p>
+            <p className="text-sm text-soft">spent since Monday</p>
+            <p className="mt-2 font-semibold break-words">{recapSays(recap)}</p>
+          </Section>
+        )}
 
         <BackupReminder data={data} today={today} />
 
