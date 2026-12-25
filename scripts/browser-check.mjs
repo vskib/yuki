@@ -1,1097 +1,1981 @@
 // Drives the production build (npm run build first) in Microsoft Edge at phone width.
 // It is served from a subpath, like GitHub Pages. Run with: npm run check:browser
-import assert from 'node:assert/strict'
-import { mkdir, readFile } from 'node:fs/promises'
-import { createServer } from 'node:http'
-import { availableParallelism } from 'node:os'
-import { extname, join, normalize } from 'node:path'
-import { chromium } from 'playwright-core'
+import assert from "node:assert/strict";
+import { mkdir, readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { availableParallelism } from "node:os";
+import { extname, join, normalize } from "node:path";
+import { chromium } from "playwright-core";
 
-const OUT = '.browser-check'
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
+const OUT = ".browser-check";
+const TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".webmanifest": "application/manifest+json",
+};
 
 async function serve() {
-  const site = { newVersion: false, looks: 0 } // looks: how often the app was asked for its latest version
+  const site = { newVersion: false, looks: 0 }; // looks: how often the app was asked for its latest version
   const server = createServer(async (req, res) => {
-    const path = new URL(req.url, 'http://x').pathname
-    if (!path.startsWith('/repo-name/')) return res.writeHead(404).end()
+    const path = new URL(req.url, "http://x").pathname;
+    if (!path.startsWith("/repo-name/")) return res.writeHead(404).end();
     try {
-      const file = normalize(path.slice('/repo-name/'.length) || 'index.html')
-      let body = await readFile(join('dist', file))
-      if (file === 'sw.js') site.looks++
-      if (site.newVersion && file === 'sw.js') body = Buffer.concat([body, Buffer.from('\n// new version')])
-      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body)
-    } catch { res.writeHead(404).end() }
-  })
-  await new Promise((r) => server.listen(0, '127.0.0.1', r))
-  return { site, url: `http://localhost:${server.address().port}/repo-name/`, stop: () => new Promise((r) => { server.close(r); server.closeAllConnections() }) }
+      const file = normalize(path.slice("/repo-name/".length) || "index.html");
+      let body = await readFile(join("dist", file));
+      if (file === "sw.js") site.looks++;
+      if (site.newVersion && file === "sw.js")
+        body = Buffer.concat([body, Buffer.from("\n// new version")]);
+      res
+        .writeHead(200, {
+          "content-type": TYPES[extname(file)] ?? "application/octet-stream",
+          "cache-control": "no-store",
+        })
+        .end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  return {
+    site,
+    url: `http://localhost:${server.address().port}/repo-name/`,
+    stop: () =>
+      new Promise((r) => {
+        server.close(r);
+        server.closeAllConnections();
+      }),
+  };
 }
 
-await mkdir(OUT, { recursive: true })
-const browser = await chromium.launch({ channel: 'msedge' })
-const problems = []
+await mkdir(OUT, { recursive: true });
+const browser = await chromium.launch({ channel: "msedge" });
+const problems = [];
 
-async function open(server, name, { date, width = 390, height = 844, init, firstOpen = false, nickname = 'Kai', ...options } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'Asia/Manila', isMobile: true, hasTouch: true, deviceScaleFactor: 2, ...options })
-  if (!firstOpen) await context.addInitScript(() => localStorage.setItem('yuki-tour-seen', '1')) // the tour would cover the app
-  if (init) await context.addInitScript(init)
-  const page = await context.newPage()
-  page.setDefaultTimeout(8000)
-  page.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`))
-  page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`))
-  page.on('request', (r) => !r.url().startsWith(server.url) && !/^(blob|data):/.test(r.url()) && problems.push(`${name}: outside request ${r.url()}`))
-  if (date) await page.clock.install({ time: new Date(`${date}+08:00`) })
-  await page.goto(server.url)
-  if (firstOpen) return { page, context }
-  await giveNickname(page, nickname)
-  await page.getByRole('navigation').waitFor()
-  return { page, context }
+async function open(
+  server,
+  name,
+  {
+    date,
+    width = 390,
+    height = 844,
+    init,
+    firstOpen = false,
+    nickname = "Kai",
+    ...options
+  } = {},
+) {
+  const context = await browser.newContext({
+    viewport: { width, height },
+    timezoneId: "Asia/Manila",
+    isMobile: true,
+    hasTouch: true,
+    deviceScaleFactor: 2,
+    ...options,
+  });
+  if (!firstOpen)
+    await context.addInitScript(() =>
+      localStorage.setItem("yuki-tour-seen", "1"),
+    ); // the tour would cover the app
+  if (init) await context.addInitScript(init);
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.on(
+    "console",
+    (m) => m.type() === "error" && problems.push(`${name}: ${m.text()}`),
+  );
+  page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
+  page.on(
+    "request",
+    (r) =>
+      !r.url().startsWith(server.url) &&
+      !/^(blob|data):/.test(r.url()) &&
+      problems.push(`${name}: outside request ${r.url()}`),
+  );
+  if (date) await page.clock.install({ time: new Date(`${date}+08:00`) });
+  await page.goto(server.url);
+  if (firstOpen) return { page, context };
+  await giveNickname(page, nickname);
+  await page.getByRole("navigation").waitFor();
+  return { page, context };
 }
 
 async function giveNickname(page, nickname) {
-  await page.getByLabel('What should I call you?').fill(nickname)
-  await page.getByRole('button', { name: "That's me" }).click()
+  await page.getByLabel("What should I call you?").fill(nickname);
+  await page.getByRole("button", { name: "That's me" }).click();
 }
 const settings = async (page) => {
-  await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByRole('dialog', { name: 'Settings' }).waitFor()
-}
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("dialog", { name: "Settings" }).waitFor();
+};
 const closeSettings = async (page) => {
-  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Close' }).click()
-  await page.getByRole('dialog').waitFor({ state: 'detached' })
-}
-const tab = (page, name) => page.getByRole('navigation').getByRole('button', { name }).click()
-const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/${name}.png` }) }
+  await page
+    .getByRole("dialog", { name: "Settings" })
+    .getByRole("button", { name: "Close" })
+    .click();
+  await page.getByRole("dialog").waitFor({ state: "detached" });
+};
+const tab = (page, name) =>
+  page.getByRole("navigation").getByRole("button", { name }).click();
+const shot = async (page, name) => {
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+};
 const bubbleShown = async (page) => {
-  const opacity = () => page.evaluate(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity)
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity === '1').catch(async () => assert.fail(`Yuki's bubble stopped at opacity ${await opacity()}`))
-}
+  const opacity = () =>
+    page.evaluate(
+      () =>
+        getComputedStyle(
+          document.querySelector('[aria-label="Budget status"] [role=status]')
+            .parentElement,
+        ).opacity,
+    );
+  await page
+    .waitForFunction(
+      () =>
+        getComputedStyle(
+          document.querySelector('[aria-label="Budget status"] [role=status]')
+            .parentElement,
+        ).opacity === "1",
+    )
+    .catch(async () =>
+      assert.fail(`Yuki's bubble stopped at opacity ${await opacity()}`),
+    );
+};
 /** Not innerWidth: a phone browser widens that to match whatever sticks out. */
-const fitsAcross = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
-const main = (page, text) => page.getByTestId('main-number').filter({ hasText: new RegExp(`^${text.replace(/[.$]/g, '\\$&')}$`) }).waitFor()
-const type = async (page, digits) => { for (const d of digits) await page.getByRole('group', { name: 'Keypad' }).getByRole('button', { name: d === '.' ? 'Decimal point' : d, exact: true }).click() }
+const fitsAcross = (page) =>
+  page.evaluate(
+    () =>
+      document.documentElement.scrollWidth <=
+      document.documentElement.clientWidth,
+  );
+const main = (page, text) =>
+  page
+    .getByTestId("main-number")
+    .filter({ hasText: new RegExp(`^${text.replace(/[.$]/g, "\\$&")}$`) })
+    .waitFor();
+const type = async (page, digits) => {
+  for (const d of digits)
+    await page
+      .getByRole("group", { name: "Keypad" })
+      .getByRole("button", {
+        name: d === "." ? "Decimal point" : d,
+        exact: true,
+      })
+      .click();
+};
 async function add(page, digits, category, { note, date } = {}) {
-  await page.getByRole('button', { name: 'Add expense' }).click()
-  const sheet = page.getByRole('dialog')
-  await type(page, digits)
-  await sheet.getByRole('radio', { name: category }).click()
-  if (note) await sheet.getByLabel('Note (optional)').fill(note)
-  if (date) await sheet.getByLabel('Date').fill(date)
-  await sheet.getByRole('button', { name: 'Add expense' }).click()
-  await sheet.waitFor({ state: 'hidden' })
+  await page.getByRole("button", { name: "Add expense" }).click();
+  const sheet = page.getByRole("dialog");
+  await type(page, digits);
+  await sheet.getByRole("radio", { name: category }).click();
+  if (note) await sheet.getByLabel("Note (optional)").fill(note);
+  if (date) await sheet.getByLabel("Date").fill(date);
+  await sheet.getByRole("button", { name: "Add expense" }).click();
+  await sheet.waitFor({ state: "hidden" });
 }
 /** ₱1,000 that arrived on Jan 5 and must last 10 days: ₱100 a day. */
-const plan = { until: '2026-01-14', setAside: [], savings: 0, waiting: [] }
-const money = (id, date, amount, note = '') => ({ id, date, amount, note, createdAt: 1 })
-const oneGive = [money('i', '2026-01-05', 100000, '1st give')]
-const expense = (id, date, amount, category = 'Food', note = '') => ({ id, date, amount, category, note, createdAt: 1 })
+const plan = { until: "2026-01-14", setAside: [], savings: 0, waiting: [] };
+const money = (id, date, amount, note = "") => ({
+  id,
+  date,
+  amount,
+  note,
+  createdAt: 1,
+});
+const oneGive = [money("i", "2026-01-05", 100000, "1st give")];
+const expense = (id, date, amount, category = "Food", note = "") => ({
+  id,
+  date,
+  amount,
+  category,
+  note,
+  createdAt: 1,
+});
 async function load(page, p, expenses, incomes = oneGive) {
-  await settings(page)
-  await page.getByLabel('Backup file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'self-daily-budget-planner', version: 3, exportedAt: '', plan: p, incomes, expenses })) })
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
-  await page.getByText('Backup imported').last().waitFor()
-  await closeSettings(page)
-  await tab(page, 'Today')
+  await settings(page);
+  await page.getByLabel("Backup file").setInputFiles({
+    name: "b.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        app: "self-daily-budget-planner",
+        version: 3,
+        exportedAt: "",
+        plan: p,
+        incomes,
+        expenses,
+      }),
+    ),
+  });
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Replace" })
+    .click();
+  await page.getByText("Backup imported").last().waitFor();
+  await closeSettings(page);
+  await tab(page, "Today");
 }
-const picker = (page) => page.getByRole('group', { name: 'How long' })
+const picker = (page) => page.getByRole("group", { name: "How long" });
 async function addMoney(page, digits, note) {
-  await page.getByRole('main').getByRole('button', { name: 'Add money' }).click()
-  await finishMoney(page, digits, note)
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Add money" })
+    .click();
+  await finishMoney(page, digits, note);
 }
 async function finishMoney(page, digits, note) {
-  const sheet = page.getByRole('dialog')
-  await type(page, digits)
-  if (note) await sheet.getByLabel('Note (optional)').fill(note)
-  await sheet.getByRole('button', { name: 'Add money' }).click()
-  await sheet.waitFor({ state: 'hidden' })
+  const sheet = page.getByRole("dialog");
+  await type(page, digits);
+  if (note) await sheet.getByLabel("Note (optional)").fill(note);
+  await sheet.getByRole("button", { name: "Add money" }).click();
+  await sheet.waitFor({ state: "hidden" });
 }
 
 const scenarios = {
   async firstOpen() {
-    const server = await serve()
-    const { page, context } = await open(server, 'firstOpen', { date: '2026-01-05T09:00:00', firstOpen: true })
-    const ask = page.getByLabel('What should I call you?')
-    await ask.waitFor()
-    assert.equal(await page.getByRole('navigation').count(), 0, 'nothing else is there until a nickname is chosen')
-    await shot(page, '24-nickname')
-    await page.getByRole('button', { name: "That's me" }).click()
-    await page.getByText('Enter a nickname.').waitFor()
-    await ask.fill('x'.repeat(21))
-    await ask.press('Enter')
-    await page.getByText('Keep it to 20 characters or fewer.').waitFor()
-    await ask.fill('  Kai ')
-    await ask.press('Enter')
-    const tour = page.getByRole('dialog', { name: 'Let me show you around' })
-    await tour.waitFor()
-    await shot(page, '25-tour')
-    await tour.getByRole('button', { name: 'Skip' }).click()
-    await page.getByText('Good morning, Kai!', { exact: true }).waitFor()
-    await page.reload()
-    await page.getByText('Good morning, Kai!', { exact: true }).waitFor()
-    assert.equal(await ask.count() + await page.getByRole('dialog').count(), 0, 'neither the question nor the tour comes back')
-    await page.clock.fastForward('04:00:00')
-    await page.getByText('Good afternoon, Kai!', { exact: true }).waitFor()
-    await context.close()
-    await server.stop()
+    const server = await serve();
+    const { page, context } = await open(server, "firstOpen", {
+      date: "2026-01-05T09:00:00",
+      firstOpen: true,
+    });
+    const ask = page.getByLabel("What should I call you?");
+    await ask.waitFor();
+    assert.equal(
+      await page.getByRole("navigation").count(),
+      0,
+      "nothing else is there until a nickname is chosen",
+    );
+    await shot(page, "24-nickname");
+    await page.getByRole("button", { name: "That's me" }).click();
+    await page.getByText("Enter a nickname.").waitFor();
+    await ask.fill("x".repeat(21));
+    await ask.press("Enter");
+    await page.getByText("Keep it to 20 characters or fewer.").waitFor();
+    await ask.fill("  Kai ");
+    await ask.press("Enter");
+    const tour = page.getByRole("dialog", { name: "Let me show you around" });
+    await tour.waitFor();
+    await shot(page, "25-tour");
+    await tour.getByRole("button", { name: "Skip" }).click();
+    await page.getByText("Good morning, Kai!", { exact: true }).waitFor();
+    await page.reload();
+    await page.getByText("Good morning, Kai!", { exact: true }).waitFor();
+    assert.equal(
+      (await ask.count()) + (await page.getByRole("dialog").count()),
+      0,
+      "neither the question nor the tour comes back",
+    );
+    await page.clock.fastForward("04:00:00");
+    await page.getByText("Good afternoon, Kai!", { exact: true }).waitFor();
+    await context.close();
+    await server.stop();
   },
 
   async nickname() {
-    const server = await serve()
-    const { page, context } = await open(server, 'nickname', { date: '2026-01-05T19:00:00', firstOpen: true })
-    await giveNickname(page, 'Kai')
-    await page.getByRole('button', { name: 'Skip' }).click()
-    await load(page, plan, [expense('e', '2026-01-05', 4500, 'Food', 'Lunch')]) // this backup has no nickname
-    await page.getByText('Good evening, Kai!', { exact: true }).waitFor()
+    const server = await serve();
+    const { page, context } = await open(server, "nickname", {
+      date: "2026-01-05T19:00:00",
+      firstOpen: true,
+    });
+    await giveNickname(page, "Kai");
+    await page.getByRole("button", { name: "Skip" }).click();
+    await load(page, plan, [expense("e", "2026-01-05", 4500, "Food", "Lunch")]); // this backup has no nickname
+    await page.getByText("Good evening, Kai!", { exact: true }).waitFor();
 
     // Someone who used the app before nicknames existed.
-    await page.evaluate(() => new Promise((done, fail) => {
-      localStorage.removeItem('yuki-tour-seen')
-      const request = indexedDB.open('self-daily-budget-planner')
-      request.onerror = fail
-      request.onsuccess = () => {
-        const change = request.result.transaction('settings', 'readwrite')
-        change.objectStore('settings').delete('nickname')
-        change.oncomplete = () => { request.result.close(); done() }
-      }
-    }))
-    await page.reload()
-    await giveNickname(page, 'Yan')
-    await page.getByText('Good evening, Yan!', { exact: true }).waitFor()
-    assert.equal(await page.getByRole('dialog').count(), 0, 'the tour does not open for someone with records')
-    await page.getByText('Lunch').first().waitFor()
-    await main(page, '₱55.00')
+    await page.evaluate(
+      () =>
+        new Promise((done, fail) => {
+          localStorage.removeItem("yuki-tour-seen");
+          const request = indexedDB.open("self-daily-budget-planner");
+          request.onerror = fail;
+          request.onsuccess = () => {
+            const change = request.result.transaction("settings", "readwrite");
+            change.objectStore("settings").delete("nickname");
+            change.oncomplete = () => {
+              request.result.close();
+              done();
+            };
+          };
+        }),
+    );
+    await page.reload();
+    await giveNickname(page, "Yan");
+    await page.getByText("Good evening, Yan!", { exact: true }).waitFor();
+    assert.equal(
+      await page.getByRole("dialog").count(),
+      0,
+      "the tour does not open for someone with records",
+    );
+    await page.getByText("Lunch").first().waitFor();
+    await main(page, "₱55.00");
 
-    await settings(page)
-    const box = page.getByLabel('Your nickname')
-    assert.equal(await box.inputValue(), 'Yan')
-    await box.fill('')
-    await page.getByRole('button', { name: 'Change', exact: true }).click()
-    await page.getByText('Enter a nickname.').waitFor()
-    await box.fill('Miguel 🐱')
-    await page.getByRole('button', { name: 'Change', exact: true }).click()
-    await page.getByText('Yuki will call you Miguel 🐱').waitFor()
-    await shot(page, '26-settings')
-    await closeSettings(page)
-    await page.getByText('Good evening, Miguel 🐱!', { exact: true }).waitFor()
-    await bubbleShown(page)
-    await shot(page, '27-greeting')
-    await context.close()
-    await server.stop()
+    await settings(page);
+    const box = page.getByLabel("Your nickname");
+    assert.equal(await box.inputValue(), "Yan");
+    await box.fill("");
+    await page.getByRole("button", { name: "Change", exact: true }).click();
+    await page.getByText("Enter a nickname.").waitFor();
+    await box.fill("Miguel 🐱");
+    await page.getByRole("button", { name: "Change", exact: true }).click();
+    await page.getByText("Yuki will call you Miguel 🐱").waitFor();
+    await shot(page, "26-settings");
+    await closeSettings(page);
+    await page.getByText("Good evening, Miguel 🐱!", { exact: true }).waitFor();
+    await bubbleShown(page);
+    await shot(page, "27-greeting");
+    await context.close();
+    await server.stop();
   },
 
   // A phone keyboard covers the page without shrinking it, and the browser may also slide the view up to the message box.
   // This browser has no keyboard, so the view it leaves is faked.
   async chatKeyboard() {
-    const server = await serve()
+    const server = await serve();
     const fakeView = () => {
-      const view = Object.assign(new EventTarget(), { width: innerWidth, height: innerHeight, offsetTop: 0, offsetLeft: 0, scale: 1 })
-      Object.defineProperty(window, 'visualViewport', { value: view })
+      const view = Object.assign(new EventTarget(), {
+        width: innerWidth,
+        height: innerHeight,
+        offsetTop: 0,
+        offsetLeft: 0,
+        scale: 1,
+      });
+      Object.defineProperty(window, "visualViewport", { value: view });
       window.keyboard = (height, slid = 0) => {
-        Object.assign(view, { height: innerHeight - height, offsetTop: slid })
-        view.dispatchEvent(new Event('resize'))
-        view.dispatchEvent(new Event('scroll'))
-      }
-    }
-    const wrong = []
-    await Promise.all([[390, 844, 336], [375, 667, 304], [320, 568, 253]].map(async ([width, height, keys]) => {
-      const { page, context } = await open(server, `chatKeyboard-${width}`, { date: '2026-01-05T09:00:00', width, height, init: fakeView })
-      await load(page, plan, [])
-      await page.getByRole('button', { name: /Tell Yuki/ }).click()
-      const box = page.getByLabel('Message to Yuki')
-      for (const [i, text] of ['jeep 26', 'lunch 20', 'how much is left?'].entries()) {
-        await box.fill(text)
-        await box.press('Enter')
-        await page.waitForFunction((count) => document.querySelector('[role=log]').children.length === count, 3 + 2 * i) // the greeting, then a message and a reply each time
-      }
-      await page.getByText('how much is left?', { exact: true }).waitFor()
-      await page.waitForTimeout(500) // the sheet finishes sliding in
-      const closed = await page.getByRole('dialog').boundingBox()
-      for (const slid of [0, keys, Math.round(keys / 2)]) {
-        await page.evaluate(([k, s]) => window.keyboard(k, s), [keys, slid])
-        await page.waitForTimeout(500)
-        const seen = await page.evaluate(() => {
-          const { offsetTop: top, height } = visualViewport, sheet = document.querySelector('[role=dialog]'), log = sheet.querySelector('[role=log]')
-          const parts = { close: sheet.querySelector('[aria-label=Close]'), amount: sheet.querySelector('[data-testid=chat-number]'), log, last: log.lastElementChild, box: document.getElementById('tell-yuki') }
-          const hidden = Object.entries(parts).filter(([, e]) => { const r = e.getBoundingClientRect(); return r.top < top - 1 || r.bottom > top + height + 1 }).map(([name]) => name)
-          return { hidden, log: Math.round(log.clientHeight), gap: Math.round(top + height - parts.box.getBoundingClientRect().bottom) }
-        })
-        if (seen.hidden.length || seen.log < 90 || seen.gap > 24) wrong.push(`${width}x${height}, slid ${slid}: ${JSON.stringify(seen)}`)
-        await page.screenshot({ path: `${OUT}/39-keyboard-${width}-${slid}.png`, clip: { x: 0, y: slid, width, height: height - keys } })
-      }
-      await box.fill('coffee 5')
-      await page.getByRole('button', { name: 'Send' }).tap()
-      await page.getByText('coffee 5', { exact: true }).waitFor()
-      if (await page.evaluate(() => document.activeElement?.id) !== 'tell-yuki') wrong.push(`${width}x${height}: sending closes the keyboard`)
-      await page.evaluate(() => window.keyboard(0))
-      await page.waitForTimeout(200)
-      const after = await page.getByRole('dialog').boundingBox()
-      if (Math.abs(after.y - closed.y) > 1 || Math.abs(after.height - closed.height) > 1) wrong.push(`${width}x${height}: the chat does not go back to its size`)
-      await context.close()
-    }))
-    assert.deepEqual(wrong, [])
-    await server.stop()
+        Object.assign(view, { height: innerHeight - height, offsetTop: slid });
+        view.dispatchEvent(new Event("resize"));
+        view.dispatchEvent(new Event("scroll"));
+      };
+    };
+    const wrong = [];
+    await Promise.all(
+      [
+        [390, 844, 336],
+        [375, 667, 304],
+        [320, 568, 253],
+      ].map(async ([width, height, keys]) => {
+        const { page, context } = await open(server, `chatKeyboard-${width}`, {
+          date: "2026-01-05T09:00:00",
+          width,
+          height,
+          init: fakeView,
+        });
+        await load(page, plan, []);
+        await page.getByRole("button", { name: /Tell Yuki/ }).click();
+        const box = page.getByLabel("Message to Yuki");
+        for (const [i, text] of [
+          "jeep 26",
+          "lunch 20",
+          "how much is left?",
+        ].entries()) {
+          await box.fill(text);
+          await box.press("Enter");
+          await page.waitForFunction(
+            (count) =>
+              document.querySelector("[role=log]").children.length === count,
+            3 + 2 * i,
+          ); // the greeting, then a message and a reply each time
+        }
+        await page.getByText("how much is left?", { exact: true }).waitFor();
+        await page.waitForTimeout(500); // the sheet finishes sliding in
+        const closed = await page.getByRole("dialog").boundingBox();
+        for (const slid of [0, keys, Math.round(keys / 2)]) {
+          await page.evaluate(([k, s]) => window.keyboard(k, s), [keys, slid]);
+          await page.waitForTimeout(500);
+          const seen = await page.evaluate(() => {
+            const { offsetTop: top, height } = visualViewport,
+              sheet = document.querySelector("[role=dialog]"),
+              log = sheet.querySelector("[role=log]");
+            const parts = {
+              close: sheet.querySelector("[aria-label=Close]"),
+              amount: sheet.querySelector("[data-testid=chat-number]"),
+              log,
+              last: log.lastElementChild,
+              box: document.getElementById("tell-yuki"),
+            };
+            const hidden = Object.entries(parts)
+              .filter(([, e]) => {
+                const r = e.getBoundingClientRect();
+                return r.top < top - 1 || r.bottom > top + height + 1;
+              })
+              .map(([name]) => name);
+            return {
+              hidden,
+              log: Math.round(log.clientHeight),
+              gap: Math.round(
+                top + height - parts.box.getBoundingClientRect().bottom,
+              ),
+            };
+          });
+          if (seen.hidden.length || seen.log < 90 || seen.gap > 24)
+            wrong.push(
+              `${width}x${height}, slid ${slid}: ${JSON.stringify(seen)}`,
+            );
+          await page.screenshot({
+            path: `${OUT}/39-keyboard-${width}-${slid}.png`,
+            clip: { x: 0, y: slid, width, height: height - keys },
+          });
+        }
+        await box.fill("coffee 5");
+        await page.getByRole("button", { name: "Send" }).tap();
+        await page.getByText("coffee 5", { exact: true }).waitFor();
+        if (
+          (await page.evaluate(() => document.activeElement?.id)) !==
+          "tell-yuki"
+        )
+          wrong.push(`${width}x${height}: sending closes the keyboard`);
+        await page.evaluate(() => window.keyboard(0));
+        await page.waitForTimeout(200);
+        const after = await page.getByRole("dialog").boundingBox();
+        if (
+          Math.abs(after.y - closed.y) > 1 ||
+          Math.abs(after.height - closed.height) > 1
+        )
+          wrong.push(
+            `${width}x${height}: the chat does not go back to its size`,
+          );
+        await context.close();
+      }),
+    );
+    assert.deepEqual(wrong, []);
+    await server.stop();
   },
 
   // Settings from every tab, the PIN, and the tour.
   async settings() {
-    const server = await serve()
-    const { page, context } = await open(server, 'settings', { width: 320, height: 640, colorScheme: 'dark' })
-    for (const name of ['Dashboard', 'History', 'Money', 'Today']) {
-      await tab(page, name)
-      await settings(page)
-      assert.ok(await fitsAcross(page), 'Settings scrolls sideways at 320px')
-      await closeSettings(page)
+    const server = await serve();
+    const { page, context } = await open(server, "settings", {
+      width: 320,
+      height: 640,
+      colorScheme: "dark",
+    });
+    for (const name of ["Dashboard", "History", "Money", "Today"]) {
+      await tab(page, name);
+      await settings(page);
+      assert.ok(await fitsAcross(page), "Settings scrolls sideways at 320px");
+      await closeSettings(page);
     }
     const pin = async (title, digits) => {
-      const pad = page.getByRole('dialog', { name: title, exact: true })
-      await pad.waitFor()
-      for (const d of digits) await pad.getByRole('button', { name: d, exact: true }).click()
-    }
-    const lock = () => page.evaluate(() => JSON.parse(localStorage.getItem('yuki-lock')))
-    await settings(page)
-    await page.getByRole('button', { name: 'Turn on' }).click()
-    await pin('Choose a 6-digit PIN', '111111')
-    await pin('Enter it again', '111111')
-    await page.getByText('App lock is on').waitFor()
-    if (await page.getByRole('button', { name: 'Just use my PIN' }).count()) await page.getByRole('button', { name: 'Just use my PIN' }).click()
+      const pad = page.getByRole("dialog", { name: title, exact: true });
+      await pad.waitFor();
+      for (const d of digits)
+        await pad.getByRole("button", { name: d, exact: true }).click();
+    };
+    const lock = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem("yuki-lock")));
+    await settings(page);
+    await page.getByRole("button", { name: "Turn on" }).click();
+    await pin("Choose a 6-digit PIN", "111111");
+    await pin("Enter it again", "111111");
+    await page.getByText("App lock is on").waitFor();
+    if (await page.getByRole("button", { name: "Just use my PIN" }).count())
+      await page.getByRole("button", { name: "Just use my PIN" }).click();
     // Stands in for a passkey, which this browser cannot make.
-    await page.evaluate(() => localStorage.setItem('yuki-lock', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuki-lock')), credentialId: 'AAAA' })))
-    const before = await lock()
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "yuki-lock",
+        JSON.stringify({
+          ...JSON.parse(localStorage.getItem("yuki-lock")),
+          credentialId: "AAAA",
+        }),
+      ),
+    );
+    const before = await lock();
 
-    await page.getByRole('button', { name: 'Change PIN' }).click()
-    await pin('Enter your current PIN', '999999')
-    await page.getByText('Wrong PIN. Try again.').waitFor()
-    await pin('Enter your current PIN', '111111')
-    await pin('Choose a new 6-digit PIN', '222222')
-    await pin('Enter it again', '333333')
-    await page.getByText("Those didn't match. Start again.").waitFor()
-    assert.deepEqual(await lock(), before, 'nothing changes until the new PIN is repeated')
-    await pin('Choose a new 6-digit PIN', '222222')
-    await pin('Enter it again', '222222')
-    await page.getByText('PIN changed').waitFor()
-    const after = await lock()
-    assert.notEqual(after.hash, before.hash)
-    assert.equal(after.credentialId, 'AAAA', 'the phone unlock stays set up')
-    await page.evaluate(() => { const { salt, hash } = JSON.parse(localStorage.getItem('yuki-lock')); localStorage.setItem('yuki-lock', JSON.stringify({ salt, hash })) })
-    await page.getByRole('button', { name: 'Change PIN' }).scrollIntoViewIfNeeded()
-    await shot(page, '37-lock-on')
+    await page.getByRole("button", { name: "Change PIN" }).click();
+    await pin("Enter your current PIN", "999999");
+    await page.getByText("Wrong PIN. Try again.").waitFor();
+    await pin("Enter your current PIN", "111111");
+    await pin("Choose a new 6-digit PIN", "222222");
+    await pin("Enter it again", "333333");
+    await page.getByText("Those didn't match. Start again.").waitFor();
+    assert.deepEqual(
+      await lock(),
+      before,
+      "nothing changes until the new PIN is repeated",
+    );
+    await pin("Choose a new 6-digit PIN", "222222");
+    await pin("Enter it again", "222222");
+    await page.getByText("PIN changed").waitFor();
+    const after = await lock();
+    assert.notEqual(after.hash, before.hash);
+    assert.equal(after.credentialId, "AAAA", "the phone unlock stays set up");
+    await page.evaluate(() => {
+      const { salt, hash } = JSON.parse(localStorage.getItem("yuki-lock"));
+      localStorage.setItem("yuki-lock", JSON.stringify({ salt, hash }));
+    });
+    await page
+      .getByRole("button", { name: "Change PIN" })
+      .scrollIntoViewIfNeeded();
+    await shot(page, "37-lock-on");
 
-    await page.reload()
-    const unlock = async (digits) => { for (const d of digits) await page.getByRole('button', { name: d, exact: true }).click() }
-    await unlock('111111')
-    await page.getByText('Wrong PIN. Try again.').waitFor()
-    await unlock('222222')
-    await page.getByRole('navigation').waitFor()
+    await page.reload();
+    const unlock = async (digits) => {
+      for (const d of digits)
+        await page.getByRole("button", { name: d, exact: true }).click();
+    };
+    await unlock("111111");
+    await page.getByText("Wrong PIN. Try again.").waitFor();
+    await unlock("222222");
+    await page.getByRole("navigation").waitFor();
 
-    await settings(page)
-    await page.getByRole('button', { name: "Watch Yuki's tour again" }).click()
-    await page.getByRole('dialog', { name: 'Let me show you around' }).getByRole('button', { name: 'Skip' }).click()
-    await page.getByRole('dialog').waitFor({ state: 'detached' })
-    await tab(page, 'Money') // the app still takes taps afterwards
-    await page.getByRole('heading', { name: 'Money', exact: true }).waitFor()
-    await context.close()
-    await server.stop()
+    await settings(page);
+    await page.getByRole("button", { name: "Watch Yuki's tour again" }).click();
+    await page
+      .getByRole("dialog", { name: "Let me show you around" })
+      .getByRole("button", { name: "Skip" })
+      .click();
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await tab(page, "Money"); // the app still takes taps afterwards
+    await page.getByRole("heading", { name: "Money", exact: true }).waitFor();
+    await context.close();
+    await server.stop();
   },
 
   /** Light, dark or whatever the phone uses, kept after reopening and there before anything is drawn. */
   async theme() {
-    const server = await serve()
-    const { page, context } = await open(server, 'theme', { width: 320, height: 640, colorScheme: 'dark', serviceWorkers: 'block' })
-    const LIGHT = 'rgb(226, 230, 238)', DARK = 'rgb(12, 14, 24)'
+    const server = await serve();
+    const { page, context } = await open(server, "theme", {
+      width: 320,
+      height: 640,
+      colorScheme: "dark",
+      serviceWorkers: "block",
+    });
+    const LIGHT = "rgb(226, 230, 238)",
+      DARK = "rgb(12, 14, 24)";
     const looks = async (color, scheme, when) => {
       const seen = await page.evaluate(() => {
-        const style = getComputedStyle(document.documentElement)
-        return [style.backgroundColor, style.colorScheme, ...[...document.querySelectorAll('meta[name="theme-color"]')].map((meta) => meta.content)]
-      })
-      const bar = color === DARK ? '#0c0e18' : '#e2e6ee'
-      assert.deepEqual(seen, [color, scheme, bar, bar], when)
-    }
-    const choice = (name) => page.getByRole('group', { name: 'Appearance' }).getByRole('button', { name, exact: true })
-    await looks(DARK, 'dark', 'follows a dark phone at first')
-    await settings(page)
-    assert.equal(await choice('System').getAttribute('aria-pressed'), 'true')
-    await choice('Light').click()
-    await looks(LIGHT, 'light', 'light on a dark phone')
-    assert.ok(await fitsAcross(page), 'Settings scrolls sideways at 320px')
-    await shot(page, '40-theme-light')
+        const style = getComputedStyle(document.documentElement);
+        return [
+          style.backgroundColor,
+          style.colorScheme,
+          ...[...document.querySelectorAll('meta[name="theme-color"]')].map(
+            (meta) => meta.content,
+          ),
+        ];
+      });
+      const bar = color === DARK ? "#0c0e18" : "#e2e6ee";
+      assert.deepEqual(seen, [color, scheme, bar, bar], when);
+    };
+    const choice = (name) =>
+      page
+        .getByRole("group", { name: "Appearance" })
+        .getByRole("button", { name, exact: true });
+    await looks(DARK, "dark", "follows a dark phone at first");
+    await settings(page);
+    assert.equal(await choice("System").getAttribute("aria-pressed"), "true");
+    await choice("Light").click();
+    await looks(LIGHT, "light", "light on a dark phone");
+    assert.ok(await fitsAcross(page), "Settings scrolls sideways at 320px");
+    await shot(page, "40-theme-light");
 
     // With the app's own code held back, only what runs before the first paint can set the theme.
-    await page.route('**/assets/*.js', (route) => route.abort())
-    await page.reload()
-    assert.equal(await page.locator('#root > *').count(), 0, 'the app itself has not started')
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), LIGHT, 'no dark flash while opening')
-    await page.unroute('**/assets/*.js')
-    problems.splice(0, problems.length, ...problems.filter((p) => !(p.startsWith('theme:') && p.includes('ERR_FAILED'))))
-    await page.reload()
-    await page.getByRole('navigation').waitFor()
-    await looks(LIGHT, 'light', 'light is kept')
+    await page.route("**/assets/*.js", (route) => route.abort());
+    await page.reload();
+    assert.equal(
+      await page.locator("#root > *").count(),
+      0,
+      "the app itself has not started",
+    );
+    assert.equal(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).backgroundColor,
+      ),
+      LIGHT,
+      "no dark flash while opening",
+    );
+    await page.unroute("**/assets/*.js");
+    problems.splice(
+      0,
+      problems.length,
+      ...problems.filter(
+        (p) => !(p.startsWith("theme:") && p.includes("ERR_FAILED")),
+      ),
+    );
+    await page.reload();
+    await page.getByRole("navigation").waitFor();
+    await looks(LIGHT, "light", "light is kept");
 
-    await settings(page)
-    assert.equal(await choice('Light').getAttribute('aria-pressed'), 'true')
-    await page.emulateMedia({ colorScheme: 'light' })
-    await choice('Dark').click()
-    await looks(DARK, 'dark', 'dark on a light phone')
-    await shot(page, '41-theme-dark')
-    await choice('System').click()
-    await looks(LIGHT, 'light', 'back to the phone')
-    await page.emulateMedia({ colorScheme: 'dark' })
-    await page.waitForTimeout(200)
-    await looks(DARK, 'dark', 'changes along with the phone')
-    await context.close()
-    await server.stop()
+    await settings(page);
+    assert.equal(await choice("Light").getAttribute("aria-pressed"), "true");
+    await page.emulateMedia({ colorScheme: "light" });
+    await choice("Dark").click();
+    await looks(DARK, "dark", "dark on a light phone");
+    await shot(page, "41-theme-dark");
+    await choice("System").click();
+    await looks(LIGHT, "light", "back to the phone");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.waitForTimeout(200);
+    await looks(DARK, "dark", "changes along with the phone");
+    await context.close();
+    await server.stop();
   },
 
   /** Badges from streaks, and Yuki's outfits. */
   async badges() {
-    const server = await serve()
-    const { page, context } = await open(server, 'badges', { date: '2026-01-11T09:00:00', width: 320, height: 640, colorScheme: 'dark' })
-    const days = (last, length) => Array.from({ length }, (_, i) => new Date(Date.parse(`${last}T00:00:00Z`) - i * 86_400_000).toISOString().slice(0, 10)).map((date) => expense(`s${date}`, date, 1000))
-    const card = page.getByRole('region', { name: 'Streak badges' })
-    const news = page.getByRole('region', { name: 'New badge' })
-    const outfit = (name) => card.getByRole('button', { name: new RegExp(`wear the ${name} outfit`) })
-    const worn = async (name) => assert.equal(await outfit(name).getAttribute('aria-pressed'), 'true', `Yuki wears ${name}`)
-    const yukiHas = (color) => page.waitForFunction((c) => document.querySelector('[aria-label="Budget status"] .yk')?.innerHTML.includes(c), color)
+    const server = await serve();
+    const { page, context } = await open(server, "badges", {
+      date: "2026-01-11T09:00:00",
+      width: 320,
+      height: 640,
+      colorScheme: "dark",
+    });
+    const days = (last, length) =>
+      Array.from({ length }, (_, i) =>
+        new Date(Date.parse(`${last}T00:00:00Z`) - i * 86_400_000)
+          .toISOString()
+          .slice(0, 10),
+      ).map((date) => expense(`s${date}`, date, 1000));
+    const card = page.getByRole("region", { name: "Streak badges" });
+    const news = page.getByRole("region", { name: "New badge" });
+    const outfit = (name) =>
+      card.getByRole("button", { name: new RegExp(`wear the ${name} outfit`) });
+    const worn = async (name) =>
+      assert.equal(
+        await outfit(name).getAttribute("aria-pressed"),
+        "true",
+        `Yuki wears ${name}`,
+      );
+    const yukiHas = (color) =>
+      page.waitForFunction(
+        (c) =>
+          document
+            .querySelector('[aria-label="Budget status"] .yk')
+            ?.innerHTML.includes(c),
+        color,
+      );
 
     // Nothing earned, and an expense dated tomorrow does not help.
-    await load(page, plan, days('2026-01-12', 3))
-    assert.equal(await news.count(), 0)
-    await tab(page, 'Dashboard')
-    assert.equal(await card.count(), 0, 'the badges are in Settings, not on the Dashboard')
-    await settings(page)
-    await card.getByText('0 of 6').waitFor()
-    await card.getByText('1 more day in a row for the next badge.').waitFor()
-    assert.equal(await card.getByRole('button').count(), 0, 'there is nothing to choose yet')
-    await closeSettings(page)
+    await load(page, plan, days("2026-01-12", 3));
+    assert.equal(await news.count(), 0);
+    await tab(page, "Dashboard");
+    assert.equal(
+      await card.count(),
+      0,
+      "the badges are in Settings, not on the Dashboard",
+    );
+    await settings(page);
+    await card.getByText("0 of 6").waitFor();
+    await card.getByText("1 more day in a row for the next badge.").waitFor();
+    assert.equal(
+      await card.getByRole("button").count(),
+      0,
+      "there is nothing to choose yet",
+    );
+    await closeSettings(page);
 
     // Seven days in a row, reached today.
-    await load(page, plan, days('2026-01-11', 7))
-    await news.getByText("You earned the Street outfit. I'm wearing it now.").waitFor()
-    await yukiHas('#7a5cff')
-    assert.ok(await fitsAcross(page), 'Today scrolls sideways at 320px')
-    await page.getByText('Backup imported').waitFor({ state: 'detached' })
-    await news.getByRole('button').evaluate((e) => e.scrollIntoView({ block: 'center' }))
-    await shot(page, '42-new-badge')
-    await news.getByRole('button', { name: 'See badges' }).click()
-    await card.getByText('2 of 6').waitFor()
-    await page.waitForTimeout(300)
-    const top = (await card.boundingBox()).y
-    assert.ok(top >= 0 && top < 200, `the badges come into view, at ${top}`)
-    assert.ok(await fitsAcross(page), 'the badges scroll sideways at 320px')
-    await worn('Street')
-    await shot(page, '43-badges-dark')
-    await closeSettings(page)
+    await load(page, plan, days("2026-01-11", 7));
+    await news
+      .getByText("You earned the Street outfit. I'm wearing it now.")
+      .waitFor();
+    await yukiHas("#7a5cff");
+    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    await page.getByText("Backup imported").waitFor({ state: "detached" });
+    await news
+      .getByRole("button")
+      .evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await shot(page, "42-new-badge");
+    await news.getByRole("button", { name: "See badges" }).click();
+    await card.getByText("2 of 6").waitFor();
+    await page.waitForTimeout(300);
+    const top = (await card.boundingBox()).y;
+    assert.ok(top >= 0 && top < 200, `the badges come into view, at ${top}`);
+    assert.ok(await fitsAcross(page), "the badges scroll sideways at 320px");
+    await worn("Street");
+    await shot(page, "43-badges-dark");
+    await closeSettings(page);
 
     // The streak on Today opens them too, while the settings button still opens Settings from the top.
-    await page.getByRole('button', { name: /days in a row logged/ }).click()
-    await page.waitForTimeout(300)
-    assert.ok((await card.boundingBox()).y < 200, 'the streak opens Settings at the badges')
-    await closeSettings(page)
-    await settings(page)
-    await page.waitForTimeout(300)
-    assert.ok((await page.getByRole('heading', { name: 'Settings' }).boundingBox()).y >= 0, 'Settings opens from the top')
+    await page.getByRole("button", { name: /days in a row logged/ }).click();
+    await page.waitForTimeout(300);
+    assert.ok(
+      (await card.boundingBox()).y < 200,
+      "the streak opens Settings at the badges",
+    );
+    await closeSettings(page);
+    await settings(page);
+    await page.waitForTimeout(300);
+    assert.ok(
+      (await page.getByRole("heading", { name: "Settings" }).boundingBox()).y >=
+        0,
+      "Settings opens from the top",
+    );
 
     // A choice lasts, also after reopening and on the lock screen.
-    await outfit('Cozy').click()
-    await worn('Cozy')
-    await page.reload()
-    await yukiHas('#12a594')
-    assert.equal(await page.evaluate(() => localStorage.getItem('yuki-wearing')), 'cozy')
-    await page.evaluate(() => localStorage.setItem('yuki-lock', JSON.stringify({ salt: 'AAAA', hash: 'AAAA' })))
-    await page.reload()
-    await page.getByText('Yuki is keeping this locked').waitFor()
-    assert.ok((await page.locator('.yk-alert').innerHTML()).includes('#12a594'), 'the lock screen shows the outfit')
-    await shot(page, '44-badge-lock')
-    await page.evaluate(() => localStorage.removeItem('yuki-lock'))
+    await outfit("Cozy").click();
+    await worn("Cozy");
+    await page.reload();
+    await yukiHas("#12a594");
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("yuki-wearing")),
+      "cozy",
+    );
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "yuki-lock",
+        JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
+      ),
+    );
+    await page.reload();
+    await page.getByText("Yuki is keeping this locked").waitFor();
+    assert.ok(
+      (await page.locator(".yk-alert").innerHTML()).includes("#12a594"),
+      "the lock screen shows the outfit",
+    );
+    await shot(page, "44-badge-lock");
+    await page.evaluate(() => localStorage.removeItem("yuki-lock"));
 
     // Ten days later nothing was logged: the badges stay, the card on Today does not.
-    await page.clock.fastForward(10 * 86_400_000)
-    await page.emulateMedia({ colorScheme: 'light' })
-    await page.reload()
-    await yukiHas('#12a594')
-    assert.equal(await news.count(), 0, 'the card is gone after its day')
-    await settings(page)
-    await card.getByText('Best streak: 7 days.').waitFor()
-    await card.getByText('14 days in a row for the next badge.').waitFor()
-    await worn('Cozy')
-    await context.close()
-    await server.stop()
+    await page.clock.fastForward(10 * 86_400_000);
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.reload();
+    await yukiHas("#12a594");
+    assert.equal(await news.count(), 0, "the card is gone after its day");
+    await settings(page);
+    await card.getByText("Best streak: 7 days.").waitFor();
+    await card.getByText("14 days in a row for the next badge.").waitFor();
+    await worn("Cozy");
+    await context.close();
+    await server.stop();
   },
 
   /** Every outfit stays on screen and clear of the speech bubble while Yuki moves. On the real clock, which the movement needs. */
   async outfits() {
-    const server = await serve()
-    const { page, context } = await open(server, 'outfits')
-    const now = Date.now() + 8 * 3600_000
-    const day = (ago) => new Date(now - ago * 86_400_000).toISOString().slice(0, 10)
-    await load(page, { ...plan, until: day(0) }, Array.from({ length: 100 }, (_, i) => expense(`s${i}`, day(i), 1000)), [money('i', day(120), 1_000_000)])
-    const card = page.getByRole('region', { name: 'Streak badges' })
-    await settings(page)
-    await card.getByText('You earned every badge!').waitFor()
-    assert.equal(await card.getByRole('button', { name: /wear the Royal outfit/ }).getAttribute('aria-pressed'), 'true', 'the newest outfit is worn')
-    await card.scrollIntoViewIfNeeded()
-    await shot(page, '45-badges-all')
-    await closeSettings(page)
-    await page.setViewportSize({ width: 320, height: 640 })
-    for (const name of ['Cozy', 'Street', 'DJ', 'Graduate', 'Astronaut', 'Royal', 'cap']) {
-      await settings(page)
-      const button = card.getByRole('button', { name: name === 'cap' ? 'Orange cap' : new RegExp(`wear the ${name} outfit`) })
-      await button.click()
-      assert.equal(await button.getAttribute('aria-pressed'), 'true')
-      await closeSettings(page)
-      await bubbleShown(page)
-      await page.waitForTimeout(500) // Yuki springs into place
-      const gaps = []
+    const server = await serve();
+    const { page, context } = await open(server, "outfits");
+    const now = Date.now() + 8 * 3600_000;
+    const day = (ago) =>
+      new Date(now - ago * 86_400_000).toISOString().slice(0, 10);
+    await load(
+      page,
+      { ...plan, until: day(0) },
+      Array.from({ length: 100 }, (_, i) => expense(`s${i}`, day(i), 1000)),
+      [money("i", day(120), 1_000_000)],
+    );
+    const card = page.getByRole("region", { name: "Streak badges" });
+    await settings(page);
+    await card.getByText("You earned every badge!").waitFor();
+    assert.equal(
+      await card
+        .getByRole("button", { name: /wear the Royal outfit/ })
+        .getAttribute("aria-pressed"),
+      "true",
+      "the newest outfit is worn",
+    );
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, "45-badges-all");
+    await closeSettings(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const name of [
+      "Cozy",
+      "Street",
+      "DJ",
+      "Graduate",
+      "Astronaut",
+      "Royal",
+      "cap",
+    ]) {
+      await settings(page);
+      const button = card.getByRole("button", {
+        name:
+          name === "cap" ? "Orange cap" : new RegExp(`wear the ${name} outfit`),
+      });
+      await button.click();
+      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      await closeSettings(page);
+      await bubbleShown(page);
+      await page.waitForTimeout(500); // Yuki springs into place
+      const gaps = [];
       for (let i = 0; i < 6; i++) {
-        gaps.push(await page.evaluate(() => {
-          const yuki = document.querySelector('[aria-label="Budget status"] .yk')
-          const parts = ['.yk-forearm', '.yk-tail', '.yk-head', '.yk-hand', '.yk-body'].flatMap((s) => [...yuki.querySelectorAll(s)]).map((e) => e.getBoundingClientRect())
-          const bubble = document.querySelector('[aria-label="Budget status"] [role=status]').parentElement.getBoundingClientRect()
-          return Math.min(Math.min(...parts.map((p) => p.left)), bubble.left - Math.max(...parts.map((p) => p.right)))
-        }))
-        await page.waitForTimeout(200)
+        gaps.push(
+          await page.evaluate(() => {
+            const yuki = document.querySelector(
+              '[aria-label="Budget status"] .yk',
+            );
+            const parts = [
+              ".yk-forearm",
+              ".yk-tail",
+              ".yk-head",
+              ".yk-hand",
+              ".yk-body",
+            ]
+              .flatMap((s) => [...yuki.querySelectorAll(s)])
+              .map((e) => e.getBoundingClientRect());
+            const bubble = document
+              .querySelector('[aria-label="Budget status"] [role=status]')
+              .parentElement.getBoundingClientRect();
+            return Math.min(
+              Math.min(...parts.map((p) => p.left)),
+              bubble.left - Math.max(...parts.map((p) => p.right)),
+            );
+          }),
+        );
+        await page.waitForTimeout(200);
       }
-      assert.ok(Math.min(...gaps) >= 0, `${name} runs into something: ${Math.min(...gaps).toFixed(1)}px`)
-      await page.locator('[aria-label="Budget status"]').screenshot({ path: `${OUT}/46-outfit-${name}.png` })
+      assert.ok(
+        Math.min(...gaps) >= 0,
+        `${name} runs into something: ${Math.min(...gaps).toFixed(1)}px`,
+      );
+      await page
+        .locator('[aria-label="Budget status"]')
+        .screenshot({ path: `${OUT}/46-outfit-${name}.png` });
     }
-    await context.close()
-    await server.stop()
+    await context.close();
+    await server.stop();
   },
 
   /** The longest date, the streak and the settings button share one row. */
   async longDate() {
-    const server = await serve()
-    const { page, context } = await open(server, 'longDate', { date: '2026-09-30T09:00:00', width: 320, height: 640 })
-    await load(page, { ...plan, until: '2026-10-09' }, ['28', '29', '30'].map((d) => expense(d, `2026-09-${d}`, 1000)), [money('i', '2026-09-28', 100000)])
+    const server = await serve();
+    const { page, context } = await open(server, "longDate", {
+      date: "2026-09-30T09:00:00",
+      width: 320,
+      height: 640,
+    });
+    await load(
+      page,
+      { ...plan, until: "2026-10-09" },
+      ["28", "29", "30"].map((d) => expense(d, `2026-09-${d}`, 1000)),
+      [money("i", "2026-09-28", 100000)],
+    );
     for (const width of [320, 390]) {
-      await page.setViewportSize({ width, height: 640 })
-      const heading = await page.getByRole('heading', { name: 'Wednesday, September 30' }).boundingBox()
-      const streak = await page.getByText('days in a row logged').locator('..').boundingBox()
-      const button = await page.getByRole('button', { name: 'Settings' }).boundingBox()
-      assert.ok(heading.x + heading.width <= streak.x && streak.x + streak.width <= button.x, `Today's header overlaps at ${width}px`)
-      assert.ok(await fitsAcross(page), `Today scrolls sideways at ${width}px`)
-      await shot(page, `38-long-date-${width}`)
+      await page.setViewportSize({ width, height: 640 });
+      const heading = await page
+        .getByRole("heading", { name: "Wednesday, September 30" })
+        .boundingBox();
+      const streak = await page
+        .getByText("days in a row logged")
+        .locator("..")
+        .boundingBox();
+      const button = await page
+        .getByRole("button", { name: "Settings" })
+        .boundingBox();
+      assert.ok(
+        heading.x + heading.width <= streak.x &&
+          streak.x + streak.width <= button.x,
+        `Today's header overlaps at ${width}px`,
+      );
+      assert.ok(await fitsAcross(page), `Today scrolls sideways at ${width}px`);
+      await shot(page, `38-long-date-${width}`);
     }
-    await context.close()
-    await server.stop()
+    await context.close();
+    await server.stop();
   },
 
   async longNickname() {
-    const server = await serve()
-    const { page, context } = await open(server, 'longNickname', { date: '2026-01-05T14:00:00', width: 320, height: 480, colorScheme: 'dark', firstOpen: true })
-    await page.getByRole('button', { name: "That's me" }).scrollIntoViewIfNeeded()
-    assert.ok(await fitsAcross(page), 'the question scrolls sideways at 320px')
-    await shot(page, '28-small-nickname')
-    await giveNickname(page, 'W'.repeat(20))
-    await page.getByRole('button', { name: 'Skip' }).click()
-    await page.getByText('Good afternoon, WWW').waitFor()
-    await shot(page, '29-long-nickname')
-    assert.ok(await fitsAcross(page), 'a long nickname scrolls Today sideways at 320px')
+    const server = await serve();
+    const { page, context } = await open(server, "longNickname", {
+      date: "2026-01-05T14:00:00",
+      width: 320,
+      height: 480,
+      colorScheme: "dark",
+      firstOpen: true,
+    });
+    await page
+      .getByRole("button", { name: "That's me" })
+      .scrollIntoViewIfNeeded();
+    assert.ok(await fitsAcross(page), "the question scrolls sideways at 320px");
+    await shot(page, "28-small-nickname");
+    await giveNickname(page, "W".repeat(20));
+    await page.getByRole("button", { name: "Skip" }).click();
+    await page.getByText("Good afternoon, WWW").waitFor();
+    await shot(page, "29-long-nickname");
+    assert.ok(
+      await fitsAcross(page),
+      "a long nickname scrolls Today sideways at 320px",
+    );
     const inside = await page.evaluate(() => {
-      const bubble = document.querySelector('[aria-label="Budget status"] [role=status]').parentElement
-      return bubble.scrollWidth <= bubble.clientWidth && bubble.getBoundingClientRect().right <= document.documentElement.clientWidth
-    })
-    assert.ok(inside, 'a long nickname wraps inside the bubble')
-    await context.close()
-    await server.stop()
+      const bubble = document.querySelector(
+        '[aria-label="Budget status"] [role=status]',
+      ).parentElement;
+      return (
+        bubble.scrollWidth <= bubble.clientWidth &&
+        bubble.getBoundingClientRect().right <=
+          document.documentElement.clientWidth
+      );
+    });
+    assert.ok(inside, "a long nickname wraps inside the bubble");
+    await context.close();
+    await server.stop();
   },
 
   async records() {
-    const server = await serve()
-    const { page, context } = await open(server, 'records', { date: '2026-01-05T09:00:00' })
-    await page.getByText('Add the money you have').waitFor()
-    await page.getByText('Yuki', { exact: true }).waitFor()
-    await shot(page, '1-first-open')
-    await page.getByRole('button', { name: 'Add money' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Add money' }).click()
-    await page.getByText('Enter an amount.').waitFor()
-    await type(page, '1400')
-    assert.equal(await picker(page.getByRole('dialog')).count(), 0, 'adding money never asks how long it should last')
-    await shot(page, '2-add-money')
-    await page.getByRole('dialog').getByRole('button', { name: 'Add money' }).click()
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    await page.getByText('You have ₱1,400.00. Tell me how long it should last.').waitFor()
-    await shot(page, '2-choose-day')
-    await picker(page).getByRole('button', { name: '7 days' }).click()
-    await main(page, '₱200.00')
+    const server = await serve();
+    const { page, context } = await open(server, "records", {
+      date: "2026-01-05T09:00:00",
+    });
+    await page.getByText("Add the money you have").waitFor();
+    await page.getByText("Yuki", { exact: true }).waitFor();
+    await shot(page, "1-first-open");
+    await page.getByRole("button", { name: "Add money" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Add money" })
+      .click();
+    await page.getByText("Enter an amount.").waitFor();
+    await type(page, "1400");
+    assert.equal(
+      await picker(page.getByRole("dialog")).count(),
+      0,
+      "adding money never asks how long it should last",
+    );
+    await shot(page, "2-add-money");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Add money" })
+      .click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await page
+      .getByText("You have ₱1,400.00. Tell me how long it should last.")
+      .waitFor();
+    await shot(page, "2-choose-day");
+    await picker(page).getByRole("button", { name: "7 days" }).click();
+    await main(page, "₱200.00");
 
-    await page.getByRole('button', { name: 'Add expense' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Add expense' }).click()
-    await page.getByText('Choose a category.').waitFor()
-    await type(page, '45.5')
-    await page.getByRole('radio', { name: 'Food' }).click()
-    assert.equal(await page.getByText(/Enter an amount|Choose a category/).count(), 0, 'errors clear once fixed')
-    await page.getByLabel('Note (optional)').fill('<b>Lunch</b>')
-    await shot(page, '3-add-expense')
-    await page.getByRole('dialog').getByRole('button', { name: 'Add expense' }).dblclick()
-    await main(page, '₱154.50')
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    assert.equal(await page.getByRole('listitem').count(), 1, 'a double tap saves once')
-    await page.getByText('<b>Lunch</b>').waitFor()
-    await add(page, '20', 'Transport')
-    await main(page, '₱134.50')
-    await shot(page, '4-today')
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Add expense" })
+      .click();
+    await page.getByText("Choose a category.").waitFor();
+    await type(page, "45.5");
+    await page.getByRole("radio", { name: "Food" }).click();
+    assert.equal(
+      await page.getByText(/Enter an amount|Choose a category/).count(),
+      0,
+      "errors clear once fixed",
+    );
+    await page.getByLabel("Note (optional)").fill("<b>Lunch</b>");
+    await shot(page, "3-add-expense");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Add expense" })
+      .dblclick();
+    await main(page, "₱154.50");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal(
+      await page.getByRole("listitem").count(),
+      1,
+      "a double tap saves once",
+    );
+    await page.getByText("<b>Lunch</b>").waitFor();
+    await add(page, "20", "Transport");
+    await main(page, "₱134.50");
+    await shot(page, "4-today");
 
-    await page.getByRole('button', { name: /Transport/ }).click()
-    const amount = page.getByRole('dialog').getByLabel('Amount in pesos')
-    assert.equal(await amount.inputValue(), '20')
-    await amount.fill('30.25')
-    await page.getByRole('button', { name: 'Save changes' }).click()
-    await main(page, '₱124.25')
+    await page.getByRole("button", { name: /Transport/ }).click();
+    const amount = page.getByRole("dialog").getByLabel("Amount in pesos");
+    assert.equal(await amount.inputValue(), "20");
+    await amount.fill("30.25");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await main(page, "₱124.25");
 
-    await page.getByRole('button', { name: /Transport/ }).click()
-    await page.getByRole('button', { name: 'Delete expense' }).click()
-    await shot(page, '5-confirm-delete')
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
-    await page.getByRole('button', { name: 'Close' }).click()
-    await main(page, '₱124.25')
-    await page.getByRole('button', { name: /Transport/ }).click()
-    await page.getByRole('button', { name: 'Delete expense' }).click()
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-    await main(page, '₱154.50')
-    await page.reload()
-    await main(page, '₱154.50')
+    await page.getByRole("button", { name: /Transport/ }).click();
+    await page.getByRole("button", { name: "Delete expense" }).click();
+    await shot(page, "5-confirm-delete");
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    await page.getByRole("button", { name: "Close" }).click();
+    await main(page, "₱124.25");
+    await page.getByRole("button", { name: /Transport/ }).click();
+    await page.getByRole("button", { name: "Delete expense" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await main(page, "₱154.50");
+    await page.reload();
+    await main(page, "₱154.50");
 
-    await settings(page)
-    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export' }).click()])
-    assert.equal(file.suggestedFilename(), 'budget-backup-2026-01-05.json')
-    const text = await readFile(await file.path(), 'utf8')
-    const exported = JSON.parse(text)
-    assert.equal(exported.expenses.length, 1)
-    assert.equal(exported.nickname, 'Kai')
-    assert.equal(exported.expenses[0].amount, 4550)
-    assert.equal(exported.incomes[0].amount, 140000)
-    assert.equal(exported.plan.until, '2026-01-11')
+    await settings(page);
+    const [file] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Export" }).click(),
+    ]);
+    assert.equal(file.suggestedFilename(), "budget-backup-2026-01-05.json");
+    const text = await readFile(await file.path(), "utf8");
+    const exported = JSON.parse(text);
+    assert.equal(exported.expenses.length, 1);
+    assert.equal(exported.nickname, "Kai");
+    assert.equal(exported.expenses[0].amount, 4550);
+    assert.equal(exported.incomes[0].amount, 140000);
+    assert.equal(exported.plan.until, "2026-01-11");
 
-    for (const bad of ['not json', JSON.stringify({ ...exported, expenses: [exported.expenses[0], { ...exported.expenses[0], id: 'x', amount: 1.5 }] })]) {
-      await page.getByLabel('Backup file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from(bad) })
-      await page.getByText('Nothing was imported').waitFor()
-      assert.equal(await page.getByRole('alertdialog').count(), 0)
+    for (const bad of [
+      "not json",
+      JSON.stringify({
+        ...exported,
+        expenses: [
+          exported.expenses[0],
+          { ...exported.expenses[0], id: "x", amount: 1.5 },
+        ],
+      }),
+    ]) {
+      await page.getByLabel("Backup file").setInputFiles({
+        name: "bad.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(bad),
+      });
+      await page.getByText("Nothing was imported").waitFor();
+      assert.equal(await page.getByRole("alertdialog").count(), 0);
     }
-    await closeSettings(page)
-    await main(page, '₱154.50')
-    await add(page, '99', 'School')
-    await main(page, '₱55.50')
-    await settings(page)
-    const good = { name: 'good.json', mimeType: 'application/json', buffer: Buffer.from(text) }
-    await page.getByLabel('Backup file').setInputFiles(good)
-    await shot(page, '6-confirm-import')
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
-    await closeSettings(page)
-    await main(page, '₱55.50')
-    await settings(page)
-    await page.getByLabel('Backup file').setInputFiles(good)
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
-    await page.getByText('Backup imported').last().waitFor()
-    await closeSettings(page)
-    await main(page, '₱154.50')
-    await page.reload()
-    await main(page, '₱154.50')
-    await context.close()
-    await server.stop()
+    await closeSettings(page);
+    await main(page, "₱154.50");
+    await add(page, "99", "School");
+    await main(page, "₱55.50");
+    await settings(page);
+    const good = {
+      name: "good.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(text),
+    };
+    await page.getByLabel("Backup file").setInputFiles(good);
+    await shot(page, "6-confirm-import");
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    await closeSettings(page);
+    await main(page, "₱55.50");
+    await settings(page);
+    await page.getByLabel("Backup file").setInputFiles(good);
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Replace" })
+      .click();
+    await page.getByText("Backup imported").last().waitFor();
+    await closeSettings(page);
+    await main(page, "₱154.50");
+    await page.reload();
+    await main(page, "₱154.50");
+    await context.close();
+    await server.stop();
   },
 
   // Logging and asking by typing to Yuki.
   async chat() {
-    const server = await serve()
-    const { page, context } = await open(server, 'chat', { date: '2026-01-05T09:00:00' })
-    assert.equal(await page.getByRole('button', { name: /Tell Yuki/ }).count(), 0, 'money comes first')
-    await load(page, { ...plan, setAside: [{ id: 'b', name: 'Boarding house', amount: 20000 }] }, [])
-    await main(page, '₱80.00')
-    await page.getByRole('button', { name: /Tell Yuki/ }).click()
-    assert.equal(await page.getByText('Can I afford this?').count(), 0, 'the chat answers this now')
-    const chat = page.getByRole('dialog'), log = chat.getByRole('log'), box = chat.getByLabel('Message to Yuki')
-    const number = (text) => chat.getByTestId('chat-number').filter({ hasText: text }).waitFor()
-    const say = async (text) => { await box.fill(text); await page.keyboard.press('Enter') }
-    await page.waitForFunction(() => document.activeElement?.id === 'tell-yuki')
-    await say('jeep 26, <b>lunch</b> 20 gcash')
-    await log.getByText('Logged both. ₱34.00 left today.').waitFor()
-    await log.getByRole('button', { name: /<b>lunch<\/b>/i }).waitFor()
-    await number('₱34.00')
-    await say('can I buy shoes 450?')
-    await log.getByText("You can, but it's over today's limit").waitFor()
-    await number('₱34.00')
-    await shot(page, '30-chat')
-    await log.getByRole('button', { name: 'I bought it, log ₱450.00' }).dblclick()
-    await log.getByText(/Logged\. You're ₱416\.00 over today's limit/).waitFor()
-    assert.equal(await log.getByRole('button', { name: /^Shoes/ }).count(), 1, 'a double tap logs once')
-    assert.equal(await log.getByRole('button', { name: /I bought it/ }).count(), 0)
-    await number('₱416.00')
-    await shot(page, '31-chat-over')
+    const server = await serve();
+    const { page, context } = await open(server, "chat", {
+      date: "2026-01-05T09:00:00",
+    });
+    assert.equal(
+      await page.getByRole("button", { name: /Tell Yuki/ }).count(),
+      0,
+      "money comes first",
+    );
+    await load(
+      page,
+      {
+        ...plan,
+        setAside: [{ id: "b", name: "Boarding house", amount: 20000 }],
+      },
+      [],
+    );
+    await main(page, "₱80.00");
+    await page.getByRole("button", { name: /Tell Yuki/ }).click();
+    assert.equal(
+      await page.getByText("Can I afford this?").count(),
+      0,
+      "the chat answers this now",
+    );
+    const chat = page.getByRole("dialog"),
+      log = chat.getByRole("log"),
+      box = chat.getByLabel("Message to Yuki");
+    const number = (text) =>
+      chat.getByTestId("chat-number").filter({ hasText: text }).waitFor();
+    const say = async (text) => {
+      await box.fill(text);
+      await page.keyboard.press("Enter");
+    };
+    await page.waitForFunction(
+      () => document.activeElement?.id === "tell-yuki",
+    );
+    await say("jeep 26, <b>lunch</b> 20 gcash");
+    await log.getByText("Logged both. ₱34.00 left today.").waitFor();
+    await log.getByRole("button", { name: /<b>lunch<\/b>/i }).waitFor();
+    await number("₱34.00");
+    await say("can I buy shoes 450?");
+    await log.getByText("You can, but it's over today's limit").waitFor();
+    await number("₱34.00");
+    await shot(page, "30-chat");
+    await log
+      .getByRole("button", { name: "I bought it, log ₱450.00" })
+      .dblclick();
+    await log
+      .getByText(/Logged\. You're ₱416\.00 over today's limit/)
+      .waitFor();
+    assert.equal(
+      await log.getByRole("button", { name: /^Shoes/ }).count(),
+      1,
+      "a double tap logs once",
+    );
+    assert.equal(
+      await log.getByRole("button", { name: /I bought it/ }).count(),
+      0,
+    );
+    await number("₱416.00");
+    await shot(page, "31-chat-over");
 
     // Editing and deleting from the chat comes back to it.
-    await log.getByRole('button', { name: /^Shoes/ }).click()
-    await chat.getByRole('button', { name: 'Delete expense' }).click()
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-    await log.getByText('Deleted', { exact: true }).waitFor()
-    await number('₱34.00')
+    await log.getByRole("button", { name: /^Shoes/ }).click();
+    await chat.getByRole("button", { name: "Delete expense" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await log.getByText("Deleted", { exact: true }).waitFor();
+    await number("₱34.00");
 
     // Never logged as spending: money coming in, moves, unclear prices.
-    for (const [text, reply] of [['got 500 from papa', 'money you got'], ['transfer 50 cash to gcash', 'Moving money'], ['2 coffee 90', 'more than one number'], ['how much is left?', 'You have ₱34.00 left today'], ['2 weeks', 'go to the Money tab']]) {
-      await say(text)
-      await log.getByText(reply).waitFor()
+    for (const [text, reply] of [
+      ["got 500 from papa", "money you got"],
+      ["transfer 50 cash to gcash", "Moving money"],
+      ["2 coffee 90", "more than one number"],
+      ["how much is left?", "You have ₱34.00 left today"],
+      ["2 weeks", "go to the Money tab"],
+    ]) {
+      await say(text);
+      await log.getByText(reply).waitFor();
     }
-    await number('₱34.00')
+    await number("₱34.00");
 
     // A bill already set aside is paid from there, so the daily amount does not move.
-    await say('boarding 200 gcash')
-    await log.getByRole('button', { name: 'Pay Boarding house' }).click()
-    assert.equal(await chat.getByLabel('Amount in pesos').inputValue(), '200')
-    assert.ok(await chat.getByRole('radio', { name: 'Boarding' }).isChecked())
-    assert.ok(await chat.getByRole('radio', { name: 'GCash' }).isChecked())
-    await chat.getByRole('button', { name: 'Mark as paid' }).click()
-    await log.waitFor()
-    await log.getByRole('button', { name: 'Pay Boarding house' }).waitFor({ state: 'detached' })
-    await shot(page, '32-chat-bill')
-    await page.getByRole('button', { name: 'Close' }).click()
-    await chat.waitFor({ state: 'hidden' })
-    assert.equal(await page.getByRole('listitem').count(), 3)
-    await page.getByRole('button', { name: /Tell Yuki/ }).click()
-    await log.getByText('Logged both. ₱34.00 left today.').waitFor() // the conversation is still there
-    await say('yesterday snacks 5')
-    await log.getByRole('button', { name: /Snacks.*Jan 4, 2026/ }).waitFor()
-    await say('how much did I spend today')
-    await log.getByText('You spent ₱246.00 today.').waitFor()
-    await page.getByRole('button', { name: 'Close' }).click()
-    for (const name of ['Dashboard', 'History', 'Money']) {
-      await tab(page, name)
-      await page.getByRole('button', { name: /Tell Yuki/ }).waitFor()
+    await say("boarding 200 gcash");
+    await log.getByRole("button", { name: "Pay Boarding house" }).click();
+    assert.equal(await chat.getByLabel("Amount in pesos").inputValue(), "200");
+    assert.ok(await chat.getByRole("radio", { name: "Boarding" }).isChecked());
+    assert.ok(await chat.getByRole("radio", { name: "GCash" }).isChecked());
+    await chat.getByRole("button", { name: "Mark as paid" }).click();
+    await log.waitFor();
+    await log
+      .getByRole("button", { name: "Pay Boarding house" })
+      .waitFor({ state: "detached" });
+    await shot(page, "32-chat-bill");
+    await page.getByRole("button", { name: "Close" }).click();
+    await chat.waitFor({ state: "hidden" });
+    assert.equal(await page.getByRole("listitem").count(), 3);
+    await page.getByRole("button", { name: /Tell Yuki/ }).click();
+    await log.getByText("Logged both. ₱34.00 left today.").waitFor(); // the conversation is still there
+    await say("yesterday snacks 5");
+    await log.getByRole("button", { name: /Snacks.*Jan 4, 2026/ }).waitFor();
+    await say("how much did I spend today");
+    await log.getByText("You spent ₱246.00 today.").waitFor();
+    await page.getByRole("button", { name: "Close" }).click();
+    for (const name of ["Dashboard", "History", "Money"]) {
+      await tab(page, name);
+      await page.getByRole("button", { name: /Tell Yuki/ }).waitFor();
     }
-    await shot(page, '34-chat-bar')
+    await shot(page, "34-chat-bar");
     // The end of the longest tab is not hidden behind the bar.
-    const clear = await page.evaluate(() => { scrollTo(0, document.body.scrollHeight); const bar = document.querySelector('[aria-label^="Tell Yuki"]').getBoundingClientRect(); const last = [...document.querySelectorAll('main button')].filter((b) => b.offsetParent).at(-1).getBoundingClientRect(); return bar.top - last.bottom })
-    assert.ok(clear >= 0, `the chat button covers the last button by ${-clear}px`)
-    await context.close()
+    const clear = await page.evaluate(() => {
+      scrollTo(0, document.body.scrollHeight);
+      const bar = document
+        .querySelector('[aria-label^="Tell Yuki"]')
+        .getBoundingClientRect();
+      const last = [...document.querySelectorAll("main button")]
+        .filter((b) => b.offsetParent)
+        .at(-1)
+        .getBoundingClientRect();
+      return bar.top - last.bottom;
+    });
+    assert.ok(
+      clear >= 0,
+      `the chat button covers the last button by ${-clear}px`,
+    );
+    await context.close();
 
     // Voice typing, with a stand-in for the phone's speech service.
-    const voice = await open(server, 'chat-voice', { date: '2026-01-05T09:00:00', init: () => {
-      window.said = []
-      window.SpeechRecognition = window.webkitSpeechRecognition = class {
-        start() { window.said.push(this.lang); window.speech = this; setTimeout(() => this.onstart?.()) }
-        stop() { setTimeout(() => this.onend?.()) }
-        abort() { window.aborted = true; this.stop() }
-        hear(...texts) { this.onresult({ results: texts.map((transcript) => [{ transcript }]) }) }
-        fail(error) { this.onerror({ error }); this.onend() }
-      }
-    } })
-    await load(voice.page, plan, [])
-    await voice.page.getByRole('button', { name: /Tell Yuki/ }).click()
-    const heard = voice.page.getByRole('dialog'), speak = heard.getByRole('button', { name: 'Speak' }), typed = heard.getByLabel('Message to Yuki')
-    await speak.click()
-    await voice.page.evaluate(() => window.speech.fail('language-not-supported'))
-    assert.deepEqual(await voice.page.evaluate(() => window.said), ['en-PH', 'en-US'])
-    await voice.page.evaluate(() => window.speech.hear('jeep twenty'))
-    await voice.page.evaluate(() => window.speech.hear('jeep twenty six', 'lunch 30'))
-    await shot(voice.page, '35-chat-listening')
-    await heard.getByRole('button', { name: 'Stop listening' }).click()
-    assert.equal(await typed.inputValue(), 'jeep twenty six lunch 30')
-    assert.equal(await heard.getByText(/Logged/).count(), 0, 'nothing is logged until it is sent')
-    await heard.getByRole('button', { name: 'Send' }).click()
-    await heard.getByText('Logged both. ₱44.00 left today.').waitFor()
-    for (const [error, reply] of [['no-speech', "didn't hear"], ['not-allowed', 'Allow it in'], ['service-not-allowed', "isn't available here"]]) {
-      await speak.click()
-      await voice.page.evaluate((e) => window.speech.fail(e), error)
-      await heard.getByText(reply).waitFor()
+    const voice = await open(server, "chat-voice", {
+      date: "2026-01-05T09:00:00",
+      init: () => {
+        window.said = [];
+        window.SpeechRecognition = window.webkitSpeechRecognition = class {
+          start() {
+            window.said.push(this.lang);
+            window.speech = this;
+            setTimeout(() => this.onstart?.());
+          }
+          stop() {
+            setTimeout(() => this.onend?.());
+          }
+          abort() {
+            window.aborted = true;
+            this.stop();
+          }
+          hear(...texts) {
+            this.onresult({
+              results: texts.map((transcript) => [{ transcript }]),
+            });
+          }
+          fail(error) {
+            this.onerror({ error });
+            this.onend();
+          }
+        };
+      },
+    });
+    await load(voice.page, plan, []);
+    await voice.page.getByRole("button", { name: /Tell Yuki/ }).click();
+    const heard = voice.page.getByRole("dialog"),
+      speak = heard.getByRole("button", { name: "Speak" }),
+      typed = heard.getByLabel("Message to Yuki");
+    await speak.click();
+    await voice.page.evaluate(() =>
+      window.speech.fail("language-not-supported"),
+    );
+    assert.deepEqual(await voice.page.evaluate(() => window.said), [
+      "en-PH",
+      "en-US",
+    ]);
+    await voice.page.evaluate(() => window.speech.hear("jeep twenty"));
+    await voice.page.evaluate(() =>
+      window.speech.hear("jeep twenty six", "lunch 30"),
+    );
+    await shot(voice.page, "35-chat-listening");
+    await heard.getByRole("button", { name: "Stop listening" }).click();
+    assert.equal(await typed.inputValue(), "jeep twenty six lunch 30");
+    assert.equal(
+      await heard.getByText(/Logged/).count(),
+      0,
+      "nothing is logged until it is sent",
+    );
+    await heard.getByRole("button", { name: "Send" }).click();
+    await heard.getByText("Logged both. ₱44.00 left today.").waitFor();
+    for (const [error, reply] of [
+      ["no-speech", "didn't hear"],
+      ["not-allowed", "Allow it in"],
+      ["service-not-allowed", "isn't available here"],
+    ]) {
+      await speak.click();
+      await voice.page.evaluate((e) => window.speech.fail(e), error);
+      await heard.getByText(reply).waitFor();
     }
-    await speak.click()
-    await voice.page.evaluate(() => { window.aborted = false })
-    await heard.getByRole('button', { name: 'Close' }).click()
-    await voice.page.waitForFunction(() => window.aborted) // closing turns the microphone off
-    await voice.context.close()
+    await speak.click();
+    await voice.page.evaluate(() => {
+      window.aborted = false;
+    });
+    await heard.getByRole("button", { name: "Close" }).click();
+    await voice.page.waitForFunction(() => window.aborted); // closing turns the microphone off
+    await voice.context.close();
 
     // Small phone, dark, largest text users pick: nothing wider than the screen, the box stays in view.
-    const small = await open(server, 'chat-small', { date: '2026-01-05T09:00:00', width: 320, height: 480, colorScheme: 'dark' })
-    await load(small.page, plan, [expense('a', '2026-01-04', 2600, 'Transport', 'Jeep'), expense('c', '2026-01-03', 2600, 'Transport', 'Jeep')], [money('i', '2026-01-01', 123456789)])
-    await small.page.getByRole('button', { name: /Tell Yuki/ }).click()
-    await small.page.getByRole('dialog').getByRole('button', { name: /^Jeep ₱26/ }).click()
-    await small.page.getByText(/^Logged\./).waitFor()
-    await small.page.getByLabel('Message to Yuki').fill('can I buy a very long thing with a name that keeps going on 1,234,567?')
-    await small.page.getByRole('button', { name: 'Send' }).click()
-    await small.page.getByText(/short, without touching/).waitFor()
-    await shot(small.page, '33-chat-small')
-    const fit = await small.page.evaluate(() => { const d = document.querySelector('[role=dialog]'), b = document.getElementById('tell-yuki').getBoundingClientRect(); return { wide: d.scrollWidth - d.clientWidth, bottom: innerHeight - b.bottom, tall: d.scrollHeight - d.clientHeight } })
-    assert.ok(fit.wide <= 0 && fit.bottom >= 0 && fit.tall <= 0, JSON.stringify(fit))
-    await small.context.close()
-    await server.stop()
+    const small = await open(server, "chat-small", {
+      date: "2026-01-05T09:00:00",
+      width: 320,
+      height: 480,
+      colorScheme: "dark",
+    });
+    await load(
+      small.page,
+      plan,
+      [
+        expense("a", "2026-01-04", 2600, "Transport", "Jeep"),
+        expense("c", "2026-01-03", 2600, "Transport", "Jeep"),
+      ],
+      [money("i", "2026-01-01", 123456789)],
+    );
+    await small.page.getByRole("button", { name: /Tell Yuki/ }).click();
+    await small.page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^Jeep ₱26/ })
+      .click();
+    await small.page.getByText(/^Logged\./).waitFor();
+    await small.page
+      .getByLabel("Message to Yuki")
+      .fill(
+        "can I buy a very long thing with a name that keeps going on 1,234,567?",
+      );
+    await small.page.getByRole("button", { name: "Send" }).click();
+    await small.page.getByText(/short, without touching/).waitFor();
+    await shot(small.page, "33-chat-small");
+    const fit = await small.page.evaluate(() => {
+      const d = document.querySelector("[role=dialog]"),
+        b = document.getElementById("tell-yuki").getBoundingClientRect();
+      return {
+        wide: d.scrollWidth - d.clientWidth,
+        bottom: innerHeight - b.bottom,
+        tall: d.scrollHeight - d.clientHeight,
+      };
+    });
+    assert.ok(
+      fit.wide <= 0 && fit.bottom >= 0 && fit.tall <= 0,
+      JSON.stringify(fit),
+    );
+    await small.context.close();
+    await server.stop();
   },
 
   // Money that comes in two gives, on days nobody knows in advance.
   async gives() {
-    const server = await serve()
-    const { page, context } = await open(server, 'gives', { date: '2026-01-05T09:00:00' })
-    await addMoney(page, '500', '1st give')
-    await tab(page, 'Money')
-    const box = (name) => page.locator('section').filter({ has: page.getByRole('heading', { name }) })
-    await page.getByLabel('Still waiting for: name').fill('2nd give')
-    await tab(page, 'Today')
-    await tab(page, 'Money')
-    assert.equal(await page.getByLabel('Still waiting for: name').inputValue(), '2nd give', 'half-typed entries survive a tab switch')
-    await page.getByLabel('Still waiting for: amount').fill('500')
-    await page.getByRole('button', { name: 'Add to still waiting for' }).click()
-    await box('Still waiting for').getByText('₱500.00').waitFor()
-    await page.getByRole('group', { name: 'How long' }).getByRole('button', { name: '14 days' }).click()
-    await page.getByText('Set to last until').waitFor()
-    await tab(page, 'Today')
-    await main(page, '₱35.71') // 500 over 14 days, without the 2nd give
-    await page.getByText('Still waiting for ₱500.00. Not counted yet.').waitFor()
+    const server = await serve();
+    const { page, context } = await open(server, "gives", {
+      date: "2026-01-05T09:00:00",
+    });
+    await addMoney(page, "500", "1st give");
+    await tab(page, "Money");
+    const box = (name) =>
+      page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name }) });
+    await page.getByLabel("Still waiting for: name").fill("2nd give");
+    await tab(page, "Today");
+    await tab(page, "Money");
+    assert.equal(
+      await page.getByLabel("Still waiting for: name").inputValue(),
+      "2nd give",
+      "half-typed entries survive a tab switch",
+    );
+    await page.getByLabel("Still waiting for: amount").fill("500");
+    await page
+      .getByRole("button", { name: "Add to still waiting for" })
+      .click();
+    await box("Still waiting for").getByText("₱500.00").waitFor();
+    await page
+      .getByRole("group", { name: "How long" })
+      .getByRole("button", { name: "14 days" })
+      .click();
+    await page.getByText("Set to last until").waitFor();
+    await tab(page, "Today");
+    await main(page, "₱35.71"); // 500 over 14 days, without the 2nd give
+    await page
+      .getByText("Still waiting for ₱500.00. Not counted yet.")
+      .waitFor();
 
-    await page.clock.setSystemTime(new Date('2026-01-08T09:00:00+08:00'))
-    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
-    await page.getByRole('heading', { name: 'Thursday, January 8' }).waitFor()
-    await tab(page, 'Money')
-    await page.getByRole('button', { name: 'Arrived: 2nd give' }).click()
-    assert.equal(await page.getByRole('dialog').getByLabel('Amount in pesos').inputValue(), '500')
-    assert.equal(await picker(page.getByRole('dialog')).count(), 0, 'money that arrived does not ask either')
-    await page.getByText('About ₱90.90 a day until Jan 18, 2026').waitFor() // 1000 over 11 days
-    await shot(page, '2-arrived')
-    await finishMoney(page, '')
-    await page.getByRole('button', { name: 'Arrived: 2nd give' }).waitFor({ state: 'detached' })
-    await page.getByLabel('Bills to set aside: name').fill('Boarding')
-    await page.getByLabel('Bills to set aside: amount').fill('340')
-    await page.getByRole('button', { name: 'Add to bills to set aside' }).click()
-    await box('Bills to set aside').getByText('₱340.00').waitFor()
-    await page.getByLabel('Savings in pesos').fill('110')
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
-    await page.getByText('Savings updated').last().waitFor()
-    await page.waitForFunction(() => !document.querySelector('.z-\\[60\\] > div'))
-    await page.screenshot({ path: `${OUT}/17-money.png`, fullPage: true })
-    await tab(page, 'Today')
-    await main(page, '₱50.00') // (1000 - 340 - 110) over the 11 days to Jan 18
+    await page.clock.setSystemTime(new Date("2026-01-08T09:00:00+08:00"));
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await page.getByRole("heading", { name: "Thursday, January 8" }).waitFor();
+    await tab(page, "Money");
+    await page.getByRole("button", { name: "Arrived: 2nd give" }).click();
+    assert.equal(
+      await page.getByRole("dialog").getByLabel("Amount in pesos").inputValue(),
+      "500",
+    );
+    assert.equal(
+      await picker(page.getByRole("dialog")).count(),
+      0,
+      "money that arrived does not ask either",
+    );
+    await page.getByText("About ₱90.90 a day until Jan 18, 2026").waitFor(); // 1000 over 11 days
+    await shot(page, "2-arrived");
+    await finishMoney(page, "");
+    await page
+      .getByRole("button", { name: "Arrived: 2nd give" })
+      .waitFor({ state: "detached" });
+    await page.getByLabel("Bills to set aside: name").fill("Boarding");
+    await page.getByLabel("Bills to set aside: amount").fill("340");
+    await page
+      .getByRole("button", { name: "Add to bills to set aside" })
+      .click();
+    await box("Bills to set aside").getByText("₱340.00").waitFor();
+    await page.getByLabel("Savings in pesos").fill("110");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByText("Savings updated").last().waitFor();
+    await page.waitForFunction(
+      () => !document.querySelector(".z-\\[60\\] > div"),
+    );
+    await page.screenshot({ path: `${OUT}/17-money.png`, fullPage: true });
+    await tab(page, "Today");
+    await main(page, "₱50.00"); // (1000 - 340 - 110) over the 11 days to Jan 18
 
-    await tab(page, 'Money')
-    await page.getByRole('button', { name: 'Paid: Boarding' }).click()
-    await page.getByRole('dialog').getByRole('radio', { name: 'Boarding' }).click()
-    await page.getByRole('button', { name: 'Mark as paid' }).click()
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    assert.equal(await page.getByRole('button', { name: 'Paid: Boarding' }).count(), 0)
-    await tab(page, 'Today')
-    await page.getByText('₱550.00').waitFor() // money left is the same as before paying
+    await tab(page, "Money");
+    await page.getByRole("button", { name: "Paid: Boarding" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("radio", { name: "Boarding" })
+      .click();
+    await page.getByRole("button", { name: "Mark as paid" }).click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal(
+      await page.getByRole("button", { name: "Paid: Boarding" }).count(),
+      0,
+    );
+    await tab(page, "Today");
+    await page.getByText("₱550.00").waitFor(); // money left is the same as before paying
 
-    await tab(page, 'Money')
-    await box('Money you got').getByRole('button', { name: /1st give/ }).click()
-    await page.getByRole('dialog').getByLabel('Amount in pesos').fill('600')
-    await page.getByRole('button', { name: 'Save changes' }).click()
-    await box('Money you got').getByText('+₱600.00').waitFor()
-    await box('Money you got').getByRole('button', { name: /1st give/ }).click()
-    await page.getByRole('button', { name: 'Delete money' }).click()
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-    await box('Money you got').getByText('+₱600.00').waitFor({ state: 'detached' })
-    await context.close()
-    await server.stop()
+    await tab(page, "Money");
+    await box("Money you got")
+      .getByRole("button", { name: /1st give/ })
+      .click();
+    await page.getByRole("dialog").getByLabel("Amount in pesos").fill("600");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await box("Money you got").getByText("+₱600.00").waitFor();
+    await box("Money you got")
+      .getByRole("button", { name: /1st give/ })
+      .click();
+    await page.getByRole("button", { name: "Delete money" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await box("Money you got")
+      .getByText("+₱600.00")
+      .waitFor({ state: "detached" });
+    await context.close();
+    await server.stop();
   },
 
   async insights() {
-    const server = await serve()
-    const { page, context } = await open(server, 'insights', { date: '2026-01-10T09:00:00' })
-    const jeep = (id, day) => expense(id, day, 1300, 'Transport', 'Jeep')
-    await load(page, plan, [jeep('a', '2026-01-08'), jeep('b', '2026-01-09'), expense('c', '2026-01-09', 6500, 'Food', 'Lunch'), expense('d', '2026-01-10', 12000, 'School', 'Prints'), expense('e', '2026-01-05', 4000)])
-    await page.getByRole('button', { name: /^Jeep/ }).click()
-    await page.getByRole('listitem').filter({ hasText: 'Jeep' }).waitFor()
-    await shot(page, '18-add-again')
-    await tab(page, 'Dashboard')
-    const fact = (name, value) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) }).getByText(value, { exact: true }).waitFor()
-    await fact('Spent in the last 7 days', '₱264.00')
-    await fact('Average a day', '₱44.00') // over the 6 days since the first expense
-    await fact('Logging streak', '3 days')
-    await page.getByRole('button', { name: 'Friday, January 9: ₱78.00' }).click()
-    await page.getByText('on Friday, January 9').waitFor()
-    await page.waitForFunction(() => !document.querySelector('.z-\\[60\\] > div'))
-    await page.screenshot({ path: `${OUT}/19-dashboard.png`, fullPage: true })
-    await page.getByRole('button', { name: 'Last 30 days' }).click()
-    await page.getByText('Dec 12, 2025').waitFor()
-    await shot(page, '20-dashboard-30')
-    await tab(page, 'History')
-    await page.getByLabel('Search expenses').fill('jee')
-    await page.getByText('3 found, ₱39.00 in total').waitFor()
-    await page.getByLabel('Category').selectOption('Food')
-    await page.getByText('No expenses match').waitFor()
-    await page.getByLabel('Search expenses').fill('')
-    await page.getByText('2 found').waitFor()
-    await shot(page, '21-history-search')
-    await context.close()
-    await server.stop()
+    const server = await serve();
+    const { page, context } = await open(server, "insights", {
+      date: "2026-01-10T09:00:00",
+    });
+    const jeep = (id, day) => expense(id, day, 1300, "Transport", "Jeep");
+    await load(page, plan, [
+      jeep("a", "2026-01-08"),
+      jeep("b", "2026-01-09"),
+      expense("c", "2026-01-09", 6500, "Food", "Lunch"),
+      expense("d", "2026-01-10", 12000, "School", "Prints"),
+      expense("e", "2026-01-05", 4000),
+    ]);
+    await page.getByRole("button", { name: /^Jeep/ }).click();
+    await page.getByRole("listitem").filter({ hasText: "Jeep" }).waitFor();
+    await shot(page, "18-add-again");
+    await tab(page, "Dashboard");
+    const fact = (name, value) =>
+      page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name, exact: true }) })
+        .getByText(value, { exact: true })
+        .waitFor();
+    await fact("Spent in the last 7 days", "₱264.00");
+    await fact("Average a day", "₱44.00"); // over the 6 days since the first expense
+    await fact("Logging streak", "3 days");
+    await page
+      .getByRole("button", { name: "Friday, January 9: ₱78.00" })
+      .click();
+    await page.getByText("on Friday, January 9").waitFor();
+    await page.waitForFunction(
+      () => !document.querySelector(".z-\\[60\\] > div"),
+    );
+    await page.screenshot({ path: `${OUT}/19-dashboard.png`, fullPage: true });
+    await page.getByRole("button", { name: "Last 30 days" }).click();
+    await page.getByText("Dec 12, 2025").waitFor();
+    await shot(page, "20-dashboard-30");
+    await tab(page, "History");
+    await page.getByLabel("Search expenses").fill("jee");
+    await page.getByText("3 found, ₱39.00 in total").waitFor();
+    await page.getByLabel("Category").selectOption("Food");
+    await page.getByText("No expenses match").waitFor();
+    await page.getByLabel("Search expenses").fill("");
+    await page.getByText("2 found").waitFor();
+    await shot(page, "21-history-search");
+    await context.close();
+    await server.stop();
   },
 
   // Yuki sums up the week on Sundays.
   async recap() {
-    const server = await serve()
-    const week = [expense('a', '2025-12-29', 30000), expense('b', '2026-01-05', 5000, 'Transport'), expense('c', '2026-01-10', 12000)]
-    const { page, context } = await open(server, 'recap', { date: '2026-01-11T09:00:00' })
-    await load(page, plan, week)
-    const card = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Your week so far' }) })
-    await card.getByText('₱170.00', { exact: true }).waitFor()
-    await card.getByText('Food took the most, at ₱120.00. So far you spent ₱130.00 less than last week. Nice work!').waitFor()
-    await card.scrollIntoViewIfNeeded()
-    await shot(page, '36-recap')
-    await add(page, '200', 'School')
-    await card.getByText('School took the most, at ₱200.00. You spent ₱70.00 more than last week.').waitFor()
-    await context.close()
+    const server = await serve();
+    const week = [
+      expense("a", "2025-12-29", 30000),
+      expense("b", "2026-01-05", 5000, "Transport"),
+      expense("c", "2026-01-10", 12000),
+    ];
+    const { page, context } = await open(server, "recap", {
+      date: "2026-01-11T09:00:00",
+    });
+    await load(page, plan, week);
+    const card = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Your week so far" }) });
+    await card.getByText("₱170.00", { exact: true }).waitFor();
+    await card
+      .getByText(
+        "Food took the most, at ₱120.00. So far you spent ₱130.00 less than last week. Nice work!",
+      )
+      .waitFor();
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, "36-recap");
+    await add(page, "200", "School");
+    await card
+      .getByText(
+        "School took the most, at ₱200.00. You spent ₱70.00 more than last week.",
+      )
+      .waitFor();
+    await context.close();
 
-    const small = await open(server, 'recap-small', { date: '2026-01-11T09:00:00', width: 320, height: 640, colorScheme: 'dark' })
-    await load(small.page, plan, [...week, expense('d', '2026-01-11', 987_654_321, 'Load/Data')])
-    await small.page.getByRole('heading', { name: 'Your week so far' }).scrollIntoViewIfNeeded()
-    await shot(small.page, '37-recap-small')
-    assert.ok(await fitsAcross(small.page), 'the recap scrolls sideways at 320px')
-    await small.context.close()
-    await server.stop()
+    const small = await open(server, "recap-small", {
+      date: "2026-01-11T09:00:00",
+      width: 320,
+      height: 640,
+      colorScheme: "dark",
+    });
+    await load(small.page, plan, [
+      ...week,
+      expense("d", "2026-01-11", 987_654_321, "Load/Data"),
+    ]);
+    await small.page
+      .getByRole("heading", { name: "Your week so far" })
+      .scrollIntoViewIfNeeded();
+    await shot(small.page, "37-recap-small");
+    assert.ok(
+      await fitsAcross(small.page),
+      "the recap scrolls sideways at 320px",
+    );
+    await small.context.close();
+    await server.stop();
   },
 
   async history() {
-    const server = await serve()
-    const { page, context } = await open(server, 'history', { date: '2026-01-07T09:00:00' })
-    await load(page, plan, [expense('a', '2026-01-06', 5000, 'Food', 'Lunch'), expense('b', '2026-01-06', 1000, 'Transport'), expense('c', '2026-01-05', 700, 'School', 'Pens')])
-    await tab(page, 'History')
-    const day = (name) => page.locator('section').filter({ has: page.getByRole('heading', { name }) })
-    await day('Tuesday, January 6').getByText('₱60.00').waitFor()
-    await page.getByRole('button', { name: /Lunch/ }).click()
-    await page.getByRole('dialog').getByLabel('Amount in pesos').fill('75.25')
-    await page.getByRole('button', { name: 'Save changes' }).click()
-    await day('Tuesday, January 6').getByText('₱85.25').waitFor()
-    await page.getByRole('button', { name: /Pens/ }).click()
-    await page.getByRole('button', { name: 'Delete expense' }).click()
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
-    await day('Monday, January 5').waitFor({ state: 'detached' })
-    await context.close()
-    await server.stop()
+    const server = await serve();
+    const { page, context } = await open(server, "history", {
+      date: "2026-01-07T09:00:00",
+    });
+    await load(page, plan, [
+      expense("a", "2026-01-06", 5000, "Food", "Lunch"),
+      expense("b", "2026-01-06", 1000, "Transport"),
+      expense("c", "2026-01-05", 700, "School", "Pens"),
+    ]);
+    await tab(page, "History");
+    const day = (name) =>
+      page
+        .locator("section")
+        .filter({ has: page.getByRole("heading", { name }) });
+    await day("Tuesday, January 6").getByText("₱60.00").waitFor();
+    await page.getByRole("button", { name: /Lunch/ }).click();
+    await page.getByRole("dialog").getByLabel("Amount in pesos").fill("75.25");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await day("Tuesday, January 6").getByText("₱85.25").waitFor();
+    await page.getByRole("button", { name: /Pens/ }).click();
+    await page.getByRole("button", { name: "Delete expense" }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Delete" })
+      .click();
+    await day("Monday, January 5").waitFor({ state: "detached" });
+    await context.close();
+    await server.stop();
   },
 
   async update() {
-    const server = await serve()
-    const { page, context } = await open(server, 'update')
-    await page.evaluate(() => navigator.serviceWorker.ready)
-    await add(page, '15', 'Food', { note: 'Siomai' })
-    await page.reload()
-    await page.waitForFunction(() => navigator.serviceWorker.controller)
-    await page.getByText('Siomai').waitFor()
-    assert.equal(await page.getByText('A new version is ready').count(), 0)
+    const server = await serve();
+    const { page, context } = await open(server, "update");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await add(page, "15", "Food", { note: "Siomai" });
+    await page.reload();
+    await page.waitForFunction(() => navigator.serviceWorker.controller);
+    await page.getByText("Siomai").waitFor();
+    assert.equal(await page.getByText("A new version is ready").count(), 0);
     // The browser also looks by itself shortly after opening. Let that pass, however slow this machine is.
     for (let seen = -1; seen !== server.site.looks;) {
-      seen = server.site.looks
-      await page.waitForTimeout(3000)
+      seen = server.site.looks;
+      await page.waitForTimeout(3000);
     }
-    server.site.newVersion = true
+    server.site.newVersion = true;
     // A home-screen app is rarely started again, so coming back to it has to be enough to find an update.
-    const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
-    await page.evaluate(() => { window.beforeUpdate = true })
-    await page.getByRole('button', { name: 'Add expense' }).click()
-    const form = page.getByRole('dialog')
-    await form.getByLabel('Note (optional)').fill('Half typed')
-    const popup = page.getByText('A new version is ready')
-    const looks = server.site.looks
-    await comeBack()
-    await popup.waitFor()
-    assert.ok(server.site.looks > looks, 'coming back looks for a new version')
+    const comeBack = () =>
+      page.evaluate(() =>
+        document.dispatchEvent(new Event("visibilitychange")),
+      );
+    await page.evaluate(() => {
+      window.beforeUpdate = true;
+    });
+    await page.getByRole("button", { name: "Add expense" }).click();
+    const form = page.getByRole("dialog");
+    await form.getByLabel("Note (optional)").fill("Half typed");
+    const popup = page.getByText("A new version is ready");
+    const looks = server.site.looks;
+    await comeBack();
+    await popup.waitFor();
+    assert.ok(server.site.looks > looks, "coming back looks for a new version");
     // It slides in from above the screen, then has to be on top of the open form.
-    await page.waitForFunction((e) => { const { left, top, width, height } = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(left + width / 2, top + height / 2)) }, await popup.elementHandle())
-    await shot(page, '36-update')
-    assert.ok(await page.evaluate(() => window.beforeUpdate), 'it waits for permission to reload')
-    await page.getByRole('button', { name: 'Later' }).click()
-    await popup.waitFor({ state: 'detached' })
-    assert.equal(await form.getByLabel('Note (optional)').inputValue(), 'Half typed', 'Later leaves the form alone')
-    await comeBack()
-    await popup.waitFor()
+    await page.waitForFunction(
+      (e) => {
+        const { left, top, width, height } = e.getBoundingClientRect();
+        return e.contains(
+          document.elementFromPoint(left + width / 2, top + height / 2),
+        );
+      },
+      await popup.elementHandle(),
+    );
+    await shot(page, "36-update");
+    assert.ok(
+      await page.evaluate(() => window.beforeUpdate),
+      "it waits for permission to reload",
+    );
+    await page.getByRole("button", { name: "Later" }).click();
+    await popup.waitFor({ state: "detached" });
+    assert.equal(
+      await form.getByLabel("Note (optional)").inputValue(),
+      "Half typed",
+      "Later leaves the form alone",
+    );
+    await comeBack();
+    await popup.waitFor();
     // Found earlier but never tapped: it is offered again on opening, even while locked.
-    await page.evaluate(() => localStorage.setItem('yuki-lock', JSON.stringify({ salt: 'AAAA', hash: 'AAAA' })))
-    await page.reload()
-    await page.getByText('Yuki is keeping this locked').waitFor()
-    await popup.waitFor()
-    await shot(page, '36-update-locked')
-    await page.evaluate(() => { localStorage.removeItem('yuki-lock'); window.beforeUpdate = true })
-    await page.getByRole('button', { name: 'Update' }).click()
-    await page.waitForFunction(() => !window.beforeUpdate)
-    await page.getByText('Siomai').waitFor()
-    assert.equal(await page.getByText('A new version is ready').count(), 0)
-    await context.close()
-    await server.stop()
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "yuki-lock",
+        JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
+      ),
+    );
+    await page.reload();
+    await page.getByText("Yuki is keeping this locked").waitFor();
+    await popup.waitFor();
+    await shot(page, "36-update-locked");
+    await page.evaluate(() => {
+      localStorage.removeItem("yuki-lock");
+      window.beforeUpdate = true;
+    });
+    await page.getByRole("button", { name: "Update" }).click();
+    await page.waitForFunction(() => !window.beforeUpdate);
+    await page.getByText("Siomai").waitFor();
+    assert.equal(await page.getByText("A new version is ready").count(), 0);
+    await context.close();
+    await server.stop();
   },
 
   async smallCat() {
-    const server = await serve()
-    const { page, context } = await open(server, 'smallCat', { width: 320, height: 640 })
-    const gaps = []
+    const server = await serve();
+    const { page, context } = await open(server, "smallCat", {
+      width: 320,
+      height: 640,
+    });
+    const gaps = [];
     for (let i = 0; i < 12; i++) {
-      gaps.push(await page.evaluate(() => {
-        const parts = ['.yk-forearm', '.yk-tail', '.yk-head', '.yk-coin'].map((s) => document.querySelector(s).getBoundingClientRect())
-        const bubble = document.querySelector('[aria-label="Budget status"] [role=status]').parentElement.getBoundingClientRect()
-        return Math.min(Math.min(...parts.map((p) => p.left)), bubble.left - Math.max(...parts.map((p) => p.right)))
-      }))
-      await page.waitForTimeout(280)
+      gaps.push(
+        await page.evaluate(() => {
+          const parts = [".yk-forearm", ".yk-tail", ".yk-head", ".yk-coin"].map(
+            (s) => document.querySelector(s).getBoundingClientRect(),
+          );
+          const bubble = document
+            .querySelector('[aria-label="Budget status"] [role=status]')
+            .parentElement.getBoundingClientRect();
+          return Math.min(
+            Math.min(...parts.map((p) => p.left)),
+            bubble.left - Math.max(...parts.map((p) => p.right)),
+          );
+        }),
+      );
+      await page.waitForTimeout(280);
     }
-    await page.screenshot({ path: `${OUT}/16-small-cat.png` })
-    console.log(`      smallest gap around the cat: ${Math.min(...gaps).toFixed(1)}px`)
-    assert.ok(Math.min(...gaps) >= 0, 'the cat stays on screen and clear of the speech bubble')
-    await context.close()
-    await server.stop()
+    await page.screenshot({ path: `${OUT}/16-small-cat.png` });
+    console.log(
+      `      smallest gap around the cat: ${Math.min(...gaps).toFixed(1)}px`,
+    );
+    assert.ok(
+      Math.min(...gaps) >= 0,
+      "the cat stays on screen and clear of the speech bubble",
+    );
+    await context.close();
+    await server.stop();
   },
 
   async offline() {
-    const server = await serve()
-    const { page, context } = await open(server, 'offline')
-    await page.evaluate(() => navigator.serviceWorker.ready)
-    await page.getByText('Ready to use offline').waitFor()
+    const server = await serve();
+    const { page, context } = await open(server, "offline");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.getByText("Ready to use offline").waitFor();
     const icons = await page.evaluate(async () => {
-      const link = document.querySelector('link[rel=manifest]').href
-      const manifest = await (await fetch(link)).json()
-      const sizes = await Promise.all(manifest.icons.map(async (i) => { const img = new Image(); img.src = new URL(i.src, link); await img.decode(); return `${img.naturalWidth}${i.purpose ?? ''}` }))
-      return { sizes, start: new URL(manifest.start_url, link).href, scope: (await navigator.serviceWorker.ready).scope }
-    })
-    assert.deepEqual(icons, { sizes: ['192', '512', '512maskable'], start: server.url, scope: server.url })
-    const cdp = await context.newCDPSession(page)
-    const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors')
+      const link = document.querySelector("link[rel=manifest]").href;
+      const manifest = await (await fetch(link)).json();
+      const sizes = await Promise.all(
+        manifest.icons.map(async (i) => {
+          const img = new Image();
+          img.src = new URL(i.src, link);
+          await img.decode();
+          return `${img.naturalWidth}${i.purpose ?? ""}`;
+        }),
+      );
+      return {
+        sizes,
+        start: new URL(manifest.start_url, link).href,
+        scope: (await navigator.serviceWorker.ready).scope,
+      };
+    });
+    assert.deepEqual(icons, {
+      sizes: ["192", "512", "512maskable"],
+      start: server.url,
+      scope: server.url,
+    });
+    const cdp = await context.newCDPSession(page);
+    const { installabilityErrors } = await cdp.send(
+      "Page.getInstallabilityErrors",
+    );
     // Test windows are private, which is the one reason Edge gives for not offering to install.
-    assert.deepEqual(installabilityErrors.map((e) => e.errorId).filter((id) => id !== 'in-incognito'), [])
+    assert.deepEqual(
+      installabilityErrors
+        .map((e) => e.errorId)
+        .filter((id) => id !== "in-incognito"),
+      [],
+    );
 
-    await server.stop()
-    await assert.rejects(fetch(server.url), 'the server is really off')
-    await page.reload()
-    await page.getByText('Add the money you have').waitFor()
-    await add(page, '12.34', 'Load/Data')
-    await page.reload()
-    await page.getByRole('button', { name: /Load\/Data/ }).waitFor()
-    const iconScale = () => page.getByRole('button', { name: /Load\/Data/ }).locator('svg').evaluate((e) => new DOMMatrix(getComputedStyle(e.parentElement).transform).a)
-    await page.waitForTimeout(1500)
-    assert.equal(await iconScale(), 1, 'icons settle at full size after popping')
-    assert.ok(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check('700 20px "Gabarito Variable"', '₱1'))), 'fonts work offline')
-    await tab(page, 'History')
-    await page.getByText('₱12.34').first().waitFor()
-    await context.close()
+    await server.stop();
+    await assert.rejects(fetch(server.url), "the server is really off");
+    await page.reload();
+    await page.getByText("Add the money you have").waitFor();
+    await add(page, "12.34", "Load/Data");
+    await page.reload();
+    await page.getByRole("button", { name: /Load\/Data/ }).waitFor();
+    const iconScale = () =>
+      page
+        .getByRole("button", { name: /Load\/Data/ })
+        .locator("svg")
+        .evaluate(
+          (e) => new DOMMatrix(getComputedStyle(e.parentElement).transform).a,
+        );
+    await page.waitForTimeout(1500);
+    assert.equal(
+      await iconScale(),
+      1,
+      "icons settle at full size after popping",
+    );
+    assert.ok(
+      await page.evaluate(() =>
+        document.fonts.ready.then(() =>
+          document.fonts.check('700 20px "Gabarito Variable"', "₱1"),
+        ),
+      ),
+      "fonts work offline",
+    );
+    await tab(page, "History");
+    await page.getByText("₱12.34").first().waitFor();
+    await context.close();
   },
 
   async dates() {
-    const server = await serve()
-    const { page, context } = await open(server, 'dates', { date: '2026-01-04T23:58:00' })
-    await load(page, plan, [expense('a', '2026-01-04', 5000, 'Personal', 'New bag')])
-    await page.getByText('Add the money you have').waitFor()
-    await page.getByText("You haven't added any money yet").waitFor()
-    await page.getByRole('heading', { name: 'Your week so far' }).waitFor()
-    await shot(page, '7-before')
-    await page.getByRole('button', { name: 'Add expense' }).click()
-    assert.equal(await page.getByRole('dialog').getByLabel('Date').inputValue(), '2026-01-04')
-    await page.clock.runFor(150_000)
-    await page.clock.resume()
-    await page.locator('h1', { hasText: 'Monday, January 5' }).waitFor()
-    assert.equal(await page.getByRole('dialog').getByLabel('Date').inputValue(), '2026-01-05', 'an open form follows midnight')
-    await page.getByRole('dialog').getByLabel('Date').fill('2026-01-02')
-    await page.getByText('This date is before the first money you added').waitFor()
-    await page.getByRole('button', { name: 'Close' }).click()
-    await page.getByRole('dialog').waitFor({ state: 'hidden' })
-    await main(page, '₱100.00')
-    assert.equal(await page.getByText('Your week so far').count(), 0, 'the recap leaves when Sunday ends')
+    const server = await serve();
+    const { page, context } = await open(server, "dates", {
+      date: "2026-01-04T23:58:00",
+    });
+    await load(page, plan, [
+      expense("a", "2026-01-04", 5000, "Personal", "New bag"),
+    ]);
+    await page.getByText("Add the money you have").waitFor();
+    await page.getByText("You haven't added any money yet").waitFor();
+    await page.getByRole("heading", { name: "Your week so far" }).waitFor();
+    await shot(page, "7-before");
+    await page.getByRole("button", { name: "Add expense" }).click();
+    assert.equal(
+      await page.getByRole("dialog").getByLabel("Date").inputValue(),
+      "2026-01-04",
+    );
+    await page.clock.runFor(150_000);
+    await page.clock.resume();
+    await page.locator("h1", { hasText: "Monday, January 5" }).waitFor();
+    assert.equal(
+      await page.getByRole("dialog").getByLabel("Date").inputValue(),
+      "2026-01-05",
+      "an open form follows midnight",
+    );
+    await page.getByRole("dialog").getByLabel("Date").fill("2026-01-02");
+    await page
+      .getByText("This date is before the first money you added")
+      .waitFor();
+    await page.getByRole("button", { name: "Close" }).click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await main(page, "₱100.00");
+    assert.equal(
+      await page.getByText("Your week so far").count(),
+      0,
+      "the recap leaves when Sunday ends",
+    );
 
-    await add(page, '85', 'Food')
-    await page.getByText('Only ₱15.00 left for today').waitFor()
-    await shot(page, '8-low')
-    await add(page, '40', 'Personal', { note: 'Milk tea' })
-    await page.getByText("You're ₱25.00 over today's limit").waitFor()
-    await main(page, '₱25.00')
-    await shot(page, '9-over-today')
-    await add(page, '900', 'School', { date: '2026-01-10' })
-    await page.getByText("You've logged ₱25.00 more than the money you got").waitFor()
-    await tab(page, 'History')
-    await page.getByText('Not counted. This is before the first money you added.').waitFor()
-    await shot(page, '10-history')
-    await load(page, { ...plan, savings: 100100 }, [])
-    await page.getByText('₱1.00 into the money you set aside').waitFor()
+    await add(page, "85", "Food");
+    await page.getByText("Only ₱15.00 left for today").waitFor();
+    await shot(page, "8-low");
+    await add(page, "40", "Personal", { note: "Milk tea" });
+    await page.getByText("You're ₱25.00 over today's limit").waitFor();
+    await main(page, "₱25.00");
+    await shot(page, "9-over-today");
+    await add(page, "900", "School", { date: "2026-01-10" });
+    await page
+      .getByText("You've logged ₱25.00 more than the money you got")
+      .waitFor();
+    await tab(page, "History");
+    await page
+      .getByText("Not counted. This is before the first money you added.")
+      .waitFor();
+    await shot(page, "10-history");
+    await load(page, { ...plan, savings: 100100 }, []);
+    await page.getByText("₱1.00 into the money you set aside").waitFor();
     // Reopening after days in the background must refresh without waiting for a timer.
-    await page.clock.setSystemTime(new Date('2026-01-15T08:00:00+08:00'))
-    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
-    await page.getByRole('heading', { name: 'Thursday, January 15' }).waitFor()
-    await load(page, plan, [expense('a', '2026-01-08', 40000)])
-    await page.getByText('You have ₱600.00. Tell me how long it should last.').waitFor()
-    await shot(page, '22-needs-date')
-    await page.getByRole('button', { name: /Tell Yuki/ }).click()
-    const chat = page.getByRole('dialog')
-    const choose = chat.getByRole('button', { name: 'Choose the day' })
-    for (const [i, text] of ['can I buy shoes 45?', 'how much is left?', '2 weeks'].entries()) {
-      await chat.getByLabel('Message to Yuki').fill(text)
-      await page.keyboard.press('Enter')
-      await choose.nth(i).waitFor() // Yuki takes one message at a time
+    await page.clock.setSystemTime(new Date("2026-01-15T08:00:00+08:00"));
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await page.getByRole("heading", { name: "Thursday, January 15" }).waitFor();
+    await load(page, plan, [expense("a", "2026-01-08", 40000)]);
+    await page
+      .getByText("You have ₱600.00. Tell me how long it should last.")
+      .waitFor();
+    await shot(page, "22-needs-date");
+    await page.getByRole("button", { name: /Tell Yuki/ }).click();
+    const chat = page.getByRole("dialog");
+    const choose = chat.getByRole("button", { name: "Choose the day" });
+    for (const [i, text] of [
+      "can I buy shoes 45?",
+      "how much is left?",
+      "2 weeks",
+    ].entries()) {
+      await chat.getByLabel("Message to Yuki").fill(text);
+      await page.keyboard.press("Enter");
+      await choose.nth(i).waitFor(); // Yuki takes one message at a time
     }
-    await shot(page, '22-chat-needs-date')
-    await choose.nth(2).click()
-    await chat.waitFor({ state: 'hidden' })
-    await page.getByRole('main').locator('div:not([hidden]) >> role=button[name="30 days"]').first().click()
-    await main(page, '₱20.00')
-    await context.close()
-    await server.stop()
+    await shot(page, "22-chat-needs-date");
+    await choose.nth(2).click();
+    await chat.waitFor({ state: "hidden" });
+    await page
+      .getByRole("main")
+      .locator('div:not([hidden]) >> role=button[name="30 days"]')
+      .first()
+      .click();
+    await main(page, "₱20.00");
+    await context.close();
+    await server.stop();
   },
 
   // On the real clock, because a fake one freezes animations after a time jump.
   async animation() {
-    const server = await serve()
-    const { page, context } = await open(server, 'animation')
-    const now = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)
-    await load(page, { ...plan, until: now }, [], [money('i', now, 10000)])
-    const frames = []
+    const server = await serve();
+    const { page, context } = await open(server, "animation");
+    const now = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+    await load(page, { ...plan, until: now }, [], [money("i", now, 10000)]);
+    const frames = [];
     // The coin's own movement, in the drawing's units. One toss takes 2.2 seconds.
     for (let i = 0; i < 8; i++) {
-      frames.push(await page.locator('.yk-happy .yk-coin').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f))
-      await page.screenshot({ path: `${OUT}/15-toss-${i}.png`, clip: { x: 0, y: 0, width: 390, height: 300 } })
-      await page.waitForTimeout(300)
+      frames.push(
+        await page
+          .locator(".yk-happy .yk-coin")
+          .evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f),
+      );
+      await page.screenshot({
+        path: `${OUT}/15-toss-${i}.png`,
+        clip: { x: 0, y: 0, width: 390, height: 300 },
+      });
+      await page.waitForTimeout(300);
     }
-    assert.ok(Math.max(...frames) - Math.min(...frames) > 50, `happy Yuki tosses the coin, got ${frames}`)
-    await add(page, '125', 'Personal')
-    await page.getByText('more than the money you got').waitFor()
-    await page.waitForTimeout(1500)
-    const stuck = await page.evaluate(() => [...document.querySelectorAll('main :not(input), nav *')].filter((e) => {
-      const { transform, opacity } = e.style
-      return (transform && transform !== 'none') || (opacity && opacity !== '1')
-    }).map((e) => `${e.tagName} ${e.style.cssText}`))
-    assert.deepEqual(stuck, [], 'every animation finishes')
-    await page.screenshot({ path: `${OUT}/14-over-real-clock.png` })
-    await context.close()
-    await server.stop()
+    assert.ok(
+      Math.max(...frames) - Math.min(...frames) > 50,
+      `happy Yuki tosses the coin, got ${frames}`,
+    );
+    await add(page, "125", "Personal");
+    await page.getByText("more than the money you got").waitFor();
+    await page.waitForTimeout(1500);
+    const stuck = await page.evaluate(() =>
+      [...document.querySelectorAll("main :not(input), nav *")]
+        .filter((e) => {
+          const { transform, opacity } = e.style;
+          return (
+            (transform && transform !== "none") || (opacity && opacity !== "1")
+          );
+        })
+        .map((e) => `${e.tagName} ${e.style.cssText}`),
+    );
+    assert.deepEqual(stuck, [], "every animation finishes");
+    await page.screenshot({ path: `${OUT}/14-over-real-clock.png` });
+    await context.close();
+    await server.stop();
   },
 
   async layout() {
-    const server = await serve()
-    const { page, context } = await open(server, 'layout', { date: '2026-01-07T10:00:00', width: 320, height: 640, colorScheme: 'dark', reducedMotion: 'reduce' })
-    const big = { ...plan, until: '2026-01-07', setAside: [{ id: 'f', name: 'Boarding house rent and utilities', amount: 10_000 }] }
-    await load(page, big, [expense('a', '2026-01-07', 123456789, 'Load/Data', 'A very long note about load that should not break the layout at all'), expense('b', '2026-01-07', 4500, 'Food', 'Lunch')], [money('i', '2026-01-07', 1_000_000_000)])
-    const fits = async (where) => assert.ok(await fitsAcross(page), `${where} scrolls sideways at 320px`)
-    await fits('Today')
-    const numberFits = () => page.getByTestId('main-number').evaluate((e) => e.scrollWidth <= e.clientWidth)
-    assert.ok(await numberFits(), 'a huge amount fits its card')
-    await shot(page, '11-dark-today')
-    await tab(page, 'History')
-    await fits('History')
-    await tab(page, 'Dashboard')
-    await fits('Dashboard')
-    await shot(page, '23-dark-dashboard')
-    await tab(page, 'Money')
-    await fits('Money')
-    await page.screenshot({ path: `${OUT}/12-dark-money.png`, fullPage: true })
-    for (const [allowance, text] of [[2_345_678, '₱23,456.78'], [99_999, '₱999.99']]) {
-      await load(page, { ...plan, until: '2026-01-07' }, [], [money('i', '2026-01-07', allowance)])
-      await main(page, text)
-      assert.ok(await numberFits(), `${allowance} centavos fits beside the ring`)
+    const server = await serve();
+    const { page, context } = await open(server, "layout", {
+      date: "2026-01-07T10:00:00",
+      width: 320,
+      height: 640,
+      colorScheme: "dark",
+      reducedMotion: "reduce",
+    });
+    const big = {
+      ...plan,
+      until: "2026-01-07",
+      setAside: [
+        { id: "f", name: "Boarding house rent and utilities", amount: 10_000 },
+      ],
+    };
+    await load(
+      page,
+      big,
+      [
+        expense(
+          "a",
+          "2026-01-07",
+          123456789,
+          "Load/Data",
+          "A very long note about load that should not break the layout at all",
+        ),
+        expense("b", "2026-01-07", 4500, "Food", "Lunch"),
+      ],
+      [money("i", "2026-01-07", 1_000_000_000)],
+    );
+    const fits = async (where) =>
+      assert.ok(await fitsAcross(page), `${where} scrolls sideways at 320px`);
+    await fits("Today");
+    const numberFits = () =>
+      page
+        .getByTestId("main-number")
+        .evaluate((e) => e.scrollWidth <= e.clientWidth);
+    assert.ok(await numberFits(), "a huge amount fits its card");
+    await shot(page, "11-dark-today");
+    await tab(page, "History");
+    await fits("History");
+    await tab(page, "Dashboard");
+    await fits("Dashboard");
+    await shot(page, "23-dark-dashboard");
+    await tab(page, "Money");
+    await fits("Money");
+    await page.screenshot({ path: `${OUT}/12-dark-money.png`, fullPage: true });
+    for (const [allowance, text] of [
+      [2_345_678, "₱23,456.78"],
+      [99_999, "₱999.99"],
+    ]) {
+      await load(
+        page,
+        { ...plan, until: "2026-01-07" },
+        [],
+        [money("i", "2026-01-07", allowance)],
+      );
+      await main(page, text);
+      assert.ok(
+        await numberFits(),
+        `${allowance} centavos fits beside the ring`,
+      );
     }
-    await page.getByRole('button', { name: 'Add expense' }).click()
-    await fits('Add expense')
-    await page.getByRole('dialog').getByRole('button', { name: 'Add expense' }).scrollIntoViewIfNeeded()
-    await shot(page, '13-dark-add')
-    await context.close()
-    await server.stop()
+    await page.getByRole("button", { name: "Add expense" }).click();
+    await fits("Add expense");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Add expense" })
+      .scrollIntoViewIfNeeded();
+    await shot(page, "13-dark-add");
+    await context.close();
+    await server.stop();
   },
-}
+};
 
 // Name scenarios to run only those: npm run check:browser -- chat records
-const only = process.argv.slice(2)
-const chosen = Object.entries(scenarios).filter(([name]) => !only.length || only.includes(name))
+const only = process.argv.slice(2);
+const chosen = Object.entries(scenarios).filter(
+  ([name]) => !only.length || only.includes(name),
+);
 // Each one draws a whole phone screen, so too many at once on a small machine time out.
-const atOnce = Math.max(1, Math.floor(availableParallelism() * 0.75))
-const waiting = [...chosen], failures = []
-await Promise.all(Array.from({ length: atOnce }, async () => {
-  for (let next = waiting.shift(); next; next = waiting.shift()) {
-    const [name, run] = next, start = Date.now()
-    try {
-      await run()
-      console.log(`ok    ${name} (${((Date.now() - start) / 1000).toFixed(1)}s)`)
-    } catch (error) {
-      failures.push(`FAIL  ${name}\n${String(error?.stack).slice(0, 900)}`)
+const atOnce = Math.max(1, Math.floor(availableParallelism() * 0.75));
+const waiting = [...chosen],
+  failures = [];
+await Promise.all(
+  Array.from({ length: atOnce }, async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      const [name, run] = next,
+        start = Date.now();
+      try {
+        await run();
+        console.log(
+          `ok    ${name} (${((Date.now() - start) / 1000).toFixed(1)}s)`,
+        );
+      } catch (error) {
+        failures.push(`FAIL  ${name}\n${String(error?.stack).slice(0, 900)}`);
+      }
     }
-  }
-}))
-failures.forEach((failure) => console.log(failure))
-if (problems.length) console.log('Problems:\n' + [...new Set(problems)].join('\n'))
-await browser.close()
-process.exit(failures.length || problems.length ? 1 : 0)
+  }),
+);
+failures.forEach((failure) => console.log(failure));
+if (problems.length)
+  console.log("Problems:\n" + [...new Set(problems)].join("\n"));
+await browser.close();
+process.exit(failures.length || problems.length ? 1 : 0);

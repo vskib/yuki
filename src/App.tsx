@@ -1,98 +1,146 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
-import { highestBadge, outfitToWear, streakBadges, type Outfit } from './core/badges'
-import type { Expense, ExpenseFields, Goal, Income, Reserve, Wallet as WalletName } from './core/types'
-import { getSnapshot } from './db'
-import { ChatForm, type ChatMessage } from './ui/ChatSheet'
-import { Dashboard } from './ui/Dashboard'
-import { ExpenseForm } from './ui/ExpenseSheet'
-import { GoalForm, NewGoalForm } from './ui/Goals'
-import { History } from './ui/History'
-import { AddIcon, ChatIcon, DashboardIcon, HistoryIcon, HomeIcon, SettingsIcon, WalletIcon, type Icon } from './ui/icons'
-import { IncomeForm } from './ui/IncomeSheet'
-import { MoneyScreen } from './ui/MoneyScreen'
-import { NicknameScreen } from './ui/Nickname'
-import { loadOutfitChoice, noteWorn, OutfitContext, saveOutfitChoice } from './ui/outfit'
-import { PopIcon } from './ui/PopIcon'
-import { Settings } from './ui/Settings'
-import { Sheet } from './ui/Sheet'
-import { Today } from './ui/Today'
-import { Tour } from './ui/Tour'
-import { markTourSeen, tourSeen } from './ui/tourSeen'
-import { BalanceForm, TransferForm } from './ui/WalletSheets'
-import { useToday } from './ui/useToday'
+import { useLiveQuery } from "dexie-react-hooks";
+import { motion } from "motion/react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  highestBadge,
+  outfitToWear,
+  streakBadges,
+  type Outfit,
+} from "./core/badges";
+import type {
+  Expense,
+  ExpenseFields,
+  Goal,
+  Income,
+  Reserve,
+  Wallet as WalletName,
+} from "./core/types";
+import { getSnapshot } from "./db";
+import { ChatForm, type ChatMessage } from "./ui/ChatSheet";
+import { Dashboard } from "./ui/Dashboard";
+import { ExpenseForm } from "./ui/ExpenseSheet";
+import { GoalForm, NewGoalForm } from "./ui/Goals";
+import { History } from "./ui/History";
+import {
+  AddIcon,
+  ChatIcon,
+  DashboardIcon,
+  HistoryIcon,
+  HomeIcon,
+  SettingsIcon,
+  WalletIcon,
+  type Icon,
+} from "./ui/icons";
+import { IncomeForm } from "./ui/IncomeSheet";
+import { MoneyScreen } from "./ui/MoneyScreen";
+import { NicknameScreen } from "./ui/Nickname";
+import {
+  loadOutfitChoice,
+  noteWorn,
+  OutfitContext,
+  saveOutfitChoice,
+} from "./ui/outfit";
+import { PopIcon } from "./ui/PopIcon";
+import { Settings } from "./ui/Settings";
+import { Sheet } from "./ui/Sheet";
+import { Today } from "./ui/Today";
+import { Tour } from "./ui/Tour";
+import { markTourSeen, tourSeen } from "./ui/tourSeen";
+import { BalanceForm, TransferForm } from "./ui/WalletSheets";
+import { useToday } from "./ui/useToday";
 
-type Tab = 'today' | 'dashboard' | 'history' | 'money'
-type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve; start?: ExpenseFields; fromChat?: boolean } | { kind: 'chat' } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' } | { kind: 'goal'; id?: string }
+type Tab = "today" | "dashboard" | "history" | "money";
+type Form =
+  | {
+      kind: "expense";
+      expense?: Expense;
+      bill?: Reserve;
+      start?: ExpenseFields;
+      fromChat?: boolean;
+    }
+  | { kind: "chat" }
+  | { kind: "income"; income?: Income; waiting?: Reserve }
+  | { kind: "wallet"; wallet: WalletName }
+  | { kind: "transfer" }
+  | { kind: "goal"; id?: string };
 const TABS: { id: Tab; label: string; icon: Icon }[] = [
-  { id: 'today', label: 'Today', icon: HomeIcon },
-  { id: 'dashboard', label: 'Dashboard', icon: DashboardIcon },
-  { id: 'history', label: 'History', icon: HistoryIcon },
-  { id: 'money', label: 'Money', icon: WalletIcon },
-]
+  { id: "today", label: "Today", icon: HomeIcon },
+  { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
+  { id: "history", label: "History", icon: HistoryIcon },
+  { id: "money", label: "Money", icon: WalletIcon },
+];
 
 export function App() {
-  const data = useLiveQuery(getSnapshot)
-  const today = useToday()
-  const [tab, setTab] = useState<Tab>('today')
+  const data = useLiveQuery(getSnapshot);
+  const today = useToday();
+  const [tab, setTab] = useState<Tab>("today");
   // The form outlives `open` so it can stay visible while the sheet slides away.
-  const [open, setOpen] = useState(false)
-  const [form, setForm] = useState<Form>({ kind: 'expense' })
-  const [settings, setSettings] = useState(false)
-  const [atBadges, setAtBadges] = useState(false)
-  const [chat, setChat] = useState<ChatMessage[]>([])
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<Form>({ kind: "expense" });
+  const [settings, setSettings] = useState(false);
+  const [atBadges, setAtBadges] = useState(false);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
   // Null until the tour is opened or closed by hand; before that, only a new user sees it.
-  const [tour, setTour] = useState<boolean | null>(null)
-  const [seen] = useState(tourSeen)
-  const [choice, setChoice] = useState(loadOutfitChoice)
-  const expenses = data?.expenses
-  const { best, badges } = useMemo(() => streakBadges(expenses ?? [], today), [expenses, today])
-  const wearing = outfitToWear(badges, choice)
+  const [tour, setTour] = useState<boolean | null>(null);
+  const [seen] = useState(tourSeen);
+  const [choice, setChoice] = useState(loadOutfitChoice);
+  const expenses = data?.expenses;
+  const { best, badges } = useMemo(
+    () => streakBadges(expenses ?? [], today),
+    [expenses, today],
+  );
+  const wearing = outfitToWear(badges, choice);
 
   useEffect(() => {
-    void navigator.storage?.persist?.().catch(() => {})
-  }, [])
+    void navigator.storage?.persist?.().catch(() => {});
+  }, []);
 
   useEffect(() => {
-    if (expenses) noteWorn(wearing)
-  }, [expenses, wearing])
+    if (expenses) noteWorn(wearing);
+  }, [expenses, wearing]);
 
   const wear = (outfit: Outfit) => {
-    const next = { outfit, highest: highestBadge(badges)?.days ?? 0 }
-    saveOutfitChoice(next)
-    setChoice(next)
-  }
+    const next = { outfit, highest: highestBadge(badges)?.days ?? 0 };
+    saveOutfitChoice(next);
+    setChoice(next);
+  };
   const go = (next: Tab) => {
-    setTab(next)
-    window.scrollTo(0, 0)
-  }
+    setTab(next);
+    window.scrollTo(0, 0);
+  };
   const openSettings = (badgesFirst: boolean) => {
-    setAtBadges(badgesFirst)
-    setSettings(true)
-  }
+    setAtBadges(badgesFirst);
+    setSettings(true);
+  };
   const show = (next: Form) => {
-    setForm(next)
-    setOpen(true)
-  }
-  const edit = (expense: Expense) => show({ kind: 'expense', expense })
-  const addMoney = () => show({ kind: 'income' })
-  const close = () => setOpen(false)
-  const openChat = () => show({ kind: 'chat' })
+    setForm(next);
+    setOpen(true);
+  };
+  const edit = (expense: Expense) => show({ kind: "expense", expense });
+  const addMoney = () => show({ kind: "income" });
+  const close = () => setOpen(false);
+  const openChat = () => show({ kind: "chat" });
   const endTour = () => {
-    markTourSeen()
-    setTour(false)
-  }
+    markTourSeen();
+    setTour(false);
+  };
 
-  if (!data) return null
-  if (!data.nickname) return <NicknameScreen />
-  const isNew = !seen && !data.plan && data.incomes.length === 0 && data.expenses.length === 0
+  if (!data) return null;
+  if (!data.nickname) return <NicknameScreen />;
+  const isNew =
+    !seen &&
+    !data.plan &&
+    data.incomes.length === 0 &&
+    data.expenses.length === 0;
   // Money comes first: with none added yet there is nothing to log against.
-  const canChat = data.incomes.length > 0
-  const goal = form.kind === 'goal' && data.plan?.goals?.find((g) => g.id === form.id)
+  const canChat = data.incomes.length > 0;
+  const goal =
+    form.kind === "goal" && data.plan?.goals?.find((g) => g.id === form.id);
   return (
     <OutfitContext value={wearing}>
-      <div className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? 'pb-[calc(env(safe-area-inset-bottom)+176px)]' : 'pb-[calc(env(safe-area-inset-bottom)+120px)]'}`}>
+      <div
+        className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? "pb-[calc(env(safe-area-inset-bottom)+176px)]" : "pb-[calc(env(safe-area-inset-bottom)+120px)]"}`}
+      >
         <main className="relative">
           <motion.button
             type="button"
@@ -103,21 +151,38 @@ export function App() {
           >
             <PopIcon icon={SettingsIcon} size={22} />
           </motion.button>
-          {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} badges={badges} onBadges={() => openSettings(true)} />}
-          {tab === 'dashboard' && <Dashboard data={data} today={today} onWallet={(wallet) => show({ kind: 'wallet', wallet })} />}
-          {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
+          {tab === "today" && (
+            <Today
+              data={data}
+              today={today}
+              onEdit={edit}
+              onAddMoney={addMoney}
+              badges={badges}
+              onBadges={() => openSettings(true)}
+            />
+          )}
+          {tab === "dashboard" && (
+            <Dashboard
+              data={data}
+              today={today}
+              onWallet={(wallet) => show({ kind: "wallet", wallet })}
+            />
+          )}
+          {tab === "history" && (
+            <History data={data} today={today} onEdit={edit} />
+          )}
           {/* Stays mounted so half-typed entries survive switching tabs. */}
-          <div hidden={tab !== 'money'}>
+          <div hidden={tab !== "money"}>
             <MoneyScreen
               data={data}
               today={today}
               onAddMoney={addMoney}
-              onEditMoney={(income) => show({ kind: 'income', income })}
-              onArrived={(waiting) => show({ kind: 'income', waiting })}
-              onWallet={(wallet) => show({ kind: 'wallet', wallet })}
-              onTransfer={() => show({ kind: 'transfer' })}
-              onGoal={(goal?: Goal) => show({ kind: 'goal', id: goal?.id })}
-              onPay={(bill) => show({ kind: 'expense', bill })}
+              onEditMoney={(income) => show({ kind: "income", income })}
+              onArrived={(waiting) => show({ kind: "income", waiting })}
+              onWallet={(wallet) => show({ kind: "wallet", wallet })}
+              onTransfer={() => show({ kind: "transfer" })}
+              onGoal={(goal?: Goal) => show({ kind: "goal", id: goal?.id })}
+              onPay={(bill) => show({ kind: "expense", bill })}
             />
           </div>
         </main>
@@ -135,30 +200,43 @@ export function App() {
                 <PopIcon icon={ChatIcon} size={26} />
               </motion.button>
             )}
-            <nav aria-label="Main" className="flex h-[68px] flex-1 rounded-full border border-line bg-card p-1.5 shadow-soft">
+            <nav
+              aria-label="Main"
+              className="flex h-[68px] flex-1 rounded-full border border-line bg-card p-1.5 shadow-soft"
+            >
               {TABS.map(({ id, label, icon }) => {
-                const on = tab === id
+                const on = tab === id;
                 return (
                   <button
                     key={id}
                     type="button"
-                    aria-current={on ? 'page' : undefined}
+                    aria-current={on ? "page" : undefined}
                     onClick={() => go(id)}
-                    className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold ${on ? 'text-accent' : 'text-soft'}`}
+                    className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold ${on ? "text-accent" : "text-soft"}`}
                   >
-                    {on && <motion.span layoutId="tab" className="absolute inset-0 rounded-full bg-tint" transition={{ type: 'spring', stiffness: 460, damping: 34 }} />}
+                    {on && (
+                      <motion.span
+                        layoutId="tab"
+                        className="absolute inset-0 rounded-full bg-tint"
+                        transition={{
+                          type: "spring",
+                          stiffness: 460,
+                          damping: 34,
+                        }}
+                      />
+                    )}
                     <PopIcon icon={icon} pop={on} className="relative" />
                     <span className="relative">{label}</span>
                   </button>
-                )
+                );
               })}
             </nav>
             <motion.button
               type="button"
               aria-label="Add expense"
               whileTap={{ scale: 0.86, rotate: 90 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 14 }}
-              onClick={() => show({ kind: 'expense' })}
+              transition={{ type: "spring", stiffness: 500, damping: 14 }}
+              onClick={() => show({ kind: "expense" })}
               className="grid size-[68px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink shadow-soft"
             >
               <PopIcon icon={AddIcon} size={30} />
@@ -166,31 +244,86 @@ export function App() {
           </div>
         </div>
 
-        <Sheet open={open} onClose={close} aboveKeyboard={form.kind === 'chat'}>
-          {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} start={form.start} data={data} today={today} onClose={form.fromChat ? openChat : close} />}
-          {form.kind === 'chat' && (
+        <Sheet open={open} onClose={close} aboveKeyboard={form.kind === "chat"}>
+          {form.kind === "expense" && (
+            <ExpenseForm
+              expense={form.expense}
+              bill={form.bill}
+              start={form.start}
+              data={data}
+              today={today}
+              onClose={form.fromChat ? openChat : close}
+            />
+          )}
+          {form.kind === "chat" && (
             <ChatForm
               data={data}
               today={today}
               messages={chat}
               onMessages={setChat}
-              onEdit={(expense) => show({ kind: 'expense', expense, fromChat: true })}
-              onPay={(bill, start) => show({ kind: 'expense', bill, start, fromChat: true })}
+              onEdit={(expense) =>
+                show({ kind: "expense", expense, fromChat: true })
+              }
+              onPay={(bill, start) =>
+                show({ kind: "expense", bill, start, fromChat: true })
+              }
               onAddMoney={addMoney}
-              onMove={() => show({ kind: 'transfer' })}
-              onChooseDay={() => { go('today'); close() }}
-              onKeypad={() => show({ kind: 'expense' })}
+              onMove={() => show({ kind: "transfer" })}
+              onChooseDay={() => {
+                go("today");
+                close();
+              }}
+              onKeypad={() => show({ kind: "expense" })}
             />
           )}
-          {form.kind === 'income' && <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />}
-          {form.kind === 'wallet' && <BalanceForm wallet={form.wallet} data={data} today={today} onClose={close} />}
-          {form.kind === 'goal' && !form.id && <NewGoalForm onClose={close} />}
-          {goal && <GoalForm goal={goal} data={data} today={today} onClose={close} />}
-          {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}
+          {form.kind === "income" && (
+            <IncomeForm
+              income={form.income}
+              waiting={form.waiting}
+              data={data}
+              today={today}
+              onClose={close}
+            />
+          )}
+          {form.kind === "wallet" && (
+            <BalanceForm
+              wallet={form.wallet}
+              data={data}
+              today={today}
+              onClose={close}
+            />
+          )}
+          {form.kind === "goal" && !form.id && <NewGoalForm onClose={close} />}
+          {goal && (
+            <GoalForm goal={goal} data={data} today={today} onClose={close} />
+          )}
+          {form.kind === "transfer" && (
+            <TransferForm data={data} today={today} onClose={close} />
+          )}
         </Sheet>
-        <Settings open={settings} atBadges={atBadges} data={data} today={today} badges={badges} bestStreak={best} onWear={wear} onClose={() => setSettings(false)} onTour={() => { setSettings(false); setTour(true) }} />
-        <Tour open={tour ?? isNew} onClose={endTour} onStart={() => { endTour(); addMoney() }} />
+        <Settings
+          open={settings}
+          atBadges={atBadges}
+          data={data}
+          today={today}
+          badges={badges}
+          bestStreak={best}
+          onWear={wear}
+          onClose={() => setSettings(false)}
+          onTour={() => {
+            setSettings(false);
+            setTour(true);
+          }}
+        />
+        <Tour
+          open={tour ?? isNew}
+          onClose={endTour}
+          onStart={() => {
+            endTour();
+            addMoney();
+          }}
+        />
       </div>
     </OutfitContext>
-  )
+  );
 }

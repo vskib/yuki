@@ -1,8 +1,16 @@
-import type { ReactNode } from 'react'
-import type { Icon } from './icons'
-import { PopIcon } from './PopIcon'
+import type { ReactNode } from "react";
+import type { Icon } from "./icons";
+import { PopIcon } from "./PopIcon";
 
-export function Section({ icon, title, children }: { icon: Icon; title: string; children: ReactNode }) {
+export function Section({
+  icon,
+  title,
+  children,
+}: {
+  icon: Icon;
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <section className="rounded-[26px] bg-card p-5 shadow-soft">
       <div className="mb-3 flex items-center gap-3">
@@ -13,5 +21,5 @@ export function Section({ icon, title, children }: { icon: Icon; title: string; 
       </div>
       {children}
     </section>
-  )
+  );
 }

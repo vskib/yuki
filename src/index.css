@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
@@ -16,10 +16,11 @@
   --c-bad-tint: #fde8ea;
   --c-good: #4f6200;
   --c-lock: #979cab;
-  --shadow: 0 1px 2px rgb(29 27 38 / 0.1), 0 14px 30px -18px rgb(29 27 38 / 0.35);
+  --shadow:
+    0 1px 2px rgb(29 27 38 / 0.1), 0 14px 30px -18px rgb(29 27 38 / 0.35);
 }
 /* Set by theme.ts, from the choice in Settings or the phone. */
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   color-scheme: dark;
   --c-page: #0c0e18;
   --c-card: #171a28;
@@ -50,8 +51,9 @@
   --color-good: var(--c-good);
   --color-collar: #f47a14;
   --color-collar-ink: #2a1408;
-  --font-sans: 'Figtree Variable', system-ui, sans-serif;
-  --font-display: 'Gabarito Variable', 'Figtree Variable', system-ui, sans-serif;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display:
+    "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
   --shadow-soft: var(--shadow);
   --animate-sheet-in: sheet-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1.04);
   --animate-sheet-out: sheet-out 180ms ease-in forwards;
@@ -60,23 +62,68 @@
   --animate-pop-in: pop-in 260ms cubic-bezier(0.2, 1.3, 0.4, 1);
 }
 
-@keyframes sheet-in { from { transform: translateY(100%); } }
-@keyframes sheet-out { to { transform: translateY(100%); } }
-@keyframes fade-in { from { opacity: 0; } }
-@keyframes fade-out { to { opacity: 0; } }
-@keyframes pop-in { from { opacity: 0; scale: 0.9; } }
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
 
 @layer base {
   /* Scrolling still works; only the bar is hidden. */
-  * { scrollbar-width: none; }
-  *::-webkit-scrollbar { display: none; }
-  html { background: var(--c-page); -webkit-tap-highlight-color: transparent; }
-  body { font-family: var(--font-sans); color: var(--c-ink); overscroll-behavior-y: contain; }
-  h1, h2, h3 { font-family: var(--font-display); }
-  button { cursor: pointer; touch-action: manipulation; }
-  :focus-visible { outline: 3px solid var(--c-accent); outline-offset: 2px; }
+  * {
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+  }
+  html {
+    background: var(--c-page);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    color: var(--c-ink);
+    overscroll-behavior-y: contain;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--c-accent);
+    outline-offset: 2px;
+  }
   /* 16px or more stops iPhones zooming in on focus. */
-  input, select { font-size: 16px; }
+  input,
+  select {
+    font-size: 16px;
+  }
 }
 
 @utility field {
@@ -87,106 +134,680 @@
   background: var(--c-well);
   padding: 0 14px;
   color: var(--c-ink);
-  &::placeholder { color: var(--c-soft); }
-  &[aria-invalid='true'] { border-color: var(--c-bad); }
+  &::placeholder {
+    color: var(--c-soft);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--c-bad);
+  }
 }
 
-.yk { overflow: visible; }
+.yk {
+  overflow: visible;
+}
 /* Yuki. Origins are in the drawing's own units. Every loop starts and ends at rest, so the pose still reads with
    motion turned off. */
-.yk g { transform-box: view-box; }
-.yk .yk-pleased, .yk .yk-hearts { opacity: 0; }
+.yk g {
+  transform-box: view-box;
+}
+.yk .yk-pleased,
+.yk .yk-hearts {
+  opacity: 0;
+}
 /* On a badge. */
-.yk-still g { animation: none !important; }
-.yk-look { transform: translate(calc(var(--look-x, 0) * 4px), calc(var(--look-y, 0) * 3px)); transition: transform 160ms ease-out; }
-.yk-shadow, .yk-body { transform-origin: 360px 916px; }
-.yk-body { animation: yk-breathe 3.6s ease-in-out infinite; }
-.yk-head { transform-origin: 360px 530px; animation: yk-sway 6s ease-in-out infinite; }
-.yk-tail { transform-origin: 165px 706px; animation: yk-tail 3.6s ease-in-out infinite; }
-.yk-ear-l { transform-origin: 220px 390px; animation: yk-ear 5s infinite; }
-.yk-ear-r { transform-origin: 480px 260px; animation: yk-ear 6.4s infinite reverse; }
-.yk-whisk { transform-origin: 530px 426px; animation: yk-whisk 5s infinite; }
-.yk .yk-blink { transform-origin: 0 0; animation: yk-blink 5.6s infinite; }
-.yk-tap { transform-origin: 180px 1035px; animation: yk-tap 3s ease-in-out infinite; }
-.yk-foot { transform-origin: 480px 866px; }
-.yk-hand { transform-origin: 556px 548px; animation: yk-hand 4.8s ease-in-out infinite; }
-.yk-n2 { animation-delay: -0.8s !important; }
-.yk-n3 { animation-delay: -1.6s !important; }
+.yk-still g {
+  animation: none !important;
+}
+.yk-look {
+  transform: translate(
+    calc(var(--look-x, 0) * 4px),
+    calc(var(--look-y, 0) * 3px)
+  );
+  transition: transform 160ms ease-out;
+}
+.yk-shadow,
+.yk-body {
+  transform-origin: 360px 916px;
+}
+.yk-body {
+  animation: yk-breathe 3.6s ease-in-out infinite;
+}
+.yk-head {
+  transform-origin: 360px 530px;
+  animation: yk-sway 6s ease-in-out infinite;
+}
+.yk-tail {
+  transform-origin: 165px 706px;
+  animation: yk-tail 3.6s ease-in-out infinite;
+}
+.yk-ear-l {
+  transform-origin: 220px 390px;
+  animation: yk-ear 5s infinite;
+}
+.yk-ear-r {
+  transform-origin: 480px 260px;
+  animation: yk-ear 6.4s infinite reverse;
+}
+.yk-whisk {
+  transform-origin: 530px 426px;
+  animation: yk-whisk 5s infinite;
+}
+.yk .yk-blink {
+  transform-origin: 0 0;
+  animation: yk-blink 5.6s infinite;
+}
+.yk-tap {
+  transform-origin: 180px 1035px;
+  animation: yk-tap 3s ease-in-out infinite;
+}
+.yk-foot {
+  transform-origin: 480px 866px;
+}
+.yk-hand {
+  transform-origin: 556px 548px;
+  animation: yk-hand 4.8s ease-in-out infinite;
+}
+.yk-n2 {
+  animation-delay: -0.8s !important;
+}
+.yk-n3 {
+  animation-delay: -1.6s !important;
+}
 
 /* Cool: lounges, taps a foot and slowly looks the other way. */
-.yk-cool .yk-gaze { animation: yk-side-eye 6s ease-in-out infinite; }
-.yk-cool .yk-foot { animation: yk-foot 4.2s ease-in-out infinite; }
+.yk-cool .yk-gaze {
+  animation: yk-side-eye 6s ease-in-out infinite;
+}
+.yk-cool .yk-foot {
+  animation: yk-foot 4.2s ease-in-out infinite;
+}
 /* Asleep: slow breaths; the head sinks, then catches itself. */
-.yk-asleep .yk-body { animation: yk-sleep 4.6s ease-in-out infinite; }
-.yk-asleep .yk-head { animation: yk-nod 4.6s ease-in-out infinite; }
-.yk-asleep .yk-tap, .yk-asleep .yk-hand { animation: none; }
-.yk-z { animation: yk-z 2.4s ease-out infinite; }
+.yk-asleep .yk-body {
+  animation: yk-sleep 4.6s ease-in-out infinite;
+}
+.yk-asleep .yk-head {
+  animation: yk-nod 4.6s ease-in-out infinite;
+}
+.yk-asleep .yk-tap,
+.yk-asleep .yk-hand {
+  animation: none;
+}
+.yk-z {
+  animation: yk-z 2.4s ease-out infinite;
+}
 /* Happy: flips a peso, follows it up and catches it. */
-.yk-happy .yk-forearm { animation: yk-toss-arm 2.2s infinite; }
-.yk-happy .yk-head { animation: yk-toss-head 2.2s ease-in-out infinite; }
-.yk-happy .yk-body { animation-duration: 2.2s; }
-.yk-coin { animation: yk-toss 2.2s infinite; }
-.yk .yk-flip { transform-origin: 0 0; animation: yk-flip 2.2s linear infinite; }
+.yk-happy .yk-forearm {
+  animation: yk-toss-arm 2.2s infinite;
+}
+.yk-happy .yk-head {
+  animation: yk-toss-head 2.2s ease-in-out infinite;
+}
+.yk-happy .yk-body {
+  animation-duration: 2.2s;
+}
+.yk-coin {
+  animation: yk-toss 2.2s infinite;
+}
+.yk .yk-flip {
+  transform-origin: 0 0;
+  animation: yk-flip 2.2s linear infinite;
+}
 /* Alert: a startled hop, then a look to each side. */
-.yk-alert .yk-body { animation: yk-startle 4s infinite; }
-.yk-alert .yk-gaze { animation: yk-check 4s ease-in-out infinite; }
-.yk-bang { animation: yk-bang 4s infinite; }
+.yk-alert .yk-body {
+  animation: yk-startle 4s infinite;
+}
+.yk-alert .yk-gaze {
+  animation: yk-check 4s ease-in-out infinite;
+}
+.yk-bang {
+  animation: yk-bang 4s infinite;
+}
 /* Worried: the wallet is empty, except for a moth. */
-.yk-worried .yk-body { animation: yk-sob 1.8s ease-in-out infinite; }
-.yk-worried .yk-ear-l { animation: none; transform: rotate(-24deg); }
-.yk-worried .yk-ear-r { animation: none; transform: rotate(20deg); }
-.yk-tear { animation: yk-tear 1.8s ease-in infinite; }
-.yk-wallet { animation: yk-wallet 1.8s ease-in-out infinite; }
-.yk-moth { animation: yk-moth 3.2s ease-in-out infinite; }
-.yk-wave .yk-forearm { animation: yk-wave 2.8s ease-in-out infinite; }
-.yk-swish { animation: yk-swish 2.8s ease-in-out infinite; }
-.yk-love .yk-head { animation: yk-nuzzle 2.4s ease-in-out infinite; }
-.yk-beat { animation: yk-beat 1.2s ease-in-out infinite; }
-.yk-heart { animation: yk-heart 2.4s ease-out infinite; }
-.yk-think .yk-forearm { animation: yk-rub 2.6s ease-in-out infinite; }
-.yk-think .yk-gaze { animation: yk-ponder 5.2s ease-in-out infinite; }
-.yk-ask { animation: yk-ask 2.6s ease-in-out infinite; }
+.yk-worried .yk-body {
+  animation: yk-sob 1.8s ease-in-out infinite;
+}
+.yk-worried .yk-ear-l {
+  animation: none;
+  transform: rotate(-24deg);
+}
+.yk-worried .yk-ear-r {
+  animation: none;
+  transform: rotate(20deg);
+}
+.yk-tear {
+  animation: yk-tear 1.8s ease-in infinite;
+}
+.yk-wallet {
+  animation: yk-wallet 1.8s ease-in-out infinite;
+}
+.yk-moth {
+  animation: yk-moth 3.2s ease-in-out infinite;
+}
+.yk-wave .yk-forearm {
+  animation: yk-wave 2.8s ease-in-out infinite;
+}
+.yk-swish {
+  animation: yk-swish 2.8s ease-in-out infinite;
+}
+.yk-love .yk-head {
+  animation: yk-nuzzle 2.4s ease-in-out infinite;
+}
+.yk-beat {
+  animation: yk-beat 1.2s ease-in-out infinite;
+}
+.yk-heart {
+  animation: yk-heart 2.4s ease-out infinite;
+}
+.yk-think .yk-forearm {
+  animation: yk-rub 2.6s ease-in-out infinite;
+}
+.yk-think .yk-gaze {
+  animation: yk-ponder 5.2s ease-in-out infinite;
+}
+.yk-ask {
+  animation: yk-ask 2.6s ease-in-out infinite;
+}
 
 /* A tap is a pet: smiling eyes, a nuzzle and hearts, whatever the mood was. */
-.yk-petted .yk .yk-eyes, .yk-petted .yk .yk-extras, .yk-petted .yk .yk-tear { opacity: 0; animation: none; }
-.yk-petted .yk .yk-pleased, .yk-petted .yk .yk-hearts { opacity: 1; }
-.yk-petted .yk .yk-head { animation: yk-nuzzle 0.75s ease-in-out infinite; }
-.yk-petted .yk .yk-heart { animation-duration: 1.2s; }
+.yk-petted .yk .yk-eyes,
+.yk-petted .yk .yk-extras,
+.yk-petted .yk .yk-tear {
+  opacity: 0;
+  animation: none;
+}
+.yk-petted .yk .yk-pleased,
+.yk-petted .yk .yk-hearts {
+  opacity: 1;
+}
+.yk-petted .yk .yk-head {
+  animation: yk-nuzzle 0.75s ease-in-out infinite;
+}
+.yk-petted .yk .yk-heart {
+  animation-duration: 1.2s;
+}
 
-@keyframes yk-breathe { 50% { transform: scale(1.006, 0.988); } }
-@keyframes yk-sway { 0%, 100% { transform: none; } 35% { transform: rotate(-2.2deg); } 70% { transform: rotate(1.6deg) translateY(2px); } }
-@keyframes yk-tail { 50% { transform: rotate(-8deg); } }
-@keyframes yk-ear { 0%, 70%, 78%, 100% { transform: none; } 72%, 76% { transform: rotate(-7deg); } 74% { transform: rotate(3deg); } }
-@keyframes yk-whisk { 0%, 70%, 80%, 100% { transform: none; } 73%, 77% { transform: rotate(4deg); } 75% { transform: rotate(-3deg); } }
-@keyframes yk-blink { 0%, 40%, 46%, 100% { transform: none; } 43% { transform: scaleY(0.08); } }
-@keyframes yk-tap { 0%, 14%, 28%, 100% { transform: none; } 7%, 21% { transform: rotate(-4deg); } }
-@keyframes yk-foot { 0%, 60%, 100% { transform: none; } 75% { transform: rotate(-4deg); } }
-@keyframes yk-hand { 0%, 60%, 100% { transform: none; } 70%, 86% { transform: rotate(-3deg); } 78% { transform: rotate(2deg); } }
-@keyframes yk-side-eye { 0%, 48%, 92%, 100% { transform: none; } 56%, 80% { transform: translateX(-34px); } }
-@keyframes yk-sleep { 45% { transform: scale(1.012, 1.022); } }
-@keyframes yk-nod { 0%, 100% { transform: none; } 62% { transform: translateY(12px) rotate(6deg); } 70% { transform: translateY(-3px) rotate(-1deg); } 78% { transform: translateY(1px); } }
-@keyframes yk-z { 0% { opacity: 0; transform: translate(-50px, 60px) scale(0.4); } 35%, 65% { opacity: 1; } 95% { opacity: 0; transform: translate(16px, -36px) scale(1.1); } 96%, 100% { opacity: 0; } }
-@keyframes yk-toss-arm { 0%, 26%, 100% { transform: none; } 9% { transform: rotate(9deg); } 16% { transform: rotate(-7deg); } 82% { transform: none; } 88% { transform: rotate(6deg); } }
-@keyframes yk-toss-head { 0%, 100% { transform: none; } 10% { transform: translateY(6px) rotate(2deg); } 45% { transform: rotate(-5deg); } 88% { transform: translateY(7px) rotate(2deg); } }
-@keyframes yk-toss { 0%, 100% { transform: none; } 9% { transform: translate(14px, 16px); animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1); } 46% { transform: translate(6px, -210px); animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.3); } 82% { transform: none; } 88% { transform: translate(9px, 11px); } }
-@keyframes yk-flip { 0%, 12%, 28%, 44%, 60%, 76%, 100% { transform: none; } 20%, 36%, 52%, 68% { transform: scaleX(0.08); } }
-@keyframes yk-startle { 0%, 100% { transform: none; } 3% { transform: scale(1.05, 0.92); } 8% { transform: translateY(-22px) scale(0.97, 1.045); } 14% { transform: scale(1.05, 0.94); } 19%, 90% { transform: none; } 21%, 25%, 29% { transform: translateX(-5px); } 23%, 27%, 31% { transform: translateX(5px); } 33% { transform: none; } }
-@keyframes yk-check { 0%, 36%, 92%, 100% { transform: none; } 42%, 58% { transform: translateX(-20px); } 66%, 84% { transform: translateX(18px); } }
-@keyframes yk-bang { 0% { transform: none; } 4% { transform: scale(0.3); } 11% { transform: scale(1.3) rotate(8deg); } 17% { transform: scale(0.94) rotate(-6deg); } 23%, 60%, 100% { transform: none; } 80% { transform: translateY(-9px); } }
-@keyframes yk-sob { 0%, 60%, 100% { transform: none; } 12%, 36% { transform: scale(1.012, 0.975); } 24%, 48% { transform: scale(0.995, 1.01); } }
-@keyframes yk-tear { 0% { opacity: 0; transform: scale(0.2); } 25% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(190px); } }
-@keyframes yk-wallet { 0%, 60%, 100% { transform: none; } 12%, 36% { transform: rotate(-5deg); } 24%, 48% { transform: rotate(5deg); } }
-@keyframes yk-moth { 0%, 100% { transform: none; } 25% { transform: translate(34px, -60px) rotate(14deg) scaleX(0.6); } 40% { transform: translate(60px, -90px) rotate(-6deg); } 55% { transform: translate(84px, -130px) rotate(12deg) scaleX(0.6); } 78% { transform: translate(40px, -50px) rotate(-10deg); } }
-@keyframes yk-wave { 0%, 62%, 100% { transform: none; } 10%, 30%, 50% { transform: rotate(-9deg); } 20%, 40% { transform: rotate(10deg); } }
-@keyframes yk-swish { 0%, 62%, 100% { opacity: 0.35; } 10%, 30%, 50% { opacity: 1; } 20%, 40% { opacity: 0.35; } }
-@keyframes yk-nuzzle { 0%, 100% { transform: none; } 28% { transform: rotate(-5deg) translateY(8px); } 72% { transform: rotate(5deg) translateY(8px); } }
-@keyframes yk-beat { 0%, 45%, 100% { transform: none; } 12%, 32% { transform: scale(1.07); } 22% { transform: scale(0.98); } }
-@keyframes yk-heart { 0% { opacity: 0; transform: translateY(70px) scale(0.3); } 30%, 60% { opacity: 1; } 95% { opacity: 0; transform: translateY(-60px) rotate(10deg) scale(1.1); } 96%, 100% { opacity: 0; } }
-@keyframes yk-rub { 0%, 50%, 100% { transform: none; } 12%, 36% { transform: rotate(-2.5deg); } 24% { transform: rotate(2deg); } }
-@keyframes yk-ponder { 0%, 100% { transform: none; } 15%, 45% { transform: translate(22px, -12px); } 58%, 85% { transform: translate(-26px, -4px); } }
-@keyframes yk-ask { 0%, 100% { transform: none; } 30% { transform: translateY(-18px) rotate(10deg); } 65% { transform: translateY(6px) rotate(-7deg); } }
+@keyframes yk-breathe {
+  50% {
+    transform: scale(1.006, 0.988);
+  }
+}
+@keyframes yk-sway {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: rotate(-2.2deg);
+  }
+  70% {
+    transform: rotate(1.6deg) translateY(2px);
+  }
+}
+@keyframes yk-tail {
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes yk-ear {
+  0%,
+  70%,
+  78%,
+  100% {
+    transform: none;
+  }
+  72%,
+  76% {
+    transform: rotate(-7deg);
+  }
+  74% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes yk-whisk {
+  0%,
+  70%,
+  80%,
+  100% {
+    transform: none;
+  }
+  73%,
+  77% {
+    transform: rotate(4deg);
+  }
+  75% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes yk-blink {
+  0%,
+  40%,
+  46%,
+  100% {
+    transform: none;
+  }
+  43% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes yk-tap {
+  0%,
+  14%,
+  28%,
+  100% {
+    transform: none;
+  }
+  7%,
+  21% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes yk-foot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes yk-hand {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70%,
+  86% {
+    transform: rotate(-3deg);
+  }
+  78% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes yk-side-eye {
+  0%,
+  48%,
+  92%,
+  100% {
+    transform: none;
+  }
+  56%,
+  80% {
+    transform: translateX(-34px);
+  }
+}
+@keyframes yk-sleep {
+  45% {
+    transform: scale(1.012, 1.022);
+  }
+}
+@keyframes yk-nod {
+  0%,
+  100% {
+    transform: none;
+  }
+  62% {
+    transform: translateY(12px) rotate(6deg);
+  }
+  70% {
+    transform: translateY(-3px) rotate(-1deg);
+  }
+  78% {
+    transform: translateY(1px);
+  }
+}
+@keyframes yk-z {
+  0% {
+    opacity: 0;
+    transform: translate(-50px, 60px) scale(0.4);
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0;
+    transform: translate(16px, -36px) scale(1.1);
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes yk-toss-arm {
+  0%,
+  26%,
+  100% {
+    transform: none;
+  }
+  9% {
+    transform: rotate(9deg);
+  }
+  16% {
+    transform: rotate(-7deg);
+  }
+  82% {
+    transform: none;
+  }
+  88% {
+    transform: rotate(6deg);
+  }
+}
+@keyframes yk-toss-head {
+  0%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: translateY(6px) rotate(2deg);
+  }
+  45% {
+    transform: rotate(-5deg);
+  }
+  88% {
+    transform: translateY(7px) rotate(2deg);
+  }
+}
+@keyframes yk-toss {
+  0%,
+  100% {
+    transform: none;
+  }
+  9% {
+    transform: translate(14px, 16px);
+    animation-timing-function: cubic-bezier(0.15, 0.7, 0.4, 1);
+  }
+  46% {
+    transform: translate(6px, -210px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.85, 0.3);
+  }
+  82% {
+    transform: none;
+  }
+  88% {
+    transform: translate(9px, 11px);
+  }
+}
+@keyframes yk-flip {
+  0%,
+  12%,
+  28%,
+  44%,
+  60%,
+  76%,
+  100% {
+    transform: none;
+  }
+  20%,
+  36%,
+  52%,
+  68% {
+    transform: scaleX(0.08);
+  }
+}
+@keyframes yk-startle {
+  0%,
+  100% {
+    transform: none;
+  }
+  3% {
+    transform: scale(1.05, 0.92);
+  }
+  8% {
+    transform: translateY(-22px) scale(0.97, 1.045);
+  }
+  14% {
+    transform: scale(1.05, 0.94);
+  }
+  19%,
+  90% {
+    transform: none;
+  }
+  21%,
+  25%,
+  29% {
+    transform: translateX(-5px);
+  }
+  23%,
+  27%,
+  31% {
+    transform: translateX(5px);
+  }
+  33% {
+    transform: none;
+  }
+}
+@keyframes yk-check {
+  0%,
+  36%,
+  92%,
+  100% {
+    transform: none;
+  }
+  42%,
+  58% {
+    transform: translateX(-20px);
+  }
+  66%,
+  84% {
+    transform: translateX(18px);
+  }
+}
+@keyframes yk-bang {
+  0% {
+    transform: none;
+  }
+  4% {
+    transform: scale(0.3);
+  }
+  11% {
+    transform: scale(1.3) rotate(8deg);
+  }
+  17% {
+    transform: scale(0.94) rotate(-6deg);
+  }
+  23%,
+  60%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: translateY(-9px);
+  }
+}
+@keyframes yk-sob {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  12%,
+  36% {
+    transform: scale(1.012, 0.975);
+  }
+  24%,
+  48% {
+    transform: scale(0.995, 1.01);
+  }
+}
+@keyframes yk-tear {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(190px);
+  }
+}
+@keyframes yk-wallet {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  12%,
+  36% {
+    transform: rotate(-5deg);
+  }
+  24%,
+  48% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes yk-moth {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(34px, -60px) rotate(14deg) scaleX(0.6);
+  }
+  40% {
+    transform: translate(60px, -90px) rotate(-6deg);
+  }
+  55% {
+    transform: translate(84px, -130px) rotate(12deg) scaleX(0.6);
+  }
+  78% {
+    transform: translate(40px, -50px) rotate(-10deg);
+  }
+}
+@keyframes yk-wave {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30%,
+  50% {
+    transform: rotate(-9deg);
+  }
+  20%,
+  40% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes yk-swish {
+  0%,
+  62%,
+  100% {
+    opacity: 0.35;
+  }
+  10%,
+  30%,
+  50% {
+    opacity: 1;
+  }
+  20%,
+  40% {
+    opacity: 0.35;
+  }
+}
+@keyframes yk-nuzzle {
+  0%,
+  100% {
+    transform: none;
+  }
+  28% {
+    transform: rotate(-5deg) translateY(8px);
+  }
+  72% {
+    transform: rotate(5deg) translateY(8px);
+  }
+}
+@keyframes yk-beat {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  12%,
+  32% {
+    transform: scale(1.07);
+  }
+  22% {
+    transform: scale(0.98);
+  }
+}
+@keyframes yk-heart {
+  0% {
+    opacity: 0;
+    transform: translateY(70px) scale(0.3);
+  }
+  30%,
+  60% {
+    opacity: 1;
+  }
+  95% {
+    opacity: 0;
+    transform: translateY(-60px) rotate(10deg) scale(1.1);
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes yk-rub {
+  0%,
+  50%,
+  100% {
+    transform: none;
+  }
+  12%,
+  36% {
+    transform: rotate(-2.5deg);
+  }
+  24% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes yk-ponder {
+  0%,
+  100% {
+    transform: none;
+  }
+  15%,
+  45% {
+    transform: translate(22px, -12px);
+  }
+  58%,
+  85% {
+    transform: translate(-26px, -4px);
+  }
+}
+@keyframes yk-ask {
+  0%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-18px) rotate(10deg);
+  }
+  65% {
+    transform: translateY(6px) rotate(-7deg);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  .yk *, .yk { animation: none !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .yk *,
+  .yk {
+    animation: none !important;
+  }
 }

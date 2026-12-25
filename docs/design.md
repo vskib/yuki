@@ -4,16 +4,19 @@
 **For:** one student, on one phone. No backend, login, sync or analytics.
 
 ## Approaches considered
+
 - **Pure core + Dexie + tabbed screens (chosen).** The money rules are testable without a UI.
 - Math inside components: less code, but hard to test.
 - Router and state library: unnecessary for a few tabs, and path routes break on a relative base.
 
 ## Structure
+
 - `src/core`: money, dates, budget, insights, forms, backup. No React, no database.
 - `src/db.ts`: Dexie. `expenses` and `incomes` tables plus one plan record. Import replaces all of them in one transaction.
 - `src/ui`: screens, using Radix (dialogs), Motion (icon pops) and Lucide (icons, named in `src/ui/icons.tsx`).
 
 ## Decisions beyond the spec
+
 - Changed from the original spec on request: no semester and no fixed allowance, because money arrives in
   uneven gives on unknown days. Money is logged when it arrives and spread until a day the user picks:
   floor((received - bills set aside - savings - spending not dated today) / days left, including today).
@@ -67,6 +70,7 @@
   backup date is kept in localStorage because it belongs to the phone, not the records.
 
 ## Look
+
 Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, soft cards, a floating
 pill nav with a round add button, and a large amount over a keypad. The identity is our own: the
 mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with
