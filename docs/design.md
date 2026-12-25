@@ -23,6 +23,9 @@
 - Leftovers and overspending carry over when more money arrives.
 - Money still being waited for is shown but never counted.
 - Paying a bill logs the expense and removes the bill in one transaction, so it cannot be counted twice.
+- A bill can have a due day, kept with the bill. It never changes the daily amount, because the whole bill is already held back. Today lists
+  the bills that have one under "Coming up", after today's expenses: the three earliest, with late ones in red. Tapping one pays it. The app
+  cannot send notifications without a server, so due days show only while it is open.
 - Adding money never asks for or changes the last day, because money comes often and the answer rarely changes. The day is chosen in
   the Money tab. Today asks for it only when there is money but no day to use: after the first money, or once the day has passed.
 - Expenses from before the first money are kept but not counted.
@@ -37,6 +40,8 @@
   It waits for the opening animation.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
+- On the Money tab each wallet is a card in a darker shade of its own color, so white text is readable on it in light and dark. The Dashboard
+  keeps plain rows, because it is for reading.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.
 - Utang, borrowed or lent, is neither spending nor money you got. It lives in the plan, and `src/core/utang.ts` turns it into
@@ -56,8 +61,11 @@
   all of that week was tracked. It uses the same rules as the Dashboard, stores nothing, and is gone on Monday.
 - While a phone's keyboard is open, the chat fills exactly the part of the screen above it, following the view if the
   browser slides it, and shrinks the summary to one line. Sending keeps the keyboard open.
-- The bar at the bottom is a rounded pill that floats above the page, as wide as the cards. It is solid and shows only icons; the tab
+- The bar at the bottom is a rounded pill that floats above the page, as wide as the cards. It shows only icons; the tab
   names are there for screen readers. A round chat button floats above the add button on every tab once money has been added.
+  The bar, the chat button and Settings are clear glass, as in Tarsi: the page shows through, blurred, with light along the edge. Cards,
+  forms and Yuki's bubble stay solid, because they are for reading. Glass turns solid where a phone cannot blur or asks for less
+  transparency. In the bar it is a layer of its own, because glass inside glass cannot see the page.
   One highlight glides between the tabs, with a CSS transition so it stays smooth while the next tab renders.
   The icons change color at once, without fading.
   The new page makes a short slide the same way, without fading.
@@ -93,6 +101,8 @@ add button, and a large amount over a keypad. The identity is our own: the
 mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with
 bold black lines.
 The main color is orange and the accent is lime.
+On Today, Yuki sits in front of hills that follow the phone's clock: morning from 5, day from 9, sunset from 16 and night from 19
+(`src/ui/scene.ts`, drawn in `src/ui/Scenery.tsx`). Day is the app's orange. When Yuki is worried, a plain red band takes their place.
 Yuki has eight moods and always lounges the same way; the face, the front arm, the props and the motion change.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
 Empty screens use asleep. The tour also uses wave, love, think and cool.

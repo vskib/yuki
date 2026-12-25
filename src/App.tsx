@@ -206,7 +206,7 @@ export function App() {
             aria-label="Settings"
             whileTap={{ scale: 0.88 }}
             onClick={() => openSettings(false)}
-            className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full bg-card text-ink"
+            className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full text-ink glass"
           >
             <PopIcon icon={SettingsIcon} size={22} />
           </motion.button>
@@ -266,15 +266,19 @@ export function App() {
           </div>
         </main>
 
-        {/* Solid, so amounts never show through it. */}
-        <div className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),12px)] z-30 mx-auto flex h-16 max-w-[416px] items-center gap-2 rounded-full border border-line bg-card px-[5px] shadow-soft">
+        <div
+          data-bar
+          className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),12px)] z-30 mx-auto flex h-16 max-w-[416px] items-center gap-2 rounded-full px-[6px]"
+        >
+          {/* A layer of its own, because glass inside glass could not see the page, and the chat button is glass too. */}
+          <span aria-hidden className="absolute inset-0 rounded-full glass" />
           {canChat && (
             <motion.button
               type="button"
               aria-label="Tell Yuki what you spent"
               whileTap={{ scale: 0.88 }}
               onClick={openChat}
-              className="absolute right-[5px] bottom-full mb-3 grid size-[52px] place-items-center rounded-full border border-line bg-card text-accent shadow-soft"
+              className="absolute right-[6px] bottom-full mb-3 grid size-[52px] place-items-center rounded-full text-accent glass"
             >
               <PopIcon icon={ChatIcon} />
             </motion.button>
@@ -293,7 +297,7 @@ export function App() {
               }}
               className="pointer-events-none absolute inset-y-0 left-0 grid place-items-center transition-[translate] duration-[350ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
             >
-              <span className="size-12 rounded-full bg-tint" />
+              <span className="size-12 rounded-full bg-tint/80" />
             </span>
             {TABS.map(({ id, label, icon }) => {
               const on = tab === id;
@@ -317,7 +321,7 @@ export function App() {
             whileTap={{ scale: 0.86, rotate: 90 }}
             transition={{ type: "spring", stiffness: 500, damping: 14 }}
             onClick={() => show({ kind: "expense" })}
-            className="grid size-[52px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink"
+            className="relative grid size-[52px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink shadow-[inset_0_1.5px_1px_rgb(255_255_255/0.5)]"
           >
             <PopIcon icon={AddIcon} size={28} />
           </motion.button>

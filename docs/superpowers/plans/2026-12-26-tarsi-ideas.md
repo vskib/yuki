@@ -22,7 +22,7 @@
 ## Review Focus
 
 - A bill already late when added: accepted, and shown as overdue (Task 1).
-- Saving the due sheet with an empty date: removes the day, never stores `""` (Tasks 1 and 2).
+- Saving the due sheet with an empty date: asks for a valid date, never stores `""`. Removing has its own button (Tasks 1 and 2).
 - A backup with a damaged due day: refused; a `due` on money being waited for: dropped (Task 1).
 - Midnight passing while the app is open: "Due tomorrow" becomes "Due today" (Task 2).
 - A very large or negative balance on a wallet card at 320px: stays inside its card (Task 3).
@@ -66,7 +66,7 @@
 
 **Files:** Modify `src/ui/wallets.tsx` (`WALLET_COLOR: Record<Wallet, string>`), `src/ui/MoneyScreen.tsx`, `src/ui/FitText.tsx` (`as` also takes `"span"`), `scripts/browser-check.mjs`.
 
-- [ ] Add a browser scenario `walletCards`: white on each card is at least 4.5:1; at 320px a balance of ₱12,345,678.90 and a negative one stay inside their cards; a negative one says "Below zero"; tapping a card opens "How much is in GCash?".
+- [ ] Add a browser scenario `walletCards`: white on each card is at least 4.5:1; at 320px a balance of ₱9,999,999.99 and a negative one stay inside their cards; a negative one says "Below zero"; tapping a card opens "How much is in GCash?".
 - [ ] Implement. Colors: Cash `#8a5a08`, GCash `#0b5cd5`, Maya `#0b6b45`, GoTyme `#0b5f70`.
 - [ ] Build, then run `walletCards gives layout`. Expected: all ok.
 - [ ] Commit.

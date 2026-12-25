@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { availableParallelism } from "node:os";
 import { extname, join, normalize } from "node:path";
 import { chromium } from "playwright-core";
+import sharp from "sharp";
 
 const OUT = ".browser-check";
 const TYPES = {
@@ -172,14 +173,22 @@ const shot = async (page, name) => {
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/${name}.png` });
 };
-/** Whether a text is on one line and not cut off. */
-const onOneLine = (locator) =>
-  locator.evaluate((e) => {
-    const text = document.createRange();
-    text.selectNodeContents(e);
-    const tops = [...text.getClientRects()].map((r) => Math.round(r.top));
-    return new Set(tops).size === 1 && e.scrollWidth <= e.clientWidth;
-  });
+/** Whether a text is on one line and not cut off. After a change of width the text is resized on the next drawing, so this
+ *  waits a moment for it. */
+const onOneLine = async (locator) => {
+  const fits = () =>
+    locator.evaluate((e) => {
+      const text = document.createRange();
+      text.selectNodeContents(e);
+      const tops = [...text.getClientRects()].map((r) => Math.round(r.top));
+      return new Set(tops).size === 1 && e.scrollWidth <= e.clientWidth;
+    });
+  for (let tries = 0; tries < 20; tries++) {
+    if (await fits()) return true;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  return false;
+};
 const bubbleShown = async (page) => {
   const opacity = () =>
     page.evaluate(
@@ -842,7 +851,7 @@ const scenarios = {
     await choice("System").click();
     await looks(LIGHT, "light", "back to the phone");
     await page.emulateMedia({ colorScheme: "dark" });
-    await page.waitForTimeout(200);
+    await page.locator("html[data-theme=dark]").waitFor();
     await looks(DARK, "dark", "changes along with the phone");
     await context.close();
     await server.stop();
@@ -1814,6 +1823,197 @@ const scenarios = {
     assert.ok(top >= 0 && top < 200, `the bills are at ${top}px`);
     assert.ok(await fitsAcross(page), "Money scrolls sideways at 320px");
     await shot(page, "64-due-money-small");
+    await context.close();
+    await server.stop();
+  },
+
+  /** Each wallet is a card in its own color, and any balance stays readable inside it. */
+  async walletCards() {
+    const server = await serve();
+    const { page, context } = await open(server, "walletCards", {
+      date: "2026-01-05T09:00:00",
+    });
+    // The backup these checks load counts everything as cash, so the other wallets are filled by hand.
+    // Spending more than there was takes Cash below zero.
+    await load(
+      page,
+      plan,
+      [expense("e", "2026-01-05", 987_654_321)],
+      [money("i", "2026-01-05", 124_550)],
+    );
+    await tab(page, "Money");
+    const cards = page.locator("[data-wallet]");
+    const sheet = page.getByRole("dialog");
+    const fill = async (wallet, digits) => {
+      await page.locator(`[data-wallet=${wallet}]`).click();
+      await sheet.getByText(`How much is in ${wallet}?`).waitFor();
+      await type(page, digits);
+      await sheet.getByRole("button", { name: "Update balance" }).click();
+      await sheet.waitFor({ state: "hidden" });
+    };
+    await fill("GCash", "850");
+    await fill("Maya", "9999999.99");
+    await page.locator("[data-wallet=Cash]").getByText("Below zero").waitFor();
+    assert.equal(await page.getByText("Below zero").count(), 1);
+
+    const contrast = await cards.evaluateAll((list) =>
+      list.map((card) => {
+        const [r, g, b] = getComputedStyle(card)
+          .backgroundColor.match(/\d+/g)
+          .map((c) => c / 255)
+          .map((c) =>
+            c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+          );
+        return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+      }),
+    );
+    assert.equal(contrast.length, 4);
+    assert.ok(
+      contrast.every((c) => c >= 4.5),
+      `white is readable on every card: ${contrast}`,
+    );
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await shot(page, "65-wallet-cards");
+    for (const [width, scheme] of [
+      [320, "light"],
+      [390, "dark"],
+    ]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.waitForTimeout(200);
+      await shot(page, `66-wallet-cards-${width}`);
+      const outside = await cards.evaluateAll((list) =>
+        list.flatMap((card) => {
+          const box = card.getBoundingClientRect();
+          // Only what holds text. A picture has none to measure.
+          return [...card.querySelectorAll("*")]
+            .filter((e) => e.textContent.trim())
+            .filter((e) => {
+              const text = document.createRange();
+              text.selectNodeContents(e);
+              const { left, right, bottom } = text.getBoundingClientRect();
+              return (
+                left < box.left || right > box.right - 6 || bottom > box.bottom
+              );
+            })
+            .map((e) => e.textContent);
+        }),
+      );
+      assert.deepEqual(outside, [], `text leaves its card at ${width}px`);
+      assert.ok(await fitsAcross(page), `Money scrolls sideways at ${width}px`);
+    }
+    await context.close();
+    await server.stop();
+  },
+
+  /** The scene behind Yuki follows the clock while the app stays open, and gives way to red when money is overspent. */
+  async scenery() {
+    const server = await serve();
+    const { page, context } = await open(server, "scenery", {
+      date: "2026-01-05T06:00:00",
+    });
+    await load(page, plan, []);
+    const scene = page.locator("[data-scene]");
+    for (const [hour, name] of [
+      ["08", "morning"],
+      ["12", "day"],
+      ["17", "sunset"],
+      ["21", "night"],
+    ]) {
+      await page.clock.setSystemTime(
+        new Date(`2026-01-05T${hour}:00:00+08:00`),
+      );
+      await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+      await page.locator(`[data-scene=${name}]`).waitFor();
+      assert.equal(await scene.count(), 1);
+      assert.equal(await scene.getAttribute("aria-hidden"), "true");
+      await bubbleShown(page);
+      await shot(page, `67-scene-${name}`);
+    }
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot(page, "68-scene-dark");
+    await page.setViewportSize({ width: 320, height: 640 });
+    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    await shot(page, "69-scene-small");
+    await load(page, plan, [expense("a", "2026-01-05", 15000)]);
+    await page.locator("[data-alarm]").waitFor();
+    assert.equal(await scene.count(), 0, "red replaces the scene");
+    await shot(page, "70-scene-over");
+    await context.close();
+    await server.stop();
+  },
+
+  /** The bar and the round buttons are glass. Their icons stay readable over the most colorful part of the app. */
+  async glass() {
+    const server = await serve();
+    // Short enough for the wallet cards to pass under the bar.
+    const { page, context } = await open(server, "glass", {
+      date: "2026-01-05T09:00:00",
+      height: 460,
+    });
+    await load(page, plan, [expense("a", "2026-01-05", 5000)]);
+    await tab(page, "Money");
+    await page.waitForTimeout(3500); // the message about the backup is gone
+    assert.equal(
+      await page.evaluate(
+        () =>
+          [...document.querySelectorAll("*")].filter(
+            (e) =>
+              getComputedStyle(e).backdropFilter.includes("blur") &&
+              !e.parentElement.closest(".glass"),
+          ).length,
+      ),
+      3,
+      "the bar, the chat button and Settings are glass, and none is inside another",
+    );
+    const bar = page.locator("[data-bar]");
+    const light = ([r, g, b]) => {
+      const [x, y, z] = [r, g, b]
+        .map((c) => c / 255)
+        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+    };
+    for (const scheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      const worst = { ratio: 99 };
+      for (const scroll of [0, 40, 80, 120, 700]) {
+        await page.evaluate((y) => window.scrollTo(0, y), scroll);
+        const icons = await bar.locator("nav button").evaluateAll((list) =>
+          list.map((button) => {
+            const { x, y, width, height } = button
+              .querySelector("svg")
+              .getBoundingClientRect();
+            const color = getComputedStyle(button).color.match(/\d+/g);
+            return { x, y, width, height, color: color.map(Number) };
+          }),
+        );
+        // What is behind the icons, without the icons themselves.
+        const image = await page.screenshot({
+          style: "nav svg { visibility: hidden }",
+        });
+        for (const { color, ...box } of icons) {
+          const { data, info } = await sharp(image)
+            .extract({
+              left: Math.round(box.x * 2),
+              top: Math.round(box.y * 2),
+              width: Math.round(box.width * 2),
+              height: Math.round(box.height * 2),
+            })
+            .raw()
+            .toBuffer({ resolveWithObject: true });
+          for (let i = 0; i < data.length; i += info.channels) {
+            const [a, b] = [light(color), light(data.subarray(i, i + 3))];
+            const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+            if (ratio < worst.ratio) Object.assign(worst, { ratio, scroll });
+          }
+        }
+        if (scroll === 40) await shot(page, `71-glass-${scheme}`);
+      }
+      console.log(
+        `      weakest icon on the glass, ${scheme}: ${worst.ratio.toFixed(2)} at ${worst.scroll}px`,
+      );
+      assert.ok(worst.ratio >= 3, `icons are readable in ${scheme}`);
+    }
     await context.close();
     await server.stop();
   },

@@ -9,7 +9,7 @@ export function FitText({
   min,
   className = "",
 }: {
-  as?: "h1" | "p";
+  as?: "h1" | "p" | "span";
   text: string;
   max: number;
   min: number;

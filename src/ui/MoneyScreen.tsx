@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { sum } from "../core/budget";
 import { formatDay } from "../core/dates";
@@ -29,6 +30,7 @@ import {
   setPlan,
   type ReserveList,
 } from "../db";
+import { FitText } from "./FitText";
 import { Goals } from "./Goals";
 import {
   AddIcon,
@@ -48,7 +50,7 @@ import { Section } from "./Section";
 import { UntilPicker } from "./UntilPicker";
 import { useOnce } from "./useOnce";
 import { UtangSection } from "./Utang";
-import { WalletBadge } from "./wallets";
+import { WALLET_COLOR, WalletBadge } from "./wallets";
 
 interface Props {
   data: AppData;
@@ -204,24 +206,33 @@ function Wallets({
         Total, including money you set aside. Tap a wallet to enter what it
         really has.
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-x-4">
+      <div className="mt-3 grid grid-cols-2 gap-2.5">
         {WALLETS.map((wallet) => (
-          <button
+          <motion.button
             key={wallet}
             type="button"
+            data-wallet={wallet}
+            whileTap={{ scale: 0.97 }}
             onClick={() => onWallet(wallet)}
-            className="flex min-w-0 items-center gap-2.5 rounded-2xl py-2 text-left"
+            style={{ background: WALLET_COLOR[wallet] }}
+            className="flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-[18px] p-3 text-left text-white"
           >
-            <WalletBadge wallet={wallet} />
-            <span className="min-w-0">
-              <span className="block text-sm text-soft">{wallet}</span>
-              <span
-                className={`block font-display font-bold break-words ${balances[wallet] < 0 ? "text-bad" : ""}`}
-              >
-                {formatMoney(balances[wallet])}
-              </span>
+            <span className="flex items-center gap-2 font-semibold">
+              <WalletBadge wallet={wallet} small /> {wallet}
             </span>
-          </button>
+            <span className="block w-full">
+              {balances[wallet] < 0 && (
+                <span className="block text-sm">Below zero</span>
+              )}
+              <FitText
+                as="span"
+                text={formatMoney(balances[wallet])}
+                max={22}
+                min={13}
+                className="block leading-tight font-display font-bold break-words"
+              />
+            </span>
+          </motion.button>
         ))}
       </div>
       <button type="button" onClick={onTransfer} className={wideButton}>

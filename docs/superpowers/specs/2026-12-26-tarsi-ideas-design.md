@@ -43,6 +43,12 @@ so these are the parts that were missing and fit one student, offline, with mone
 - When Yuki is worried, the band is plain red as before.
 - It is decoration: hidden from screen readers, and it does not move.
 
+**Glass** (asked for in chat while the rest was being built: "make it glassy too like in tarsi")
+
+- The bar at the bottom, the chat button and Settings are clear, blurred glass with a bright edge, in light and dark. The plus button
+  stays solid orange, because it is the main button. Cards, forms and Yuki's bubble stay solid.
+- Icons stay at least 3:1 on it, even over the wallet cards.
+
 ## Our calls
 
 - Morning is 5 to 9, day 9 to 16, sunset 16 to 19, and night the rest.

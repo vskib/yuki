@@ -3,7 +3,7 @@ import { toLocalDate } from "../core/dates";
 
 /** Something read from the clock. Updates when the app is reopened and as time passes.
  *  `read` must be a function that stays the same between renders. */
-export function useClock(read: (now: Date) => string): string {
+export function useClock<T extends string>(read: (now: Date) => T): T {
   const [value, setValue] = useState(() => read(new Date()));
   useEffect(() => {
     const check = () => setValue(read(new Date()));
