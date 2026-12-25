@@ -59,6 +59,7 @@
 - The bar at the bottom is a rounded pill that floats above the page, as wide as the cards. It is solid and shows only icons; the tab
   names are there for screen readers. A round chat button floats above the add button on every tab once money has been added.
   One highlight glides between the tabs, with a CSS transition so it stays smooth while the next tab renders.
+  The icons change color at once, without fading.
   The new page makes a short slide the same way, without fading.
 - Today says each number once: what is safe to spend, how much of today's limit is used, and what is left until the last day. Yuki only
   names an amount when something is wrong. Today's expenses come right after.
@@ -76,6 +77,10 @@
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
   the phone. It is stored apart from the plan, is part of backups, and is kept when an imported backup has none.
 - On Today, Yuki's bubble greets by nickname and time of day, above the budget message.
+- The date and the greeting get smaller when they are a little too wide for one line (`src/ui/FitText.tsx`). They wrap only when they
+  would become too small to read.
+- The manifest's `theme_color` is the light page color, because Android also paints the bar with its own buttons in it. It is one
+  fixed color, so it cannot follow the dark theme.
 - A six-step tour led by Yuki opens on its own only when there are no records and it has not been seen.
   It can be replayed from Settings.
 - A backup reminder shows on Today when there are new records and the last backup is a week old. The

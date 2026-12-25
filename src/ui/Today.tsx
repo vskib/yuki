@@ -18,6 +18,7 @@ import { BackupReminder } from "./BackupReminder";
 import { CATEGORY_STYLE } from "./categories";
 import { CAT_NAME } from "./catArt";
 import { ExpenseList } from "./ExpenseList";
+import { FitText } from "./FitText";
 import {
   AddIcon,
   CalendarIcon,
@@ -81,10 +82,17 @@ export function Today({
       <header
         className={`flex items-start justify-between gap-2 pl-5 ${waiting ? "flex-wrap pr-[120px]" : "pr-[68px]"}`}
       >
-        <div>
-          <h1 className="text-[28px] leading-tight font-bold">
-            {formatDay(today)}
-          </h1>
+        {/* As tall as the buttons beside it. With the update button there, the streak goes on a row of its own. */}
+        <div
+          className={`min-h-11 min-w-0 content-center ${waiting ? "basis-full" : "flex-1"}`}
+        >
+          <FitText
+            as="h1"
+            text={formatDay(today)}
+            max={28}
+            min={16}
+            className="leading-tight font-bold"
+          />
           {budget.status === "active" && (
             <p className="text-soft">
               {budget.daysLeft === 1
@@ -137,13 +145,16 @@ export function Today({
             {CAT_NAME}
           </p>
           {data.nickname && (
-            <p className="relative leading-snug font-semibold break-words">
-              {hello}, {data.nickname}!
-            </p>
+            <FitText
+              text={`${hello}, ${data.nickname}!`}
+              max={15}
+              min={13.5}
+              className="relative leading-snug font-semibold break-words"
+            />
           )}
           <p
             role="status"
-            className={`relative leading-snug font-semibold ${worried ? "text-bad" : ""}`}
+            className={`relative text-[15px] leading-snug font-semibold ${worried ? "text-bad" : ""}`}
           >
             {message.text}
           </p>

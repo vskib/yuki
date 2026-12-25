@@ -289,7 +289,7 @@ export function App() {
                   aria-label={label}
                   aria-current={on ? "page" : undefined}
                   onClick={() => go(id)}
-                  className={`relative grid flex-1 place-items-center transition-colors duration-200 ${on ? "text-accent" : "text-soft"}`}
+                  className={`relative grid flex-1 place-items-center ${on ? "text-accent" : "text-soft"}`}
                 >
                   <PopIcon icon={icon} size={26} />
                 </button>

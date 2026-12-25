@@ -172,6 +172,14 @@ const shot = async (page, name) => {
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/${name}.png` });
 };
+/** Whether a text is on one line and not cut off. */
+const onOneLine = (locator) =>
+  locator.evaluate((e) => {
+    const text = document.createRange();
+    text.selectNodeContents(e);
+    const tops = [...text.getClientRects()].map((r) => Math.round(r.top));
+    return new Set(tops).size === 1 && e.scrollWidth <= e.clientWidth;
+  });
 const bubbleShown = async (page) => {
   const opacity = () =>
     page.evaluate(
@@ -1065,11 +1073,14 @@ const scenarios = {
       ["28", "29", "30"].map((d) => expense(d, `2026-09-${d}`, 1000)),
       [money("i", "2026-09-28", 100000)],
     );
-    for (const width of [320, 390]) {
+    for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 640 });
-      const heading = await page
-        .getByRole("heading", { name: "Wednesday, September 30" })
-        .boundingBox();
+      const date = page.getByRole("heading", {
+        name: "Wednesday, September 30",
+      });
+      if (width >= 360)
+        assert.ok(await onOneLine(date), `the longest date fits at ${width}px`);
+      const heading = await date.boundingBox();
       const streak = await page
         .getByText("days in a row logged")
         .locator("..")
@@ -1085,6 +1096,44 @@ const scenarios = {
       assert.ok(await fitsAcross(page), `Today scrolls sideways at ${width}px`);
       await shot(page, `38-long-date-${width}`);
     }
+    await context.close();
+    await server.stop();
+  },
+
+  /** Text that is only a little too wide gets smaller instead of breaking onto a second line. */
+  async narrowPhone() {
+    const server = await serve();
+    const { page, context } = await open(server, "narrowPhone", {
+      date: "2026-12-26T14:00:00",
+      width: 360,
+      height: 760,
+      nickname: "James",
+    });
+    const date = page.getByRole("heading", { name: "Saturday, December 26" });
+    const hello = page.getByText("Good afternoon, James!");
+    for (const width of [360, 390, 360]) {
+      await page.setViewportSize({ width, height: 760 });
+      await bubbleShown(page);
+      assert.ok(await onOneLine(date), `the date fits at ${width}px`);
+      assert.ok(await onOneLine(hello), `the greeting fits at ${width}px`);
+      const gap = await page.evaluate(
+        () =>
+          document
+            .querySelector('[aria-label="Budget status"] [role=status]')
+            .parentElement.getBoundingClientRect().top -
+          document
+            .querySelector("[aria-label=Settings]")
+            .getBoundingClientRect().bottom,
+      );
+      assert.ok(gap >= 12, `the bubble is ${gap}px from the buttons`);
+      assert.ok(await fitsAcross(page), `Today scrolls sideways at ${width}px`);
+    }
+    await shot(page, "41-narrow-phone");
+    // Android colors the bar with its own buttons from the manifest, so it has to match the page.
+    const manifest = JSON.parse(
+      await readFile(join("dist", "manifest.webmanifest"), "utf8"),
+    );
+    assert.equal(manifest.theme_color, "#e2e6ee");
     await context.close();
     await server.stop();
   },
@@ -2031,6 +2080,11 @@ const scenarios = {
       assert.ok(clear, `the button covers nothing on ${name}`);
       assert.ok(await fitsAcross(page), `${name} scrolls sideways`);
     }
+    await page.setViewportSize({ width: 360, height: 760 });
+    assert.ok(
+      await onOneLine(page.getByRole("heading", { level: 1 })),
+      "the date fits beside the update button",
+    );
     await shot(page, "36-update-button");
     await button.click();
     await popup.waitFor();
@@ -2370,6 +2424,18 @@ const scenarios = {
         (await middle(nav.getByRole("button", { name })));
       assert.ok(Math.abs(off) < 1, `the highlight misses ${name} by ${off}px`);
     }
+    // The icons change color at once. Only the highlight moves.
+    const fading = await page.evaluate(() => {
+      const names = new Set();
+      document.querySelectorAll("nav button, nav button *").forEach(
+        (e) =>
+          getComputedStyle(e)
+            .transitionDuration.split(", ")
+            .some((time) => parseFloat(time) > 0) && names.add(e.tagName),
+      );
+      return [...names];
+    });
+    assert.deepEqual(fading, [], "the icons in the bar do not fade");
     // The page slides in the same way as the highlight, and never makes the screen scroll sideways.
     for (const [name, side] of [
       ["Money", 1],
