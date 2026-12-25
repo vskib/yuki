@@ -1,8 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { History as HistoryIcon, House, LayoutDashboard, MessageCircle, Plus, Settings as SettingsIcon, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
-import { useRegisterSW } from 'virtual:pwa-register/react'
 import { highestBadge, outfitToWear, streakBadges, type Outfit } from './core/badges'
 import type { Expense, ExpenseFields, Goal, Income, Reserve, Wallet as WalletName } from './core/types'
 import { getSnapshot } from './db'
@@ -11,6 +9,7 @@ import { Dashboard } from './ui/Dashboard'
 import { ExpenseForm } from './ui/ExpenseSheet'
 import { GoalForm, NewGoalForm } from './ui/Goals'
 import { History } from './ui/History'
+import { AddIcon, ChatIcon, DashboardIcon, HistoryIcon, HomeIcon, SettingsIcon, WalletIcon, type Icon } from './ui/icons'
 import { IncomeForm } from './ui/IncomeSheet'
 import { MoneyScreen } from './ui/MoneyScreen'
 import { NicknameScreen } from './ui/Nickname'
@@ -19,7 +18,6 @@ import { PopIcon } from './ui/PopIcon'
 import { Settings } from './ui/Settings'
 import { Sheet } from './ui/Sheet'
 import { Today } from './ui/Today'
-import { useToast } from './ui/Toast'
 import { Tour } from './ui/Tour'
 import { markTourSeen, tourSeen } from './ui/tourSeen'
 import { BalanceForm, TransferForm } from './ui/WalletSheets'
@@ -27,11 +25,11 @@ import { useToday } from './ui/useToday'
 
 type Tab = 'today' | 'dashboard' | 'history' | 'money'
 type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve; start?: ExpenseFields; fromChat?: boolean } | { kind: 'chat' } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' } | { kind: 'goal'; id?: string }
-const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
-  { id: 'today', label: 'Today', icon: House },
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+const TABS: { id: Tab; label: string; icon: Icon }[] = [
+  { id: 'today', label: 'Today', icon: HomeIcon },
+  { id: 'dashboard', label: 'Dashboard', icon: DashboardIcon },
   { id: 'history', label: 'History', icon: HistoryIcon },
-  { id: 'money', label: 'Money', icon: Wallet },
+  { id: 'money', label: 'Money', icon: WalletIcon },
 ]
 
 export function App() {
@@ -51,10 +49,6 @@ export function App() {
   const expenses = data?.expenses
   const { best, badges } = useMemo(() => streakBadges(expenses ?? [], today), [expenses, today])
   const wearing = outfitToWear(badges, choice)
-  const toast = useToast()
-  const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
-    onOfflineReady: () => toast('Ready to use offline'),
-  })
 
   useEffect(() => {
     void navigator.storage?.persist?.().catch(() => {})
@@ -99,12 +93,6 @@ export function App() {
   return (
     <OutfitContext value={wearing}>
       <div className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? 'pb-[calc(env(safe-area-inset-bottom)+176px)]' : 'pb-[calc(env(safe-area-inset-bottom)+120px)]'}`}>
-        {needRefresh && (
-          <div role="status" className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl bg-tint py-2 pr-2 pl-4 font-semibold">
-            A new version is ready.
-            <button type="button" onClick={() => void updateServiceWorker()} className="h-11 rounded-full bg-collar px-5 font-bold text-collar-ink">Update</button>
-          </div>
-        )}
         <main className="relative">
           <motion.button
             type="button"
@@ -144,7 +132,7 @@ export function App() {
                 onClick={openChat}
                 className="absolute right-[22px] bottom-full mb-2.5 grid size-14 place-items-center rounded-full border border-line bg-card text-accent shadow-soft"
               >
-                <PopIcon icon={MessageCircle} size={26} strokeWidth={2.4} />
+                <PopIcon icon={ChatIcon} size={26} />
               </motion.button>
             )}
             <nav aria-label="Main" className="flex h-[68px] flex-1 rounded-full border border-line bg-card p-1.5 shadow-soft">
@@ -173,7 +161,7 @@ export function App() {
               onClick={() => show({ kind: 'expense' })}
               className="grid size-[68px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink shadow-soft"
             >
-              <PopIcon icon={Plus} size={30} strokeWidth={2.6} />
+              <PopIcon icon={AddIcon} size={30} />
             </motion.button>
           </div>
         </div>
@@ -190,6 +178,7 @@ export function App() {
               onPay={(bill, start) => show({ kind: 'expense', bill, start, fromChat: true })}
               onAddMoney={addMoney}
               onMove={() => show({ kind: 'transfer' })}
+              onChooseDay={() => { go('today'); close() }}
               onKeypad={() => show({ kind: 'expense' })}
             />
           )}

@@ -1,10 +1,10 @@
-import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { isCounted, sum } from '../core/budget'
 import { addDays, formatDay } from '../core/dates'
 import { centavosToInput, formatMoney } from '../core/money'
 import { CATEGORIES, WALLETS, type AppData, type Expense } from '../core/types'
 import { ExpenseList } from './ExpenseList'
+import { SearchIcon } from './icons'
 import { Mascot } from './Mascot'
 
 const PAGE = 30
@@ -57,7 +57,7 @@ export function History({ data: { incomes, expenses }, today, onEdit }: { data: 
         <div className="mt-3 grid grid-cols-3 gap-2">
           <label className="relative col-span-3">
             <span className="sr-only">Search expenses</span>
-            <Search size={18} aria-hidden className="absolute top-[15px] left-3.5 text-soft" />
+            <SearchIcon size={18} className="absolute top-[15px] left-3.5 text-soft" />
             <input type="search" placeholder="Search a note or amount" value={search} maxLength={60} onChange={(e) => setSearch(e.target.value)} className="field !bg-card !pl-10 shadow-soft" />
           </label>
           <select aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="field min-w-0 !bg-card !px-2 shadow-soft">

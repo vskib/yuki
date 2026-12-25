@@ -1,4 +1,3 @@
-import { CalendarCheck, CalendarClock, Flame, Gauge, HandCoins, Hourglass, Info, Plus, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo } from 'react'
 import { computeBudget, isCounted, overspend, sum, type Budget } from '../core/budget'
@@ -13,6 +12,7 @@ import { BackupReminder } from './BackupReminder'
 import { CATEGORY_STYLE } from './categories'
 import { CAT_NAME } from './catArt'
 import { ExpenseList } from './ExpenseList'
+import { AddIcon, CalendarIcon, CashIcon, InfoIcon, LimitIcon, StreakIcon, WaitingIcon, WalletIcon, type Icon } from './icons'
 import { Mascot } from './Mascot'
 import { UntilEditor } from './MoneyScreen'
 import { PopIcon } from './PopIcon'
@@ -55,7 +55,7 @@ export function Today({ data, today, onEdit, onAddMoney, badges, onBadges }: Pro
         </div>
         {days > 1 && (
           <button type="button" onClick={onBadges} className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-tint px-3 font-display font-bold text-accent">
-            <PopIcon icon={Flame} size={20} pop={days} /> {days}
+            <PopIcon icon={StreakIcon} size={20} pop={days} /> {days}
             <span className="sr-only">days in a row logged. See badges</span>
           </button>
         )}
@@ -83,7 +83,7 @@ export function Today({ data, today, onEdit, onAddMoney, badges, onBadges }: Pro
         {newBadge && <NewBadge key={newBadge.days} badge={newBadge} onSee={onBadges} />}
         {budget.status !== 'no-money' && <Numbers budget={budget} />}
         {budget.status === 'no-date' && (
-          <Section icon={CalendarClock} title="Make it last until">
+          <Section icon={CalendarIcon} title="Make it last until">
             <UntilEditor until={plan?.until ?? null} today={today} />
           </Section>
         )}
@@ -92,11 +92,11 @@ export function Today({ data, today, onEdit, onAddMoney, badges, onBadges }: Pro
           onClick={onAddMoney}
           className={`flex w-full items-center justify-center gap-2 rounded-full font-display text-lg font-bold ${budget.status === 'no-money' ? 'h-14 bg-collar text-collar-ink' : 'h-12 bg-tint text-accent'}`}
         >
-          <PopIcon icon={HandCoins} pop={incomes.length} /> Add money
+          <PopIcon icon={CashIcon} pop={incomes.length} /> Add money
         </button>
 
         {recap && (
-          <Section icon={CalendarCheck} title="Your week so far">
+          <Section icon={CalendarIcon} title="Your week so far">
             <p className="font-display text-3xl font-bold break-words">{formatMoney(recap.total)}</p>
             <p className="text-sm text-soft">spent since Monday</p>
             <p className="mt-2 font-semibold break-words">{recapSays(recap)}</p>
@@ -122,7 +122,7 @@ export function Today({ data, today, onEdit, onAddMoney, badges, onBadges }: Pro
                   </span>
                   <span className="truncate">{pick.note || pick.category}</span>
                   <span className="font-display text-soft">{formatMoney(pick.amount)}</span>
-                  <Plus size={16} aria-hidden className="shrink-0 text-accent" />
+                  <AddIcon size={16} className="shrink-0 text-accent" />
                 </motion.button>
               ))}
             </div>
@@ -141,7 +141,7 @@ export function Today({ data, today, onEdit, onAddMoney, badges, onBadges }: Pro
           )}
           {todays.length > 0 && !isCounted(today, incomes) && (
             <p className="flex gap-2 px-2 pb-2 text-sm text-soft">
-              <Info size={18} className="mt-0.5 shrink-0" /> You haven't added any money yet, so these are kept but not counted.
+              <InfoIcon size={18} className="mt-0.5 shrink-0" /> You haven't added any money yet, so these are kept but not counted.
             </p>
           )}
         </section>
@@ -185,19 +185,19 @@ function Numbers({ budget }: { budget: Exclude<Budget, { status: 'no-money' }> }
 
       {active && (
         <div className="grid grid-cols-2 gap-4">
-          <Tile icon={Wallet} label="Money left" value={formatMoney(active.moneyLeft)} bad={active.moneyLeft < 0} />
-          <Tile icon={Gauge} label="Today's limit" value={formatMoney(Math.max(0, active.dailyLimit))} />
+          <Tile icon={WalletIcon} label="Money left" value={formatMoney(active.moneyLeft)} bad={active.moneyLeft < 0} />
+          <Tile icon={LimitIcon} label="Today's limit" value={formatMoney(Math.max(0, active.dailyLimit))} />
         </div>
       )}
       {active && (
         <p className="flex gap-2 px-2 text-sm text-soft">
-          <Info size={18} className="mt-0.5 shrink-0" />
+          <InfoIcon size={18} className="mt-0.5 shrink-0" />
           Counts only money that has arrived, spread until {formatDay(active.until)}.
         </p>
       )}
       {budget.waiting > 0 && (
         <p className="flex gap-2 px-2 text-sm text-soft">
-          <Hourglass size={18} className="mt-0.5 shrink-0" />
+          <WaitingIcon size={18} className="mt-0.5 shrink-0" />
           Still waiting for {formatMoney(budget.waiting)}. Not counted yet.
         </p>
       )}
@@ -205,7 +205,7 @@ function Numbers({ budget }: { budget: Exclude<Budget, { status: 'no-money' }> }
   )
 }
 
-function Tile({ icon, label, value, bad }: { icon: LucideIcon; label: string; value: string; bad?: boolean }) {
+function Tile({ icon, label, value, bad }: { icon: Icon; label: string; value: string; bad?: boolean }) {
   return (
     <section className="rounded-[26px] bg-card p-4 shadow-soft">
       <span className="grid size-10 place-items-center rounded-2xl bg-tint text-accent">

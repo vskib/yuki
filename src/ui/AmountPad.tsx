@@ -1,6 +1,6 @@
-import { Delete } from 'lucide-react'
 import { motion } from 'motion/react'
 import { pressKey } from '../core/keypad'
+import { BackspaceIcon } from './icons'
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back']
 
@@ -48,7 +48,7 @@ export function Keypad({ value, onChange }: Props) {
           onClick={() => onChange(pressKey(value, key))}
           className="grid h-[50px] place-items-center rounded-2xl bg-well font-display text-2xl font-semibold"
         >
-          {key === 'back' ? <Delete size={24} /> : key}
+          {key === 'back' ? <BackspaceIcon size={24} /> : key}
         </motion.button>
       ))}
     </div>

@@ -23,7 +23,7 @@ function apply() {
   const dark = isDark(current, matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   // The phone's status bar.
-  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', dark ? '#0c0e18' : '#f6f7f9'))
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.setAttribute('content', dark ? '#0c0e18' : '#e2e6ee'))
 }
 
 export function chooseTheme(choice: ThemeChoice) {

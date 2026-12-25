@@ -11,7 +11,7 @@
 ## Structure
 - `src/core`: money, dates, budget, insights, forms, backup. No React, no database.
 - `src/db.ts`: Dexie. `expenses` and `incomes` tables plus one plan record. Import replaces all of them in one transaction.
-- `src/ui`: screens, using Radix (dialogs), Motion (icon pops) and Lucide (icons).
+- `src/ui`: screens, using Radix (dialogs), Motion (icon pops) and Ionicons (icons, drawn by `src/ui/icons.tsx`).
 
 ## Decisions beyond the spec
 - Changed from the original spec on request: no semester and no fixed allowance, because money arrives in
@@ -20,13 +20,15 @@
 - Leftovers and overspending carry over when more money arrives.
 - Money still being waited for is shown but never counted.
 - Paying a bill logs the expense and removes the bill in one transaction, so it cannot be counted twice.
-- When the chosen day passes, the app keeps the money and asks for a new day.
+- Adding money never asks for or changes the last day, because money comes often and the answer rarely changes. The day is chosen in
+  the Money tab. Today asks for it only when there is money but no day to use: after the first money, or once the day has passed.
 - Expenses from before the first money are kept but not counted.
 - Overspending has three cases: more than was received, into bills and savings, and today.
 - Insights compare with the earlier stretch only when all of it was tracked.
 - Version 2 plans and backups keep their bills and savings; the old schedule is dropped.
 - Backups are rebuilt field by field, so unknown fields are dropped.
-- App updates ask before reloading.
+- App updates ask before reloading. The app looks for one each time it is returned to, and every hour while open, because one on the
+  home screen is rarely started again. The message sits on top of everything, the lock screen included. "Later" hides it until the next look.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the

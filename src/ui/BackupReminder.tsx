@@ -1,7 +1,7 @@
-import { DatabaseBackup } from 'lucide-react'
 import { useState } from 'react'
 import type { AppData } from '../core/types'
 import { backupFile, backupIsDue, download, lastBackupDay, markBackedUp, snoozeReminder } from './backupFile'
+import { BackupIcon } from './icons'
 import { PopIcon } from './PopIcon'
 import { useToast } from './Toast'
 
@@ -23,7 +23,7 @@ export function BackupReminder({ data, today }: { data: AppData; today: string }
   return (
     <section aria-label="Backup reminder" className="rounded-[26px] bg-card p-4 shadow-soft">
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-tint text-accent"><PopIcon icon={DatabaseBackup} size={20} /></span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-tint text-accent"><PopIcon icon={BackupIcon} size={20} /></span>
         <div>
           <p className="font-semibold">{lastBackupDay() ? "It's been a while since your last backup" : "You haven't made a backup yet"}</p>
           <p className="text-sm text-soft">Your records exist only on this phone.</p>

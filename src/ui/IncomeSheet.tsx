@@ -1,15 +1,14 @@
 import { motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
 import { computeBudget } from '../core/budget'
-import { addDays } from '../core/dates'
-import { MAX_NOTE, validateIncome, validateUntil, type Errors } from '../core/forms'
+import { formatDay } from '../core/dates'
+import { MAX_NOTE, validateIncome, type Errors } from '../core/forms'
 import { centavosToInput, formatMoney } from '../core/money'
-import { EMPTY_PLAN, type AppData, type Income, type Reserve, type Wallet } from '../core/types'
+import type { AppData, Income, Reserve, Wallet } from '../core/types'
 import { addIncome, deleteIncome, updateIncome } from '../db'
 import { AmountInput, Keypad } from './AmountPad'
 import { Confirm } from './Confirm'
 import { SheetHeader } from './Sheet'
-import { UntilPicker } from './UntilPicker'
 import { useOnce } from './useOnce'
 import { WalletPicker } from './wallets'
 
@@ -28,7 +27,6 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
   const [note, setNote] = useState(income?.note ?? waiting?.name ?? '')
   const [wallet, setWallet] = useState<Wallet>(income?.wallet ?? data.incomes[0]?.wallet ?? 'Cash')
   const [pickedDate, setPickedDate] = useState<string | null>(income?.date ?? null)
-  const [until, setUntil] = useState(data.plan?.until && data.plan.until >= today ? data.plan.until : addDays(today, 6))
   const [errors, setErrors] = useState<Errors>({})
   const [confirming, setConfirming] = useState(false)
   const once = useOnce()
@@ -41,19 +39,16 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
   }
 
   const fields = validateIncome({ amount, note, date, wallet }, today)
-  const last = validateUntil(until, today)
   const preview =
-    !income && fields.ok && last.ok
-      ? computeBudget({ ...data, plan: { ...(data.plan ?? EMPTY_PLAN), until }, incomes: [...data.incomes, { ...fields.value, id: 'preview', createdAt: 0 }] }, today)
+    !income && fields.ok
+      ? computeBudget({ ...data, incomes: [...data.incomes, { ...fields.value, id: 'preview', createdAt: 0 }] }, today)
       : null
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (!fields.ok || (!income && !last.ok)) {
-      return setErrors({ ...(fields.ok ? {} : fields.errors), ...(income || last.ok ? {} : last.errors) })
-    }
+    if (!fields.ok) return setErrors(fields.errors)
     if (income) void once(() => updateIncome(income.id, fields.value), 'Money updated', onClose)
-    else void once(() => addIncome(fields.value, { until, waitingId: waiting?.id }), 'Money added', onClose)
+    else void once(() => addIncome(fields.value, waiting?.id), 'Money added', onClose)
   }
 
   return (
@@ -80,13 +75,9 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
       {errors.date && <p className="mt-1.5 text-sm font-semibold text-bad">{errors.date}</p>}
 
       {!income && (
-        <section className="mt-4">
-          <h3 className="mb-2 font-bold">Make all your money last</h3>
-          <UntilPicker value={until} today={today} onChange={(value) => { setUntil(value); clear('until') }} error={errors.until} />
-          <p className="mt-2 min-h-6 text-center font-semibold text-accent" aria-live="polite">
-            {preview?.status === 'active' && preview.dailyLimit > 0 && `About ${formatMoney(preview.dailyLimit)} a day for ${preview.daysLeft} day${preview.daysLeft === 1 ? '' : 's'}`}
-          </p>
-        </section>
+        <p className="mt-3 min-h-6 text-center font-semibold text-accent" aria-live="polite">
+          {preview?.status === 'active' && preview.dailyLimit > 0 && `About ${formatMoney(preview.dailyLimit)} ${preview.daysLeft === 1 ? 'for today, the last day' : `a day until ${formatDay(preview.until, 'short')}`}`}
+        </p>
       )}
 
       <Keypad value={amount} onChange={changeAmount} />

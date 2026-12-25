@@ -1,4 +1,3 @@
-import { ArrowLeftRight, CalendarClock, Check, HandCoins, Hourglass, PiggyBank, Plus, ReceiptText, Trash2, Wallet as WalletIcon, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { sum } from '../core/budget'
 import { formatDay } from '../core/dates'
@@ -8,6 +7,7 @@ import { EMPTY_PLAN, WALLETS, type AppData, type Goal, type Income, type Reserve
 import { walletBalances } from '../core/wallets'
 import { addReserve, deleteTransfer, removeReserve, setPlan, type ReserveList } from '../db'
 import { Goals } from './Goals'
+import { AddIcon, BillIcon, CalendarIcon, CashIcon, CheckIcon, DeleteIcon, MoveIcon, SavingsIcon, WaitingIcon, WalletIcon, type Icon } from './icons'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
 import { UntilPicker } from './UntilPicker'
@@ -39,7 +39,7 @@ export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, o
 
       <Wallets data={data} today={today} onWallet={onWallet} onTransfer={onTransfer} />
 
-      <Section icon={HandCoins} title="Money you got">
+      <Section icon={CashIcon} title="Money you got">
         {data.incomes.length === 0 && <p className="text-soft">Add money on the day it reaches you, in any amount. Leftovers carry over.</p>}
         <ul>
           {data.incomes.slice(0, all ? undefined : SHORT_LIST).map((income) => (
@@ -59,19 +59,19 @@ export function MoneyScreen({ data, today, onAddMoney, onEditMoney, onArrived, o
           <button type="button" onClick={() => setAll(true)} className="h-11 w-full font-semibold text-accent">Show all {data.incomes.length}</button>
         )}
         <button type="button" onClick={onAddMoney} className={wideButton}>
-          <PopIcon icon={Plus} size={20} pop={data.incomes.length} /> Add money
+          <PopIcon icon={AddIcon} size={20} pop={data.incomes.length} /> Add money
         </button>
       </Section>
 
-      <Section icon={CalendarClock} title="Make it last until">
+      <Section icon={CalendarIcon} title="Make it last until">
         <UntilEditor until={plan.until} today={today} />
       </Section>
 
-      <Reserves list="waiting" items={plan.waiting} icon={Hourglass} title="Still waiting for" placeholder="2nd give" action="Arrived" onAction={onArrived}>
+      <Reserves list="waiting" items={plan.waiting} icon={WaitingIcon} title="Still waiting for" placeholder="2nd give" action="Arrived" onAction={onArrived}>
         Money you expect but don't know when. It isn't counted until you tap Arrived.
       </Reserves>
 
-      <Reserves list="setAside" items={plan.setAside} icon={ReceiptText} title="Bills to set aside" placeholder="Boarding" action="Paid" onAction={onPay}>
+      <Reserves list="setAside" items={plan.setAside} icon={BillIcon} title="Bills to set aside" placeholder="Boarding" action="Paid" onAction={onPay}>
         Held back from your daily amount. Tap Paid instead of adding an expense, so it's never counted twice.
       </Reserves>
 
@@ -101,7 +101,7 @@ function Wallets({ data, today, onWallet, onTransfer }: Pick<Props, 'data' | 'to
         ))}
       </div>
       <button type="button" onClick={onTransfer} className={wideButton}>
-        <PopIcon icon={ArrowLeftRight} size={20} pop={data.transfers.length} /> Move money between wallets
+        <PopIcon icon={MoveIcon} size={20} pop={data.transfers.length} /> Move money between wallets
       </button>
       {data.transfers.length > 0 && (
         <ul className="mt-2">
@@ -110,7 +110,7 @@ function Wallets({ data, today, onWallet, onTransfer }: Pick<Props, 'data' | 'to
               <span className="min-w-0 flex-1">{t.from} to {t.to} <span className="text-soft">{formatDay(t.date, 'short')}</span></span>
               <span className="font-display font-bold">{formatMoney(t.amount)}</span>
               <button type="button" aria-label={`Undo ${t.from} to ${t.to}, ${formatMoney(t.amount)}`} onClick={() => void once(() => deleteTransfer(t.id), 'Move undone')} className="grid size-11 place-items-center rounded-full text-bad">
-                <Trash2 size={18} />
+                <DeleteIcon size={18} />
               </button>
             </li>
           ))}
@@ -141,7 +141,7 @@ export function UntilEditor({ until, today }: { until: string | null; today: str
 interface ReservesProps {
   list: ReserveList
   items: Reserve[]
-  icon: LucideIcon
+  icon: Icon
   title: string
   placeholder: string
   action: string
@@ -178,10 +178,10 @@ function Reserves({ list, items, icon, title, placeholder, action, onAction, chi
               <span className="block font-display font-semibold text-soft">{formatMoney(item.amount)}</span>
             </span>
             <button type="button" aria-label={`${action}: ${item.name}`} onClick={() => onAction(item)} className="flex h-11 items-center gap-1.5 rounded-full bg-tint px-4 font-bold text-accent">
-              <PopIcon icon={Check} size={18} /> {action}
+              <PopIcon icon={CheckIcon} size={18} /> {action}
             </button>
             <button type="button" aria-label={`Remove ${item.name}`} onClick={() => void once(() => removeReserve(list, item.id), `${item.name} removed`)} className="grid size-11 place-items-center rounded-full text-bad">
-              <Trash2 size={18} />
+              <DeleteIcon size={18} />
             </button>
           </li>
         ))}
@@ -193,7 +193,7 @@ function Reserves({ list, items, icon, title, placeholder, action, onAction, chi
             <input aria-label={`${title}: name`} placeholder={placeholder} maxLength={MAX_NAME} value={name} aria-invalid={Boolean(errors.name)} onChange={(e) => { setName(e.target.value); setErrors({}) }} className="field min-w-0" />
             <input aria-label={`${title}: amount in pesos`} placeholder="₱0" inputMode="decimal" autoComplete="off" maxLength={16} value={amount} aria-invalid={Boolean(errors.amount)} onChange={(e) => { setAmount(e.target.value); setErrors({}) }} className="field min-w-0" />
             <button type="submit" aria-label={`Add to ${title.toLowerCase()}`} className="grid size-12 place-items-center rounded-2xl bg-collar text-collar-ink">
-              <PopIcon icon={Plus} size={22} pop={items.length} />
+              <PopIcon icon={AddIcon} size={22} pop={items.length} />
             </button>
           </div>
           {Object.values(errors).map((e) => <p key={e} className="mt-1 text-sm font-semibold text-bad">{e}</p>)}
@@ -216,7 +216,7 @@ function Savings({ saved }: { saved: number }) {
     if (result.ok) void once(() => setPlan({ savings: result.value }), 'Savings updated')
   }
   return (
-    <Section icon={PiggyBank} title="Other savings">
+    <Section icon={SavingsIcon} title="Other savings">
       <p className="text-sm text-soft">Savings without a goal, also kept out of your daily amount. Set it to 0 if you need it back.</p>
       <form onSubmit={submit} noValidate className="mt-3 grid grid-cols-[1fr_auto] gap-2">
         <input aria-label="Savings in pesos" placeholder="₱0" inputMode="decimal" autoComplete="off" maxLength={16} value={text} aria-invalid={Boolean(error)} onChange={(e) => { setText(e.target.value); setError(undefined) }} className="field min-w-0" />

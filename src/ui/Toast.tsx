@@ -1,6 +1,6 @@
-import { CircleCheck, TriangleAlert } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { AlertIcon, DoneIcon } from './icons'
 import { PopIcon } from './PopIcon'
 
 type Tone = 'good' | 'bad'
@@ -49,7 +49,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               transition={{ type: 'spring', stiffness: 480, damping: 26 }}
               className="absolute flex max-w-[calc(100%-2rem)] items-center gap-2.5 rounded-2xl bg-ink px-4 py-3 font-semibold text-page shadow-soft"
             >
-              <PopIcon icon={toast.tone === 'good' ? CircleCheck : TriangleAlert} delay={0.12} size={20} />
+              <PopIcon icon={toast.tone === 'good' ? DoneIcon : AlertIcon} delay={0.12} size={20} />
               {toast.text}
             </motion.div>
           )}

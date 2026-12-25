@@ -1,8 +1,7 @@
-import { ArrowUp, Grip, Mic, Square } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
 import { canAfford } from '../core/afford'
-import { computeBudget, overspend } from '../core/budget'
+import { computeBudget, overspend, type Budget } from '../core/budget'
 import { afterLogging, findHeld, readMessage, spentReply, statusReply, type Reply } from '../core/chat'
 import { formatDay } from '../core/dates'
 import { quickPicks } from '../core/insights'
@@ -11,6 +10,7 @@ import { formatMoney } from '../core/money'
 import type { AppData, Expense, ExpenseFields, Reserve } from '../core/types'
 import { addExpenses, getSnapshot } from '../db'
 import { CATEGORY_STYLE } from './categories'
+import { KeypadIcon, MicIcon, SendIcon, StopIcon } from './icons'
 import { Mascot } from './Mascot'
 import { PopIcon } from './PopIcon'
 import { SheetHeader } from './Sheet'
@@ -25,7 +25,7 @@ type Said = { from: 'me'; text: string } | {
   /** Something asked about that can be logged with one tap. */
   offer?: ExpenseFields
   held?: { held: Reserve; expense: ExpenseFields }
-  open?: 'income' | 'move'
+  open?: 'income' | 'move' | 'day'
 }
 const SPEECH_HELP: Record<SpeechProblem, string> = {
   silent: "I didn't hear anything. Tap the microphone and try again.",
@@ -44,13 +44,17 @@ interface Props {
   onPay: (held: Reserve, expense: ExpenseFields) => void
   onAddMoney: () => void
   onMove: () => void
+  onChooseDay: () => void
   onKeypad: () => void
 }
+
+/** Yuki's words then ask how long the money should last, so the answer needs a button. */
+const asksForDay = (budget: Budget) => (budget.status === 'no-date' && !overspend(budget) ? 'day' : undefined)
 
 /** Keeps the message box focused when a button is tapped, so the keyboard does not close and reopen. */
 const keepKeyboard = (event: MouseEvent) => event.preventDefault()
 
-export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onAddMoney, onMove, onKeypad }: Props) {
+export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onAddMoney, onMove, onChooseDay, onKeypad }: Props) {
   const [draft, setDraft] = useState('')
   // Entries can only be deleted from the edit form, which replaces this one. So anything missing on arrival is gone.
   const [earlier] = useState(() => new Set(messages.flatMap((m) => (m.from === 'yuki' ? (m.logged ?? []).map((e) => e.id) : []))))
@@ -90,7 +94,8 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
 
   const log = async (expenses: ExpenseFields[]): Promise<Said> => {
     const logged = await addExpenses(expenses)
-    return { from: 'yuki', logged, reply: afterLogging(computeBudget(await getSnapshot(), today), logged.length) }
+    const after = computeBudget(await getSnapshot(), today)
+    return { from: 'yuki', logged, open: asksForDay(after), reply: afterLogging(after, logged.length) }
   }
   const askHeld = (held: Reserve, expense: ExpenseFields): Said => ({ from: 'yuki', held: { held, expense }, reply: { text: `You already set money aside for ${held.name}. Pay it from there so it isn't counted twice.` } })
 
@@ -100,14 +105,18 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
     switch (reading.kind) {
       case 'log': return log(reading.expenses)
       case 'held': return askHeld(reading.held, reading.expense)
-      case 'left': return { from: 'yuki', reply: statusReply(now, today, reading.wallet) }
+      case 'left': return { from: 'yuki', open: reading.wallet ? undefined : asksForDay(computeBudget(now, today)), reply: statusReply(now, today, reading.wallet) }
       case 'spent': return { from: 'yuki', reply: spentReply(now.expenses, today, reading) }
       case 'income': return { from: 'yuki', open: 'income', reply: { text: "That sounds like money you got, so I didn't log it as spending. Add it here." } }
       case 'move': return { from: 'yuki', open: 'move', reply: { text: "Moving money between wallets isn't spending, so I didn't log it. Move it here." } }
+      case 'length': return computeBudget(now, today).status === 'no-date'
+        ? { from: 'yuki', open: 'day', reply: { text: "I can't set that from here. Choose how long your money should last below." } }
+        : { from: 'yuki', reply: { text: "That's a length of time, so I didn't log it. To change how long your money should last, go to the Money tab." } }
       case 'unclear': return { from: 'yuki', reply: { text: reading.text } }
       case 'ask': {
         const current = computeBudget(now, today)
-        if (current.status !== 'active') return { from: 'yuki', open: 'income', reply: { text: 'Add your money and choose how long it should last first.' } }
+        if (current.status === 'no-money') return { from: 'yuki', open: 'income', reply: { text: 'Add your money first, then ask me again.' } }
+        if (current.status === 'no-date') return { from: 'yuki', open: 'day', reply: { text: 'First choose how long your money should last, then ask me again.' } }
         const verdict = canAfford(current, reading.expense.amount)
         const { title, text: why } = affordSays(verdict)
         return { from: 'yuki', title, reply: { text: why, bad: verdict.kind === 'no' }, offer: verdict.kind === 'no' ? undefined : reading.expense }
@@ -172,6 +181,8 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
                 </>
               )}
               {m.open === 'income' && <Action onClick={onAddMoney}>Add money</Action>}
+              {/* Once a day is set there is nothing left to choose. */}
+              {m.open === 'day' && budget.status === 'no-date' && <Action onClick={onChooseDay}>Choose the day</Action>}
               {m.open === 'move' && <Action onClick={onMove}>Move money</Action>}
             </Bubble>
           )
@@ -189,7 +200,7 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
       </div>
       <form onSubmit={(event) => void send(event)} className="flex shrink-0 items-center gap-2">
         <button type="button" aria-label="Use the keypad" onClick={onKeypad} className="grid size-12 shrink-0 place-items-center rounded-full bg-well">
-          <Grip size={22} />
+          <KeypadIcon size={22} />
         </button>
         <input
           ref={input}
@@ -206,15 +217,15 @@ export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onA
         {speech.listening ? (
           <button type="button" aria-label="Stop listening" onClick={speech.stop} className="relative grid size-12 shrink-0 place-items-center rounded-full bg-bad text-page">
             <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-bad opacity-30" />
-            <Square size={18} fill="currentColor" className="relative" />
+            <StopIcon size={18} className="relative" />
           </button>
         ) : speech.supported && !draft.trim() ? (
           <motion.button key="speak" whileTap={{ scale: 0.9 }} type="button" aria-label="Speak" onClick={speech.start} className="grid size-12 shrink-0 place-items-center rounded-full bg-collar text-collar-ink">
-            <Mic size={23} strokeWidth={2.4} />
+            <MicIcon size={23} />
           </motion.button>
         ) : (
           <motion.button key="send" whileTap={{ scale: 0.9 }} type="submit" aria-label="Send" onMouseDown={keepKeyboard} disabled={!draft.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-collar text-collar-ink disabled:opacity-45">
-            <ArrowUp size={24} strokeWidth={2.6} />
+            <SendIcon size={24} />
           </motion.button>
         )}
       </form>

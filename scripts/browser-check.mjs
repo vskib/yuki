@@ -88,15 +88,15 @@ async function load(page, p, expenses, incomes = oneGive) {
   await closeSettings(page)
   await tab(page, 'Today')
 }
-async function addMoney(page, digits, days, note) {
+const picker = (page) => page.getByRole('group', { name: 'How long' })
+async function addMoney(page, digits, note) {
   await page.getByRole('main').getByRole('button', { name: 'Add money' }).click()
-  await finishMoney(page, digits, days, note)
+  await finishMoney(page, digits, note)
 }
-async function finishMoney(page, digits, days, note) {
+async function finishMoney(page, digits, note) {
   const sheet = page.getByRole('dialog')
   await type(page, digits)
   if (note) await sheet.getByLabel('Note (optional)').fill(note)
-  if (days) await sheet.getByRole('button', { name: `${days} days`, exact: true }).click()
   await sheet.getByRole('button', { name: 'Add money' }).click()
   await sheet.waitFor({ state: 'hidden' })
 }
@@ -292,13 +292,13 @@ const scenarios = {
   async theme() {
     const server = await serve()
     const { page, context } = await open(server, 'theme', { width: 320, height: 640, colorScheme: 'dark', serviceWorkers: 'block' })
-    const LIGHT = 'rgb(246, 247, 249)', DARK = 'rgb(12, 14, 24)'
+    const LIGHT = 'rgb(226, 230, 238)', DARK = 'rgb(12, 14, 24)'
     const looks = async (color, scheme, when) => {
       const seen = await page.evaluate(() => {
         const style = getComputedStyle(document.documentElement)
         return [style.backgroundColor, style.colorScheme, ...[...document.querySelectorAll('meta[name="theme-color"]')].map((meta) => meta.content)]
       })
-      const bar = color === DARK ? '#0c0e18' : '#f6f7f9'
+      const bar = color === DARK ? '#0c0e18' : '#e2e6ee'
       assert.deepEqual(seen, [color, scheme, bar, bar], when)
     }
     const choice = (name) => page.getByRole('group', { name: 'Appearance' }).getByRole('button', { name, exact: true })
@@ -500,10 +500,13 @@ const scenarios = {
     await page.getByRole('dialog').getByRole('button', { name: 'Add money' }).click()
     await page.getByText('Enter an amount.').waitFor()
     await type(page, '1400')
-    await page.getByText('About ₱200.00 a day for 7 days').waitFor()
+    assert.equal(await picker(page.getByRole('dialog')).count(), 0, 'adding money never asks how long it should last')
     await shot(page, '2-add-money')
     await page.getByRole('dialog').getByRole('button', { name: 'Add money' }).click()
     await page.getByRole('dialog').waitFor({ state: 'hidden' })
+    await page.getByText('You have ₱1,400.00. Tell me how long it should last.').waitFor()
+    await shot(page, '2-choose-day')
+    await picker(page).getByRole('button', { name: '7 days' }).click()
     await main(page, '₱200.00')
 
     await page.getByRole('button', { name: 'Add expense' }).click()
@@ -618,7 +621,7 @@ const scenarios = {
     await number('₱34.00')
 
     // Never logged as spending: money coming in, moves, unclear prices.
-    for (const [text, reply] of [['got 500 from papa', 'money you got'], ['transfer 50 cash to gcash', 'Moving money'], ['2 coffee 90', 'more than one number'], ['how much is left?', 'You have ₱34.00 left today']]) {
+    for (const [text, reply] of [['got 500 from papa', 'money you got'], ['transfer 50 cash to gcash', 'Moving money'], ['2 coffee 90', 'more than one number'], ['how much is left?', 'You have ₱34.00 left today'], ['2 weeks', 'go to the Money tab']]) {
       await say(text)
       await log.getByText(reply).waitFor()
     }
@@ -710,7 +713,7 @@ const scenarios = {
   async gives() {
     const server = await serve()
     const { page, context } = await open(server, 'gives', { date: '2026-01-05T09:00:00' })
-    await addMoney(page, '500', null, '1st give')
+    await addMoney(page, '500', '1st give')
     await tab(page, 'Money')
     const box = (name) => page.locator('section').filter({ has: page.getByRole('heading', { name }) })
     await page.getByLabel('Still waiting for: name').fill('2nd give')
@@ -732,7 +735,10 @@ const scenarios = {
     await tab(page, 'Money')
     await page.getByRole('button', { name: 'Arrived: 2nd give' }).click()
     assert.equal(await page.getByRole('dialog').getByLabel('Amount in pesos').inputValue(), '500')
-    await finishMoney(page, '', null)
+    assert.equal(await picker(page.getByRole('dialog')).count(), 0, 'money that arrived does not ask either')
+    await page.getByText('About ₱90.90 a day until Jan 18, 2026').waitFor() // 1000 over 11 days
+    await shot(page, '2-arrived')
+    await finishMoney(page, '')
     await page.getByRole('button', { name: 'Arrived: 2nd give' }).waitFor({ state: 'detached' })
     await page.getByLabel('Bills to set aside: name').fill('Boarding')
     await page.getByLabel('Bills to set aside: amount').fill('340')
@@ -852,10 +858,35 @@ const scenarios = {
     await page.waitForFunction(() => navigator.serviceWorker.controller)
     await page.getByText('Siomai').waitFor()
     assert.equal(await page.getByText('A new version is ready').count(), 0)
+    await page.waitForTimeout(3000) // the browser looks once by itself shortly after opening
     server.site.newVersion = true
-    await page.evaluate(async () => { window.beforeUpdate = true; await (await navigator.serviceWorker.ready).update() })
-    await page.getByText('A new version is ready').waitFor()
+    // A home-screen app is rarely started again, so coming back to it has to be enough to find an update.
+    const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await page.evaluate(() => { window.beforeUpdate = true })
+    await page.getByRole('button', { name: 'Add expense' }).click()
+    const form = page.getByRole('dialog')
+    await form.getByLabel('Note (optional)').fill('Half typed')
+    const popup = page.getByText('A new version is ready')
+    await page.waitForTimeout(2000)
+    assert.equal(await popup.count(), 0, 'the browser does not look again by itself')
+    await comeBack()
+    await popup.waitFor()
+    // It slides in from above the screen, then has to be on top of the open form.
+    await page.waitForFunction((e) => { const { left, top, width, height } = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(left + width / 2, top + height / 2)) }, await popup.elementHandle())
+    await shot(page, '36-update')
     assert.ok(await page.evaluate(() => window.beforeUpdate), 'it waits for permission to reload')
+    await page.getByRole('button', { name: 'Later' }).click()
+    await popup.waitFor({ state: 'detached' })
+    assert.equal(await form.getByLabel('Note (optional)').inputValue(), 'Half typed', 'Later leaves the form alone')
+    await comeBack()
+    await popup.waitFor()
+    // Found earlier but never tapped: it is offered again on opening, even while locked.
+    await page.evaluate(() => localStorage.setItem('yuki-lock', JSON.stringify({ salt: 'AAAA', hash: 'AAAA' })))
+    await page.reload()
+    await page.getByText('Yuki is keeping this locked').waitFor()
+    await popup.waitFor()
+    await shot(page, '36-update-locked')
+    await page.evaluate(() => { localStorage.removeItem('yuki-lock'); window.beforeUpdate = true })
     await page.getByRole('button', { name: 'Update' }).click()
     await page.waitForFunction(() => !window.beforeUpdate)
     await page.getByText('Siomai').waitFor()
@@ -958,6 +989,18 @@ const scenarios = {
     await load(page, plan, [expense('a', '2026-01-08', 40000)])
     await page.getByText('You have ₱600.00. Tell me how long it should last.').waitFor()
     await shot(page, '22-needs-date')
+    await page.getByRole('button', { name: /Tell Yuki/ }).click()
+    const chat = page.getByRole('dialog')
+    for (const text of ['can I buy shoes 45?', 'how much is left?', '2 weeks']) {
+      await chat.getByLabel('Message to Yuki').fill(text)
+      await page.keyboard.press('Enter')
+      await chat.getByText(text, { exact: true }).waitFor()
+    }
+    const choose = chat.getByRole('button', { name: 'Choose the day' })
+    await choose.nth(2).waitFor()
+    await shot(page, '22-chat-needs-date')
+    await choose.nth(2).click()
+    await chat.waitFor({ state: 'hidden' })
     await page.getByRole('main').locator('div:not([hidden]) >> role=button[name="30 days"]').first().click()
     await main(page, '₱20.00')
     await context.close()

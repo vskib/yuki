@@ -18,7 +18,7 @@
     "@fontsource-variable/gabarito": "^5.3.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
-    "lucide-react": "^1.96.0",
+    "ionicons": "^8.1.1",
     "motion": "^15.0.3",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",

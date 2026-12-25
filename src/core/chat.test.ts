@@ -95,6 +95,10 @@ describe('never guesses with money', () => {
     expect(read(text)).toEqual({ kind: 'income' }))
   it.each(['transfer 500 gcash to maya', 'moved 200 from cash to gcash', 'cash in 500 gcash', 'withdraw 1000', '500 gcash to cash'])('moving money is not spending: %s', (text) =>
     expect(read(text)).toEqual({ kind: 'move' }))
+  it.each(['2 weeks', '1 month', '14 days', 'for 2 weeks', 'a week', 'two weeks', 'fourteen days', 'make it last 30 days', '2 linggo', 'isang buwan', '2 weeks.'])('how long money should last is not spending: %s', (text) =>
+    expect(read(text)).toEqual({ kind: 'length' }))
+  it.each([['load 2 weeks 99', log(9900, 'Load/Data', 'Load 2 weeks')], ['netflix 1 month 149', log(14900, 'Other', 'Netflix 1 month')]])('a length inside an expense is not its price: %s', (text, fields) =>
+    expect(read(text)).toEqual({ kind: 'log', expenses: [fields] }))
   it('savings are not spending', () => expect(read('saved 100 for headphones')).toMatchObject({ kind: 'unclear', text: expect.stringMatching(/Money tab/) }))
 
   it('spots a bill or goal already set aside, so it is not counted twice', () => {

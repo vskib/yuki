@@ -19,6 +19,10 @@ it('round-trips an empty app', () => {
   const empty: AppData = { plan: null, incomes: [], expenses: [], transfers: [] }
   expect(parseBackup(createBackup(empty, new Date(0)))).toEqual({ ok: true, data: empty })
 })
+it('round-trips money added before a last day is chosen', () => {
+  const noPlan = { ...data, plan: null }
+  expect(parseBackup(createBackup(noPlan, new Date(0)))).toEqual({ ok: true, data: noPlan })
+})
 it('round-trips a nickname', () => {
   const named = { ...data, nickname: 'Kai 🐱' }
   expect(parseBackup(createBackup(named, new Date(0)))).toEqual({ ok: true, data: named })

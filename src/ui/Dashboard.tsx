@@ -1,4 +1,3 @@
-import { ArrowDownLeft, ArrowUpRight, ChartColumn, Flame, Hourglass, Scale } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo, useState, type PointerEvent } from 'react'
 import { computeBudget, sum, totalSaved, type Budget } from '../core/budget'
@@ -8,6 +7,7 @@ import { formatMoney } from '../core/money'
 import { WALLETS, type AppData, type Wallet } from '../core/types'
 import { walletBalances } from '../core/wallets'
 import { CATEGORY_STYLE } from './categories'
+import { AverageIcon, CompareIcon, MoneyInIcon, MoneyOutIcon, StreakIcon, WaitingIcon } from './icons'
 import { Mascot } from './Mascot'
 import { PopIcon } from './PopIcon'
 import { WalletBadge } from './wallets'
@@ -63,8 +63,8 @@ export function Dashboard({ data, today, onWallet }: Props) {
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <Fact icon={ArrowDownLeft} label="Money in" value={formatMoney(arrived)} />
-        <Fact icon={ArrowUpRight} label="Money out" value={formatMoney(report.total)} />
+        <Fact icon={MoneyInIcon} label="Money in" value={formatMoney(arrived)} />
+        <Fact icon={MoneyOutIcon} label="Money out" value={formatMoney(report.total)} />
       </div>
 
       {report.total === 0 ? (
@@ -82,13 +82,13 @@ export function Dashboard({ data, today, onWallet }: Props) {
           </section>
 
           <div className="grid grid-cols-2 gap-4">
-            <Fact icon={ChartColumn} label="Average a day" value={formatMoney(report.average)} />
-            <Fact icon={Flame} label="Logging streak" value={`${days} day${days === 1 ? '' : 's'}`} />
+            <Fact icon={AverageIcon} label="Average a day" value={formatMoney(report.average)} />
+            <Fact icon={StreakIcon} label="Logging streak" value={`${days} day${days === 1 ? '' : 's'}`} />
           </div>
 
           {report.hasPrevious && (
             <section className="flex items-center gap-3 rounded-[26px] bg-card p-4 shadow-soft">
-              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-tint text-accent"><PopIcon icon={Scale} size={20} /></span>
+              <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-tint text-accent"><PopIcon icon={CompareIcon} size={20} /></span>
               <p className="font-semibold">
                 {change === 0 ? `The same as the ${length} days before.` : `${formatMoney(Math.abs(change))} ${change < 0 ? 'less' : 'more'} than the ${length} days before.`}
               </p>
@@ -169,7 +169,7 @@ function Forecast({ budget, average }: { budget: Budget; average: number }) {
   const plural = (n: number) => `${n} day${n === 1 ? '' : 's'}`
   return (
     <section className="flex items-center gap-3 rounded-[26px] bg-card p-4 shadow-soft">
-      <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${short > 0 ? 'bg-bad-tint text-bad' : 'bg-tint text-accent'}`}><PopIcon icon={Hourglass} size={20} /></span>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${short > 0 ? 'bg-bad-tint text-bad' : 'bg-tint text-accent'}`}><PopIcon icon={WaitingIcon} size={20} /></span>
       <div>
         <p className="font-semibold">
           {short > 0 ? `Your money may run out ${plural(short)} early.` : `Your money should last until ${formatDay(budget.until, 'short')}.`}
@@ -225,7 +225,7 @@ function DayBars({ days }: { days: SpendingReport['days'] }) {
   )
 }
 
-function Fact({ icon, label, value }: { icon: typeof Flame; label: string; value: string }) {
+function Fact({ icon, label, value }: { icon: typeof StreakIcon; label: string; value: string }) {
   return (
     <section className="rounded-[26px] bg-card p-4 shadow-soft">
       <span className="grid size-10 place-items-center rounded-2xl bg-tint text-accent"><PopIcon icon={icon} size={20} delay={0.1} /></span>

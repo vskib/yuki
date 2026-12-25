@@ -1,9 +1,9 @@
-import { Award } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useContext, useId, useMemo } from 'react'
 import type { Badge, Outfit } from '../core/badges'
 import { badgeArt } from './badgeArt'
 import { CAT_NAME } from './catArt'
+import { BadgeIcon } from './icons'
 import { OutfitContext } from './outfit'
 
 export const BADGES_ID = 'streak-badges'
@@ -99,7 +99,7 @@ export function NewBadge({ badge, onSee }: { badge: Badge; onSee: () => void }) 
         <h2 className="text-lg leading-tight font-bold">{badge.days} days in a row!</h2>
         <p className="mt-1 text-soft">You earned the {badge.name} outfit.{wearing && " I'm wearing it now."}</p>
         <button type="button" onClick={onSee} className="mt-2 flex h-11 items-center gap-2 rounded-full bg-tint px-4 font-display font-bold whitespace-nowrap text-accent">
-          <Award size={18} aria-hidden /> See badges
+          <BadgeIcon size={18} /> See badges
         </button>
       </div>
     </motion.section>

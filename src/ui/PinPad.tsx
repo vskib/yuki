@@ -1,6 +1,6 @@
-import { Delete } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
+import { BackspaceIcon } from './icons'
 import { PIN_LENGTH } from './lock'
 
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back']
@@ -57,7 +57,7 @@ export function PinPad({ onPin, disabled = false }: { onPin: (pin: string) => Pr
               onClick={() => void press(key)}
               className="grid h-16 place-items-center rounded-3xl bg-card font-display text-2xl font-semibold shadow-soft disabled:opacity-45"
             >
-              {key === 'back' ? <Delete size={24} /> : key}
+              {key === 'back' ? <BackspaceIcon size={24} /> : key}
             </motion.button>
           ),
         )}

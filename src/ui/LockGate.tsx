@@ -1,5 +1,5 @@
-import { ScanFace } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ScanIcon } from './icons'
 import { AWAY_MS, biometricsAreOn, biometricsName, checkBiometrics, checkPin, lockIsOn, waitSeconds } from './lock'
 import { Mascot } from './Mascot'
 import { lastWorn, OutfitContext } from './outfit'
@@ -73,7 +73,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
       <PinPad onPin={tryPin} disabled={wait > 0} />
       {biometrics && (
         <button type="button" onClick={() => void scan(false)} className="mt-5 flex h-13 w-full max-w-72 items-center justify-center gap-2 rounded-full bg-collar px-4 font-bold text-collar-ink">
-          <PopIcon icon={ScanFace} size={22} /> Use {biometricsName}
+          <PopIcon icon={ScanIcon} size={22} /> Use {biometricsName}
         </button>
       )}
       <button type="button" aria-expanded={help} onClick={() => setHelp(!help)} className="mt-2 h-11 px-4 font-bold text-accent">Forgot your PIN?</button>

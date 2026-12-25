@@ -51,7 +51,7 @@ function numberWords(text: string): string {
   return out.join(' ')
 }
 
-const UNITS = 'pcs?|pieces?|piraso|cups?|kg|kilos?|grams?|ml|liters?|litro|sticks?|packs?|sachets?|bottles?|cans?|slices?|orders?|days?|x'
+const UNITS = 'pcs?|pieces?|piraso|cups?|kg|kilos?|grams?|ml|liters?|litro|sticks?|packs?|sachets?|bottles?|cans?|slices?|orders?|days?|weeks?|months?|araw|linggo|buwan|x'
 
 /** A quantity keeps its number joined to its unit ("2_pcs"), so it is never taken for a price. */
 export const normalize = (input: string): string =>

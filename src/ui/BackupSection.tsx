@@ -1,4 +1,3 @@
-import { DatabaseBackup, Download, Share2, ShieldAlert, ShieldCheck, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { MAX_BACKUP_BYTES, parseBackup } from '../core/backup'
 import { formatDay } from '../core/dates'
@@ -6,6 +5,7 @@ import type { AppData } from '../core/types'
 import { replaceAll } from '../db'
 import { backupFile, download, lastBackupDay, markBackedUp } from './backupFile'
 import { Confirm } from './Confirm'
+import { BackupIcon, ExportIcon, ImportIcon, ShareIcon, ShieldIcon, UnprotectedIcon } from './icons'
 import { Section } from './Section'
 import { useSave, useToast } from './Toast'
 
@@ -60,9 +60,9 @@ export function BackupSection({ data }: { data: AppData }) {
 
   const button = 'flex h-12 items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent'
   return (
-    <Section icon={DatabaseBackup} title="Backup">
+    <Section icon={BackupIcon} title="Backup">
       <p className="flex gap-2 text-sm text-soft">
-        {isProtected ? <ShieldCheck size={20} className="shrink-0 text-good" /> : <ShieldAlert size={20} className="shrink-0 text-accent" />}
+        {isProtected ? <ShieldIcon size={20} className="shrink-0 text-good" /> : <UnprotectedIcon size={20} className="shrink-0 text-accent" />}
         <span>
           Your records exist only on this phone. Clearing browser data or removing the app erases them, so export a backup often.
           {isProtected === false && ' Your browser may also clear them if the phone runs low on space.'}
@@ -78,19 +78,19 @@ export function BackupSection({ data }: { data: AppData }) {
             toast(granted ? 'Your records are protected from automatic clean-up' : 'Your browser said no for now. Installing the app usually helps.', granted ? 'good' : 'bad')
           }}
         >
-          <ShieldCheck size={20} /> Ask the browser to keep my data
+          <ShieldIcon size={20} /> Ask the browser to keep my data
         </button>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button type="button" className={button} onClick={() => exportFile((file) => { download(file); toast('Backup exported') })}>
-          <Download size={20} /> Export
+          <ExportIcon size={20} /> Export
         </button>
         <button type="button" className={button} onClick={() => picker.current?.click()}>
-          <Upload size={20} /> Import
+          <ImportIcon size={20} /> Import
         </button>
         {shareable && (
           <button type="button" className={`${button} col-span-2`} onClick={() => exportFile((file) => navigator.share({ files: [file] }))}>
-            <Share2 size={20} /> Share a backup
+            <ShareIcon size={20} /> Share a backup
           </button>
         )}
       </div>

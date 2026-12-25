@@ -1,10 +1,10 @@
-import { Bus, Check, DatabaseBackup, HandCoins, History, House, LayoutDashboard, Plus, ReceiptText, ShieldCheck, Smartphone, Target, Utensils, Wallet, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Dialog } from 'radix-ui'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { WALLETS } from '../core/types'
 import { CATEGORY_STYLE } from './categories'
 import type { Mood } from './catArt'
+import { AddIcon, BackupIcon, BillIcon, BusIcon, CashIcon, CheckIcon, DashboardIcon, FoodIcon, GoalIcon, HistoryIcon, HomeIcon, PhoneIcon, ShieldIcon, WalletIcon, type Icon } from './icons'
 import { Mascot } from './Mascot'
 import { PopIcon } from './PopIcon'
 import { WalletBadge } from './wallets'
@@ -18,8 +18,8 @@ interface Step {
 
 const STEPS: Step[] = [
   { mood: 'wave', title: 'Let me show you around', text: "I'll help you make your money last. This takes less than a minute.", Demo: TabsDemo },
-  { mood: 'happy', title: 'Add money when you get it', text: "Any amount, any day. Choose the wallet it went into and how long it should last.", Demo: MoneyDemo },
-  { mood: 'think', title: 'I do the math', text: 'I split what you have across the days left. Anything you don\'t spend carries over.', Demo: DailyDemo },
+  { mood: 'happy', title: 'Add money when you get it', text: "Any amount, any day. Just choose the wallet it went into.", Demo: MoneyDemo },
+  { mood: 'think', title: 'I do the math', text: "Choose how long your money should last, and I'll split it across those days. Anything you don't spend carries over.", Demo: DailyDemo },
   { mood: 'happy', title: 'Tap plus when you spend', text: "Log it right away and I'll tell you what's still safe to spend today.", Demo: SpendDemo },
   { mood: 'love', title: 'Plan ahead', text: "Set money aside for bills and goals, and I'll keep it out of your daily amount.", Demo: PlanDemo },
   { mood: 'cool', title: 'Your records stay with you', text: "They're saved only on this phone, so back them up often. I'll remind you.", Demo: SafeDemo },
@@ -167,7 +167,7 @@ function Amount({ children }: { children: string }) {
   )
 }
 
-function Tile({ icon, color }: { icon: LucideIcon; color?: string }) {
+function Tile({ icon, color }: { icon: Icon; color?: string }) {
   return (
     <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${color ? 'text-white' : 'bg-tint text-accent'}`} style={color ? { background: color } : undefined}>
       <PopIcon icon={icon} size={20} delay={0.2} />
@@ -176,11 +176,11 @@ function Tile({ icon, color }: { icon: LucideIcon; color?: string }) {
 }
 
 function TabsDemo() {
-  const tabs: [LucideIcon, string, string][] = [
-    [House, 'Today', 'What you can spend'],
-    [LayoutDashboard, 'Dashboard', 'Where it all goes'],
-    [History, 'History', 'Everything you logged'],
-    [Wallet, 'Money', 'Wallets, bills, goals'],
+  const tabs: [Icon, string, string][] = [
+    [HomeIcon, 'Today', 'What you can spend'],
+    [DashboardIcon, 'Dashboard', 'Where it all goes'],
+    [HistoryIcon, 'History', 'Everything you logged'],
+    [WalletIcon, 'Money', 'Wallets, bills, goals'],
   ]
   return (
     <div className="grid grid-cols-2 gap-3">
@@ -202,7 +202,7 @@ function MoneyDemo() {
       <div className="flex h-11 justify-center gap-2">
         {['1st give', '2nd give'].slice(0, gives).map((name) => (
           <motion.span key={name} initial={{ y: -70, opacity: 0, rotate: -8 }} animate={{ y: 0, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 15 }} className="flex h-10 items-center gap-1.5 rounded-full bg-tint px-3.5 text-sm font-bold text-accent">
-            <HandCoins size={18} /> {name} +₱500
+            <CashIcon size={18} /> {name} +₱500
           </motion.span>
         ))}
       </div>
@@ -243,8 +243,8 @@ function DailyDemo() {
 function SpendDemo() {
   const logged = useMoments([1000, 2100])
   const rows = [
-    { icon: Bus, color: CATEGORY_STYLE.Transport.color, name: 'Jeepney', amount: '₱15' },
-    { icon: Utensils, color: CATEGORY_STYLE.Food.color, name: 'Merienda', amount: '₱25' },
+    { icon: BusIcon, color: CATEGORY_STYLE.Transport.color, name: 'Jeepney', amount: '₱15' },
+    { icon: FoodIcon, color: CATEGORY_STYLE.Food.color, name: 'Merienda', amount: '₱25' },
   ]
   return (
     <div className="rounded-[26px] bg-card p-5 shadow-soft">
@@ -254,7 +254,7 @@ function SpendDemo() {
           <Amount>{['₱100', '₱85', '₱60'][logged]!}</Amount>
         </div>
         <motion.span animate={{ scale: [1, 0.82, 1], rotate: [0, 90, 90] }} transition={{ duration: 0.45, delay: 0.65, repeat: 1, repeatDelay: 0.65 }} className="grid size-14 place-items-center rounded-full bg-collar text-collar-ink">
-          <Plus size={28} strokeWidth={2.6} />
+          <AddIcon size={28} />
         </motion.span>
       </div>
       <div className="mt-3 h-[104px] space-y-3">
@@ -275,15 +275,15 @@ function PlanDemo() {
   return (
     <div className="space-y-3">
       <motion.div {...slide(0.25)} className="flex items-center gap-3 rounded-[22px] bg-card p-4 shadow-soft">
-        <Tile icon={ReceiptText} />
+        <Tile icon={BillIcon} />
         <span className="flex-1"><b className="block">Boarding</b><span className="text-sm text-soft">Set aside until you pay it</span></span>
         <span className="font-display text-lg font-bold">₱800</span>
       </motion.div>
       <motion.div {...slide(0.45)} className="rounded-[22px] bg-card p-4 shadow-soft">
         <div className="flex items-center gap-3">
-          <Tile icon={Target} />
+          <Tile icon={GoalIcon} />
           <span className="flex-1"><b className="block">New shoes</b><span className="text-sm text-soft">{reached ? 'You reached it!' : 'Saving up'}</span></span>
-          {reached ? <motion.span {...pop(0)} className="grid size-9 place-items-center rounded-full bg-collar text-collar-ink"><Check size={20} strokeWidth={3} /></motion.span> : <span className="font-display text-lg font-bold">₱600</span>}
+          {reached ? <motion.span {...pop(0)} className="grid size-9 place-items-center rounded-full bg-collar text-collar-ink"><CheckIcon size={20} /></motion.span> : <span className="font-display text-lg font-bold">₱600</span>}
         </div>
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-well">
           <motion.div initial={{ width: '0%' }} animate={{ width: '100%' }} transition={{ duration: 1, delay: 0.7, ease: 'easeInOut' }} className="h-full rounded-full bg-collar" />
@@ -297,12 +297,12 @@ function SafeDemo() {
   return (
     <div className="flex items-center justify-center gap-5 rounded-[26px] bg-card p-6 shadow-soft">
       <motion.span {...pop(0.25)} className="relative grid h-28 w-20 place-items-center rounded-[20px] bg-tint text-accent">
-        <Smartphone size={44} />
-        <motion.span {...pop(0.65)} className="absolute -right-3 -bottom-2 grid size-10 place-items-center rounded-full bg-collar text-collar-ink"><ShieldCheck size={22} /></motion.span>
+        <PhoneIcon size={44} />
+        <motion.span {...pop(0.65)} className="absolute -right-3 -bottom-2 grid size-10 place-items-center rounded-full bg-collar text-collar-ink"><ShieldIcon size={22} /></motion.span>
       </motion.span>
       <motion.span initial={{ width: 0 }} animate={{ width: 44 }} transition={{ delay: 1, duration: 0.5 }} className="h-1.5 rounded-full bg-collar" />
       <motion.span {...pop(1.4)} className="grid justify-items-center gap-1.5 text-sm font-semibold text-soft">
-        <span className="grid size-16 place-items-center rounded-[20px] bg-tint text-accent"><DatabaseBackup size={30} /></span>
+        <span className="grid size-16 place-items-center rounded-[20px] bg-tint text-accent"><BackupIcon size={30} /></span>
         Backup file
       </motion.span>
     </div>

@@ -23,13 +23,19 @@ it('adds, edits and deletes an expense', async () => {
   await deleteExpense(id)
   expect((await getSnapshot()).expenses).toEqual([])
 })
-it('adds, edits and deletes money received, and sets how long it lasts', async () => {
-  const id = await addIncome(money, { until: '2026-01-14' })
-  expect((await getSnapshot()).plan).toEqual({ until: '2026-01-14', setAside: [], savings: 0, waiting: [] })
+it('adds, edits and deletes money received', async () => {
+  const id = await addIncome(money)
   await updateIncome(id, { ...money, amount: 70000 })
   expect((await getSnapshot()).incomes).toMatchObject([{ id, amount: 70000 }])
   await deleteIncome(id)
   expect((await getSnapshot()).incomes).toEqual([])
+})
+it('adding money never sets or changes the last day', async () => {
+  await addIncome(money)
+  expect((await getSnapshot()).plan).toBeNull()
+  await setPlan({ until: '2026-01-14' })
+  await addIncome(money)
+  expect(await getSnapshot()).toMatchObject({ plan: { until: '2026-01-14' }, incomes: [{ amount: 50000 }, { amount: 50000 }] })
 })
 it('says so when the record being edited is gone', async () => {
   await expect(updateExpense('missing', fields)).rejects.toThrow()
@@ -50,10 +56,11 @@ it('paying a bill logs the expense and removes the bill together', async () => {
   expect((await getSnapshot()).expenses).toHaveLength(1)
 })
 it('money that arrives stops being waited for', async () => {
+  await setPlan({ until: '2026-01-14' })
   await addReserve('waiting', { name: '2nd give', amount: 50000 })
   const id = (await getSnapshot()).plan!.waiting[0]!.id
-  await addIncome(money, { until: '2026-01-20', waitingId: id })
-  expect(await getSnapshot()).toMatchObject({ plan: { waiting: [], until: '2026-01-20' }, incomes: [{ amount: 50000 }] })
+  await addIncome(money, id)
+  expect(await getSnapshot()).toMatchObject({ plan: { waiting: [], until: '2026-01-14' }, incomes: [{ amount: 50000 }] })
 })
 it('removes a reserve', async () => {
   await addReserve('waiting', { name: 'x', amount: 1 })
@@ -76,12 +83,12 @@ it('an import brings its nickname, or keeps the one here when it has none', asyn
 })
 it('replaces everything on import', async () => {
   await addExpense(fields)
-  await addIncome(money, { until: '2026-01-14' })
+  await addIncome(money)
   await replaceAll({ ...empty, expenses: [other] })
   expect(await getSnapshot()).toEqual({ ...empty, expenses: [other] })
 })
 it('keeps the old data when an import fails part-way', async () => {
-  await addIncome(money, { until: '2026-01-14' })
+  await addIncome(money)
   await addExpense(fields)
   const before = await getSnapshot()
   await expect(replaceAll({ ...empty, expenses: [other, { ...other }] })).rejects.toThrow()

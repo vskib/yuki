@@ -1,4 +1,3 @@
-import { Info } from 'lucide-react'
 import { motion } from 'motion/react'
 import { RadioGroup } from 'radix-ui'
 import { useState, type FormEvent } from 'react'
@@ -12,6 +11,7 @@ import { addExpense, deleteExpense, updateExpense } from '../db'
 import { AmountInput, Keypad } from './AmountPad'
 import { CATEGORY_STYLE } from './categories'
 import { Confirm } from './Confirm'
+import { InfoIcon } from './icons'
 import { PopIcon } from './PopIcon'
 import { SheetHeader } from './Sheet'
 import { useOnce } from './useOnce'
@@ -104,7 +104,7 @@ export function ExpenseForm({ expense, bill, start, data: { incomes, expenses, p
       {errors.date && <p className="mt-1.5 text-sm font-semibold text-bad">{errors.date}</p>}
       {incomes.length > 0 && isValidDate(date) && !isCounted(date, incomes) && (
         <p className="mt-2 flex gap-2 text-sm text-soft">
-          <Info size={18} className="mt-0.5 shrink-0" /> This date is before the first money you added. The expense is kept but not counted in your budget.
+          <InfoIcon size={18} className="mt-0.5 shrink-0" /> This date is before the first money you added. The expense is kept but not counted in your budget.
         </p>
       )}
 

@@ -1,9 +1,9 @@
-import { Banknote } from 'lucide-react'
 import { RadioGroup } from 'radix-ui'
 import gcash from '../assets/wallets/gcash.png'
 import gotyme from '../assets/wallets/gotyme.png'
 import maya from '../assets/wallets/maya.png'
 import { WALLETS, type Wallet } from '../core/types'
+import { CashIcon } from './icons'
 import { PopIcon } from './PopIcon'
 
 /** The apps' own store icons, bundled so they show offline. */
@@ -15,7 +15,7 @@ export function WalletBadge({ wallet, small }: { wallet: Wallet; small?: boolean
   if (logo) return <img src={logo} alt="" className={`shrink-0 object-cover ${shape}`} />
   return (
     <span aria-hidden className={`grid shrink-0 place-items-center bg-[#8a5a08] text-white ${shape}`}>
-      <PopIcon icon={Banknote} size={small ? 15 : 22} />
+      <PopIcon icon={CashIcon} size={small ? 15 : 22} />
     </span>
   )
 }

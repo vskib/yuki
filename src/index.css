@@ -4,19 +4,19 @@
 
 :root {
   color-scheme: light;
-  --c-page: #f6f7f9;
+  --c-page: #e2e6ee;
   --c-card: #ffffff;
-  --c-well: #eff1f4;
+  --c-well: #e6e9f0;
   --c-ink: #1d1b26;
-  --c-soft: #5f6270;
-  --c-line: #e4e6eb;
-  --c-accent: #b04500;
-  --c-tint: #ffe9d8;
-  --c-bad: #bf2237;
+  --c-soft: #535665;
+  --c-line: #c9ced9;
+  --c-accent: #a03e00;
+  --c-tint: #ffdcbf;
+  --c-bad: #b51d32;
   --c-bad-tint: #fde8ea;
-  --c-good: #566a00;
-  --c-lock: #b9bdc8;
-  --shadow: 0 1px 2px rgb(29 27 38 / 0.04), 0 14px 30px -20px rgb(29 27 38 / 0.28);
+  --c-good: #4f6200;
+  --c-lock: #979cab;
+  --shadow: 0 1px 2px rgb(29 27 38 / 0.1), 0 14px 30px -18px rgb(29 27 38 / 0.35);
 }
 /* Set by theme.ts, from the choice in Settings or the phone. */
 :root[data-theme='dark'] {
@@ -90,6 +90,11 @@
   &::placeholder { color: var(--c-soft); }
   &[aria-invalid='true'] { border-color: var(--c-bad); }
 }
+
+/* The class names come from the Ionicons drawings. Lines are a little bolder than their usual 32px. */
+.ionicon { fill: currentColor; stroke: currentColor; }
+.ionicon-fill-none { fill: none; }
+.ionicon-stroke-width { stroke-width: 44px; }
 
 .yk { overflow: visible; }
 /* Yuki. Origins are in the drawing's own units. Every loop starts and ends at rest, so the pose still reads with

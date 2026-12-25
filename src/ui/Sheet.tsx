@@ -1,6 +1,6 @@
-import { Trash2, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import type { ReactNode } from 'react'
+import { CloseIcon, DeleteIcon } from './icons'
 import { useKeyboard } from './useKeyboard'
 
 interface SheetProps {
@@ -38,12 +38,12 @@ export function SheetHeader({ title, onDelete, deleteLabel }: { title: string; o
   return (
     <div className="flex items-center justify-between">
       <Dialog.Close aria-label="Close" className="grid size-11 place-items-center rounded-full bg-well">
-        <X size={20} />
+        <CloseIcon size={20} />
       </Dialog.Close>
       <Dialog.Title className="text-lg font-bold">{title}</Dialog.Title>
       {onDelete ? (
         <button type="button" aria-label={deleteLabel} onClick={onDelete} className="grid size-11 place-items-center rounded-full bg-bad-tint text-bad">
-          <Trash2 size={20} />
+          <DeleteIcon size={20} />
         </button>
       ) : (
         <span className="size-11" />

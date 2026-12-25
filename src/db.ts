@@ -87,13 +87,12 @@ export const addExpenses = (list: ExpenseFields[]): Promise<Expense[]> =>
     return added
   })
 
-/** Records money that arrived, how long it should last, and that it is no longer being waited for. */
-export const addIncome = (fields: IncomeFields, { until, waitingId }: { until: string; waitingId?: string }): Promise<string> =>
+/** Records money that arrived. With `waitingId`, it is also no longer being waited for. */
+export const addIncome = (fields: IncomeFields, waitingId?: string): Promise<string> =>
   db.transaction('rw', db.incomes, db.settings, async () => {
     const income = { ...fields, ...stamp() }
     await db.incomes.add(income)
     if (waitingId) await removeReserve('waiting', waitingId)
-    await setPlan({ until })
     return income.id
   })
 

@@ -1,4 +1,3 @@
-import { Check, Plus, Target } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type FormEvent } from 'react'
 import { computeBudget } from '../core/budget'
@@ -8,6 +7,7 @@ import type { AppData, Goal, Reserve } from '../core/types'
 import { addGoal, changeGoal, removeGoal } from '../db'
 import { AmountInput, Keypad } from './AmountPad'
 import { Confirm } from './Confirm'
+import { AddIcon, CheckIcon, GoalIcon } from './icons'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
 import { SheetHeader } from './Sheet'
@@ -30,7 +30,7 @@ function Progress({ goal }: { goal: Goal }) {
 
 export function Goals({ goals, onOpen, onBuy }: { goals: Goal[]; onOpen: (goal?: Goal) => void; onBuy: (item: Reserve) => void }) {
   return (
-    <Section icon={Target} title="Saving for">
+    <Section icon={GoalIcon} title="Saving for">
       <p className="text-sm text-soft">Money you put in a goal is kept out of your daily amount.</p>
       <ul className="mt-1">
         {goals.map((goal) => {
@@ -47,7 +47,7 @@ export function Goals({ goals, onOpen, onBuy }: { goals: Goal[]; onOpen: (goal?:
               </button>
               {reached && (
                 <button type="button" aria-label={`Bought it: ${goal.name}`} onClick={() => onBuy({ id: goal.id, name: goal.name, amount: goal.saved })} className="mt-1 flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-tint font-bold text-accent">
-                  <PopIcon icon={Check} size={18} /> You reached it. Bought it?
+                  <PopIcon icon={CheckIcon} size={18} /> You reached it. Bought it?
                 </button>
               )}
             </li>
@@ -56,7 +56,7 @@ export function Goals({ goals, onOpen, onBuy }: { goals: Goal[]; onOpen: (goal?:
       </ul>
       {goals.length < MAX_GOALS && (
         <button type="button" onClick={() => onOpen()} className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent">
-          <PopIcon icon={Plus} size={20} pop={goals.length} /> New goal
+          <PopIcon icon={AddIcon} size={20} pop={goals.length} /> New goal
         </button>
       )}
     </Section>

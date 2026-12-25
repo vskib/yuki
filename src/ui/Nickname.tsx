@@ -1,9 +1,9 @@
-import { CircleUserRound } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { validateNickname } from '../core/forms'
 import { setNickname } from '../db'
 import { CAT_NAME } from './catArt'
+import { NicknameIcon } from './icons'
 import { Mascot } from './Mascot'
 import { Section } from './Section'
 import { useOnce } from './useOnce'
@@ -56,7 +56,7 @@ export function NicknameScreen() {
           <label htmlFor="nickname" className="mt-1.5 block leading-snug text-soft">What should I call you?</label>
         </div>
         <div className="mt-4 mb-6">
-          <input id="nickname" placeholder="Your nickname" className="field w-full" {...box} />
+          <input id="nickname" placeholder="Your nickname" className="field w-full !bg-card shadow-soft" {...box} />
           {problem}
           <p className="mt-2 px-1 text-sm text-soft">It stays on this phone and in your backups. You can change it in Settings.</p>
         </div>
@@ -71,7 +71,7 @@ export function NicknameScreen() {
 export function NicknameSection({ nickname }: { nickname: string }) {
   const { submit, box, problem } = useNickname(nickname, (name) => `${CAT_NAME} will call you ${name}`)
   return (
-    <Section icon={CircleUserRound} title="Your nickname">
+    <Section icon={NicknameIcon} title="Your nickname">
       <form onSubmit={submit} noValidate className="grid grid-cols-[1fr_auto] gap-2">
         <input aria-label="Your nickname" className="field min-w-0" {...box} />
         <button type="submit" className="h-12 rounded-2xl bg-collar px-6 font-bold text-collar-ink">Change</button>

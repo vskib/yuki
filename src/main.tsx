@@ -9,6 +9,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary'
 import { LockGate } from './ui/LockGate'
 import { startTheme } from './ui/theme'
 import { ToastProvider } from './ui/Toast'
+import { UpdatePopup } from './ui/UpdatePopup'
 
 startTheme()
 
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')!).render(
           <LockGate>
             <App />
           </LockGate>
+          <UpdatePopup />
         </ToastProvider>
       </MotionConfig>
     </ErrorBoundary>

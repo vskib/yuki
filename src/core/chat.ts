@@ -17,6 +17,8 @@ export type Reading =
   | ({ kind: 'spent' } & Range)
   | { kind: 'income' }
   | { kind: 'move' }
+  /** Only a length of time, like "2 weeks": how long the money should last, not something bought. */
+  | { kind: 'length' }
   | { kind: 'unclear'; text: string }
 
 export interface Range {
@@ -55,6 +57,7 @@ const SPENT = /\b(?:how much|magkano|what|total)\b.*\b(?:spen[dt]|gastos|nagasto
 const INCOME = /\b(?:received?|gave me|allowance|baon|salary|sweldo|sahod|refund(?:ed)?|borrowed|umutang|natanggap|nakatanggap|binigyan ako|bigay (?:ni|ng|galing)|padala (?:ni|galing))\b|\bgot\b.*\bfrom\b|^(?:i )?got (?:₱|php|p)? ?[\d.,]+k?(?: ?(?:php|pesos?|p))?$/
 const MOVE = /\b(?:move|moved|transfer|transferred|lipat|nilipat|inilipat|cash ?in|cash ?out|withdraw|withdrew)\b/
 const SAVING = /\b(?:save|saved|saving|ipon|inipon)\b/
+const LENGTH = /^(?:(?:for|about|make it|it should|last) )*(?:\d{1,3}_|(?:an?|one|two|three|four|five|six|seven|eight|nine|isang|dalawang|tatlong) )(?:days?|weeks?|months?|araw|linggo|buwan)[.!]*$/
 const UNDO = /^(?:undo|delete|remove|cancel|burahin|oops|mali)\b/
 const EACH = /\b(?:each|per piece|isa|bawat isa)[.!]*$/i
 
@@ -133,6 +136,7 @@ export function readMessage(input: string, data: AppData, today: string): Readin
   const { date, text } = takeDate(whole, today)
   const low = text.toLowerCase()
   if (UNDO.test(low)) return unclear('To change or delete something, tap the expense here or in History.')
+  if (LENGTH.test(low)) return { kind: 'length' }
   const before = (name: string) => data.expenses.find((e) => e.note.trim().toLowerCase() === name.toLowerCase())
   const parts = readParts(text, (name) => Boolean(findCategory(name.toLowerCase()) || before(name)))
   const { amounts, name, wallets } = parts[0]!
