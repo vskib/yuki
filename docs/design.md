@@ -40,8 +40,8 @@
   It waits for the opening animation.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
-- On the Money tab each wallet is a card in a darker shade of its own color, so white text is readable on it in light and dark. The Dashboard
-  keeps plain rows, because it is for reading.
+- On the Money tab each wallet is a dark grey card with white text. The Dashboard keeps plain rows, because it is for reading. Wallet logos
+  are shown in grey.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.
 - Utang, borrowed or lent, is neither spending nor money you got. It lives in the plan, and `src/core/utang.ts` turns it into
@@ -100,7 +100,8 @@ Layout language inspired by tarsi.cloud: a mascot speaking from a colored band, 
 add button, and a large amount over a keypad. The identity is our own: the
 mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with
 bold black lines.
-The main color is orange and the accent is lime.
+The app is black, white and grey, in light and dark, and orange is its only color. Categories are told apart by their icons and names, not
+colors. Red is kept for warnings, being overspent, overdue bills and deleting. Yuki, the outfits and the badges keep their colors.
 Yuki has eight moods and always lounges the same way; the face, the front arm, the props and the motion change.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
 Empty screens use asleep. The tour also uses wave, love, think and cool.

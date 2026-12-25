@@ -8,7 +8,7 @@ The plain orange band stays.
 ## Goals
 
 1. **Due dates on bills.** A bill can have a due day. Today shows a "Coming up" card with the bills that have one.
-2. **Wallet cards.** On the Money tab each wallet is a card in its own color, with its balance in large text.
+2. **Wallet cards.** On the Money tab each wallet is a card, with its balance in large text.
 3. **Glass.** What floats over the page is clear and blurred. Asked for while the rest was being built.
 
 ## Approaches considered
@@ -32,8 +32,9 @@ The plain orange band stays.
 
 **Wallet cards**
 
-- Two across, in the wallet's color: brown for Cash, blue for GCash, dark green for Maya, dark teal for GoTyme. White text, at least
-  4.5:1 in both themes. Tapping one still sets what it really has. A balance below zero has a minus sign and says "Below zero".
+- Two across, dark grey with white text, at least 4.5:1 in both themes. They were first built in each wallet's color, until the user asked
+  for the app to be monochrome except for orange and Yuki. Tapping one still sets what it really has. A balance below zero has a minus
+  sign and says "Below zero".
 
 **Glass** (asked for in chat while the rest was being built: "make it glassy too like in tarsi")
 

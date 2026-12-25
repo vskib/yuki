@@ -654,7 +654,7 @@ const scenarios = {
     await reopen(page);
     const time = await page.evaluate(() => window.playedFor);
     assert.ok(time >= 2480, `it is seen to the end, but left at ${time}ms`);
-    assert.deepEqual(await bars(), ["#e2e6ee", "#e2e6ee"]);
+    assert.deepEqual(await bars(), ["#e6e6e6", "#e6e6e6"]);
     await page.getByLabel("What should I call you?").waitFor();
 
     // A slow start: Yuki waits as long as the app needs.
@@ -787,8 +787,8 @@ const scenarios = {
       colorScheme: "dark",
       serviceWorkers: "block",
     });
-    const LIGHT = "rgb(226, 230, 238)",
-      DARK = "rgb(12, 14, 24)";
+    const LIGHT = "rgb(230, 230, 230)",
+      DARK = "rgb(13, 13, 13)";
     const looks = async (color, scheme, when) => {
       const seen = await page.evaluate(() => {
         const style = getComputedStyle(document.documentElement);
@@ -800,7 +800,7 @@ const scenarios = {
           ),
         ];
       });
-      const bar = color === DARK ? "#0c0e18" : "#e2e6ee";
+      const bar = color === DARK ? "#0d0d0d" : "#e6e6e6";
       assert.deepEqual(seen, [color, scheme, bar, bar], when);
     };
     const choice = (name) =>
@@ -1142,7 +1142,7 @@ const scenarios = {
     const manifest = JSON.parse(
       await readFile(join("dist", "manifest.webmanifest"), "utf8"),
     );
-    assert.equal(manifest.theme_color, "#e2e6ee");
+    assert.equal(manifest.theme_color, "#e6e6e6");
     await context.close();
     await server.stop();
   },
@@ -1988,6 +1988,80 @@ const scenarios = {
         `      weakest icon on the glass, ${scheme}: ${worst.ratio.toFixed(2)} on ${worst.name} at ${worst.scroll}px`,
       );
       assert.ok(worst.ratio >= 3, `icons are readable in ${scheme}`);
+    }
+    await context.close();
+    await server.stop();
+  },
+
+  /** Orange is the only color besides Yuki, and red for what is wrong. Everything else is black, white or grey. */
+  async monochrome() {
+    const server = await serve();
+    const { page, context } = await open(server, "monochrome", {
+      date: "2026-01-05T09:00:00",
+    });
+    const categories = [
+      ...["Food", "Transport", "School", "Load/Data"],
+      ...["Boarding", "Personal", "Other"],
+    ];
+    await load(
+      page,
+      {
+        ...plan,
+        savings: 5000,
+        setAside: [
+          { id: "a", name: "Boarding", amount: 20000, due: "2026-01-08" },
+          { id: "b", name: "Load", amount: 5000, due: "2026-01-02" },
+        ],
+      },
+      categories.map((c, i) =>
+        expense(`e${i}`, "2026-01-05", 100 * (i + 1), c),
+      ),
+    );
+    const colorful = () =>
+      page.evaluate(() => {
+        const pen = Object.assign(document.createElement("canvas"), {
+          width: 1,
+          height: 1,
+        }).getContext("2d", { willReadFrequently: true });
+        const found = new Set();
+        for (const e of document.querySelectorAll("body *")) {
+          if (e.closest(".yk") || !e.checkVisibility()) continue;
+          const style = getComputedStyle(e);
+          if (e.tagName === "IMG" && !style.filter.includes("grayscale"))
+            found.add(`picture ${e.src}`);
+          for (const part of ["color", "backgroundColor"]) {
+            pen.clearRect(0, 0, 1, 1);
+            pen.fillStyle = style[part];
+            pen.fillRect(0, 0, 1, 1);
+            const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data;
+            const most = Math.max(r, g, b),
+              range = most - Math.min(r, g, b);
+            if (a < 20 || range <= 8) continue;
+            // Orange and red both have red as the strongest part, and no more blue than a warning's pink.
+            const warm = r === most && g + 25 >= b;
+            if (!warm) found.add(`${part} ${r},${g},${b} on ${e.tagName}`);
+          }
+        }
+        return [...found];
+      });
+    for (const scheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const name of ["Today", "Dashboard", "History", "Money"]) {
+        await tab(page, name);
+        await page.waitForTimeout(400);
+        assert.deepEqual(await colorful(), [], `${name} in ${scheme}`);
+        await page.screenshot({
+          path: `${OUT}/72-mono-${scheme}-${name}.png`,
+        });
+      }
+      await page.getByRole("button", { name: "Add expense" }).click();
+      const sheet = page.getByRole("dialog");
+      await sheet.getByRole("radio", { name: "School" }).click();
+      await page.waitForTimeout(400);
+      assert.deepEqual(await colorful(), [], `Add expense in ${scheme}`);
+      await page.screenshot({ path: `${OUT}/72-mono-${scheme}-Add.png` });
+      await sheet.getByRole("button", { name: "Close" }).click();
+      await sheet.waitFor({ state: "hidden" });
     }
     await context.close();
     await server.stop();

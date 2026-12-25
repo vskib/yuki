@@ -239,10 +239,7 @@ export function Today({
                   }
                   className="flex h-11 max-w-full items-center gap-2 rounded-full bg-card pr-4 pl-1.5 font-semibold"
                 >
-                  <span
-                    className="grid size-8 shrink-0 place-items-center rounded-full text-white"
-                    style={{ background: CATEGORY_STYLE[pick.category].color }}
-                  >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-tile text-white">
                     <PopIcon
                       icon={CATEGORY_STYLE[pick.category].icon}
                       size={16}

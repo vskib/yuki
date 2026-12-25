@@ -13,7 +13,7 @@ export function ExpenseList({
   return (
     <ul>
       {expenses.map((e, i) => {
-        const { icon, color } = CATEGORY_STYLE[e.category];
+        const { icon } = CATEGORY_STYLE[e.category];
         return (
           <li key={e.id} className="border-line not-first:border-t">
             <button
@@ -21,10 +21,7 @@ export function ExpenseList({
               onClick={() => onEdit(e)}
               className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-left active:bg-well"
             >
-              <span
-                className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
-                style={{ background: color }}
-              >
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tile text-white">
                 <PopIcon icon={icon} size={18} delay={Math.min(i, 6) * 0.05} />
               </span>
               <span className="min-w-0 flex-1">

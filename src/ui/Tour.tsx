@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from "motion/react";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WALLETS } from "../core/types";
-import { CATEGORY_STYLE } from "./categories";
 import type { Mood } from "./catArt";
 import {
   AddIcon,
@@ -284,11 +283,11 @@ function Amount({ children }: { children: string }) {
   );
 }
 
-function Tile({ icon, color }: { icon: Icon; color?: string }) {
+/** Grey for an expense, like its category icon in the app. */
+function Tile({ icon, expense }: { icon: Icon; expense?: boolean }) {
   return (
     <span
-      className={`grid size-10 shrink-0 place-items-center rounded-2xl ${color ? "text-white" : "bg-tint text-accent"}`}
-      style={color ? { background: color } : undefined}
+      className={`grid size-10 shrink-0 place-items-center rounded-2xl ${expense ? "bg-tile text-white" : "bg-tint text-accent"}`}
     >
       <PopIcon icon={icon} size={20} delay={0.2} />
     </span>
@@ -394,13 +393,11 @@ function SpendDemo() {
   const rows = [
     {
       icon: BusIcon,
-      color: CATEGORY_STYLE.Transport.color,
       name: "Jeepney",
       amount: "₱15",
     },
     {
       icon: FoodIcon,
-      color: CATEGORY_STYLE.Food.color,
       name: "Merienda",
       amount: "₱25",
     },
@@ -426,13 +423,13 @@ function SpendDemo() {
         </motion.span>
       </div>
       <div className="mt-3 h-[104px] space-y-3">
-        {rows.slice(0, logged).map(({ icon, color, name, amount }) => (
+        {rows.slice(0, logged).map(({ icon, name, amount }) => (
           <motion.div
             key={name}
             {...slide(0)}
             className="flex items-center gap-3"
           >
-            <Tile icon={icon} color={color} />
+            <Tile icon={icon} expense />
             <span className="flex-1 font-semibold">{name}</span>
             <span className="font-display text-lg font-bold">{amount}</span>
           </motion.div>

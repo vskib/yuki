@@ -2,43 +2,46 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* Black, white and grey, with orange as the only color. Red is kept for what is wrong or cannot be undone. */
 :root {
   color-scheme: light;
-  --c-page: #e2e6ee;
+  --c-page: #e6e6e6;
   --c-card: #ffffff;
-  --c-well: #e6e9f0;
-  --c-ink: #1d1b26;
-  --c-soft: #535665;
-  --c-line: #c9ced9;
+  --c-well: #ebebeb;
+  --c-ink: #1a1a1a;
+  --c-soft: #575757;
+  --c-line: #cecece;
   --c-accent: #a03e00;
   --c-tint: #ffdcbf;
   --c-bad: #b51d32;
   --c-bad-tint: #fde8ea;
-  --c-good: #4f6200;
-  --c-lock: #979cab;
-  --c-glass: rgb(255 255 255 / 0.58);
+  --c-good: #1a1a1a;
+  /* Behind white icons and on the wallet cards. */
+  --c-tile: #3a3a3a;
+  --c-lock: #9b9b9b;
+  --c-glass: rgb(255 255 255 / 0.66);
   --glass-blur: blur(5px) saturate(1.6);
   --c-glass-line: rgb(255 255 255 / 0.85);
   --c-glass-shine: rgb(255 255 255 / 0.9);
-  --shadow:
-    0 1px 2px rgb(29 27 38 / 0.1), 0 14px 30px -18px rgb(29 27 38 / 0.35);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.1), 0 14px 30px -18px rgb(0 0 0 / 0.35);
 }
 /* Set by theme.ts, from the choice in Settings or the phone. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --c-page: #0c0e18;
-  --c-card: #171a28;
-  --c-well: #232738;
-  --c-ink: #f4f1ee;
-  --c-soft: #a7abbd;
-  --c-line: #2b3044;
+  --c-page: #0d0d0d;
+  --c-card: #1b1b1b;
+  --c-well: #292929;
+  --c-ink: #f2f2f2;
+  --c-soft: #ababab;
+  --c-line: #333333;
   --c-accent: #ffa35c;
   --c-tint: #3b271c;
   --c-bad: #ff8d98;
   --c-bad-tint: #3d1d28;
-  --c-good: #c6dc52;
-  --c-lock: #4a5068;
-  --c-glass: rgb(30 34 52 / 0.6);
+  --c-good: #f2f2f2;
+  --c-tile: #4d4d4d;
+  --c-lock: #505050;
+  --c-glass: rgb(36 36 36 / 0.6);
   /* Dimmed too, so white amounts behind an icon do not hide it. */
   --glass-blur: blur(5px) saturate(1.6) brightness(0.85);
   --c-glass-line: rgb(255 255 255 / 0.16);
@@ -58,6 +61,7 @@
   --color-bad: var(--c-bad);
   --color-bad-tint: var(--c-bad-tint);
   --color-good: var(--c-good);
+  --color-tile: var(--c-tile);
   --color-collar: #f47a14;
   --color-collar-ink: #2a1408;
   --font-sans: "Figtree Variable", system-ui, sans-serif;
@@ -152,7 +156,7 @@
   box-shadow:
     inset 0 1.5px 1px -0.5px var(--c-glass-shine),
     inset 0 -6px 12px -8px var(--c-glass-shine),
-    0 0 0 0.5px rgb(29 27 38 / 0.2),
+    0 0 0 0.5px rgb(0 0 0 / 0.2),
     var(--shadow);
   @media (prefers-reduced-transparency: reduce) {
     background: var(--c-card);

@@ -128,16 +128,13 @@ export function Dashboard({ data, today, onWallet }: Props) {
             <DayBars key={length} days={report.days} />
             <ul className="mt-5 border-t border-line pt-1">
               {report.categories.map(({ category, amount, percent }) => {
-                const { icon, color } = CATEGORY_STYLE[category];
+                const { icon } = CATEGORY_STYLE[category];
                 return (
                   <li
                     key={category}
                     className="flex min-h-[52px] items-center gap-3"
                   >
-                    <span
-                      className="grid size-9 shrink-0 place-items-center rounded-xl text-white"
-                      style={{ background: color }}
-                    >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tile text-white">
                       <PopIcon icon={icon} size={18} />
                     </span>
                     {/* A huge amount moves under the name instead of widening the page. */}
@@ -189,19 +186,19 @@ function Split({
     {
       label: "Bills",
       amount: budget.held - savings - utang,
-      color: "bg-[#2a78d6] dark:bg-[#3987e5]",
+      color: "bg-[#2e2e2e] dark:bg-[#ededed]",
     },
     {
       label: "Savings",
       amount: savings,
-      color: "bg-[#1baf7a] dark:bg-[#199e70]",
+      color: "bg-[#6f6f6f] dark:bg-[#a0a0a0]",
     },
     ...(utang > 0
       ? [
           {
             label: "Utang",
             amount: utang,
-            color: "bg-[#9b51c9] dark:bg-[#a865d3]",
+            color: "bg-[#a3a3a3] dark:bg-[#6a6a6a]",
           },
         ]
       : []),

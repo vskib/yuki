@@ -34,7 +34,7 @@ function apply() {
   document
     .querySelectorAll('meta[name="theme-color"]')
     .forEach((meta) =>
-      meta.setAttribute("content", dark ? "#0c0e18" : "#e2e6ee"),
+      meta.setAttribute("content", dark ? "#0d0d0d" : "#e6e6e6"),
     );
 }
 

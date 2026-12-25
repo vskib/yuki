@@ -124,14 +124,13 @@ export function ExpenseForm({
         className="mt-3 grid grid-cols-4 gap-2"
       >
         {CATEGORIES.map((name) => {
-          const { icon, color } = CATEGORY_STYLE[name];
+          const { icon } = CATEGORY_STYLE[name];
           const on = category === name;
           return (
             <RadioGroup.Item
               key={name}
               value={name}
-              className="flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl bg-well text-xs font-semibold transition-colors data-[state=checked]:text-white"
-              style={on ? { background: color } : undefined}
+              className="flex h-[70px] flex-col items-center justify-center gap-1 rounded-2xl bg-well text-xs font-semibold transition-colors data-[state=checked]:bg-tile data-[state=checked]:text-white"
             >
               <PopIcon icon={icon} pop={on} />
               {name}

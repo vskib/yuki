@@ -50,7 +50,7 @@ import { Section } from "./Section";
 import { UntilPicker } from "./UntilPicker";
 import { useOnce } from "./useOnce";
 import { UtangSection } from "./Utang";
-import { WALLET_COLOR, WalletBadge } from "./wallets";
+import { WalletBadge } from "./wallets";
 
 interface Props {
   data: AppData;
@@ -214,8 +214,7 @@ function Wallets({
             data-wallet={wallet}
             whileTap={{ scale: 0.97 }}
             onClick={() => onWallet(wallet)}
-            style={{ background: WALLET_COLOR[wallet] }}
-            className="flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-[18px] p-3 text-left text-white"
+            className="flex min-h-28 min-w-0 flex-col justify-between gap-3 rounded-[18px] bg-tile p-3 text-left text-white"
           >
             <span className="flex items-center gap-2 font-semibold">
               <WalletBadge wallet={wallet} small /> {wallet}

@@ -623,7 +623,7 @@ function Logged({
   gone: boolean;
   onEdit: (expense: Expense) => void;
 }) {
-  const { icon, color } = CATEGORY_STYLE[expense.category];
+  const { icon } = CATEGORY_STYLE[expense.category];
   return (
     <button
       type="button"
@@ -631,10 +631,7 @@ function Logged({
       onClick={() => onEdit(expense)}
       className="-mx-2 flex w-[calc(100%+1rem)] min-w-56 items-center gap-3 rounded-2xl bg-card p-2 pr-3 text-left disabled:opacity-60"
     >
-      <span
-        className="grid size-10 shrink-0 place-items-center rounded-xl text-white"
-        style={{ background: color }}
-      >
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tile text-white">
         <PopIcon icon={icon} size={20} />
       </span>
       <span className="min-w-0 flex-1">
