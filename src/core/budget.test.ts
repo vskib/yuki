@@ -109,6 +109,16 @@ describe("computeBudget", () => {
         "2026-01-05",
       ),
     ).toMatchObject({ held: 50000, moneyLeft: 50000, dailyLimit: 5000 }));
+  it("is not changed by the day a bill is due", () => {
+    const rent = { id: "a", name: "Rent", amount: 30000 };
+    const on = (due?: string) =>
+      active(
+        data({ plan: plan({ setAside: [{ ...rent, ...(due && { due }) }] }) }),
+        "2026-01-05",
+      );
+    expect(on("2026-01-01")).toEqual(on());
+    expect(on("2026-03-01")).toEqual(on());
+  });
   it("paying a bill at its set-aside amount changes nothing else", () => {
     const before = active(
       data({

@@ -131,7 +131,8 @@ function readRecords<T extends { id: string }>(
   return records;
 }
 
-function readReserves(raw: unknown): Reserve[] | null {
+/** Only bills have a due day, and not all of them do. */
+function readReserves(raw: unknown, bills = false): Reserve[] | null {
   if (!Array.isArray(raw) || raw.length > MAX_RESERVES) return null;
   const reserves: Reserve[] = [];
   for (const item of raw) {
@@ -146,7 +147,9 @@ function readReserves(raw: unknown): Reserve[] | null {
     )
       return null;
     if (reserves.some((r) => r.id === id)) return null;
-    reserves.push({ id, name, amount });
+    const due = bills ? item.due : undefined;
+    if (due !== undefined && !isValidDate(due)) return null;
+    reserves.push({ id, name, amount, ...(due !== undefined && { due }) });
   }
   return reserves;
 }
@@ -219,7 +222,7 @@ function readPlan(raw: unknown, errors: string[]): Plan | null {
   };
   if (!isObject(raw)) return fail("is missing or damaged");
   const { until, savings } = raw;
-  const setAside = readReserves(raw.setAside);
+  const setAside = readReserves(raw.setAside, true);
   const waiting = readReserves(raw.waiting);
   if (until !== null && !isValidDate(until))
     return fail("has an invalid last day");

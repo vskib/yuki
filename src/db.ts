@@ -85,6 +85,19 @@ export const removeReserve = (list: ReserveList, id: string): Promise<void> =>
     return { [list]: plan[list].filter((r) => r.id !== id) };
   });
 
+/** Changes the day a bill is due, or takes it off when `due` is null. */
+export const setBillDue = (id: string, due: string | null): Promise<void> =>
+  editPlan(({ setAside }) => {
+    if (!setAside.some((b) => b.id === id))
+      throw new Error("This bill no longer exists.");
+    return {
+      setAside: setAside.map(({ due: before, ...bill }) => {
+        const day = bill.id === id ? due : before;
+        return day ? { ...bill, due: day } : bill;
+      }),
+    };
+  });
+
 export const addGoal = (name: string, target: number): Promise<void> =>
   editPlan(({ goals = [] }) => ({
     goals: [...goals, { id: crypto.randomUUID(), name, target, saved: 0 }],

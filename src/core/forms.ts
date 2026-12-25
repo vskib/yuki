@@ -80,16 +80,18 @@ export function validateIncome(
 export function validateReserve(draft: {
   name: string;
   amount: string;
+  /** Empty when there is none. It can be in the past, because a bill may already be late. */
+  due?: string;
 }): Result<ReserveFields> {
   const errors: Errors = {};
   const name = draft.name.trim();
   if (!name) errors.name = "Enter a name.";
   else if (name.length > MAX_NAME)
     errors.name = `Keep the name under ${MAX_NAME} characters.`;
-  return finish(errors, {
-    name,
-    amount: money(draft.amount, "amount", errors),
-  });
+  const amount = money(draft.amount, "amount", errors);
+  const { due } = draft;
+  if (due && !isValidDate(due)) errors.due = "Choose a valid date.";
+  return finish(errors, { name, amount, ...(due && { due }) });
 }
 
 /** Counts whole characters, so an emoji is one and not two. */

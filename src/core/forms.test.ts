@@ -103,6 +103,22 @@ it("validateReserve needs a name and an amount", () => {
     fields(validateReserve({ name: "x".repeat(61), amount: "1" })),
   ).toEqual(["name"]);
 });
+it.each([
+  ["2026-01-08", "a day ahead"],
+  ["2025-12-01", "a day already gone"],
+])("validateReserve keeps %s, %s", (due) =>
+  expect(validateReserve({ name: "Rent", amount: "1", due })).toEqual({
+    ok: true,
+    value: { name: "Rent", amount: 100, due },
+  }),
+);
+it("validateReserve leaves an empty due day out and refuses an impossible one", () => {
+  const result = validateReserve({ name: "Rent", amount: "1", due: "" });
+  expect(result.ok && "due" in result.value).toBe(false);
+  expect(
+    fields(validateReserve({ name: "Rent", amount: "1", due: "2026-02-30" })),
+  ).toEqual(["due"]);
+});
 it("validateSavings treats empty as zero", () => {
   expect(validateSavings("")).toEqual({ ok: true, value: 0 });
   expect(validateSavings("50")).toEqual({ ok: true, value: 5000 });

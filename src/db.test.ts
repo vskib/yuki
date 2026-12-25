@@ -19,6 +19,7 @@ import {
   removeReserve,
   removeUtang,
   replaceAll,
+  setBillDue,
   setNickname,
   setPlan,
   updateExpense,
@@ -97,6 +98,19 @@ it("paying a bill logs the expense and removes the bill together", async () => {
   });
   await expect(addExpense(fields, id)).rejects.toThrow();
   expect((await getSnapshot()).expenses).toHaveLength(1);
+});
+it("sets, changes and removes the day a bill is due", async () => {
+  await addReserve("setAside", { name: "Rent", amount: 200 });
+  await addReserve("setAside", { name: "Load", amount: 50, due: "2026-01-09" });
+  const bills = async () => (await getSnapshot()).plan!.setAside;
+  const [rent, load] = await bills();
+  await setBillDue(rent!.id, "2026-01-08");
+  await setBillDue(rent!.id, "2026-01-10");
+  expect(await bills()).toEqual([{ ...rent, due: "2026-01-10" }, load]);
+  await setBillDue(rent!.id, null);
+  expect(await bills()).toEqual([rent, load]);
+  expect("due" in (await bills())[0]!).toBe(false);
+  await expect(setBillDue("missing", "2026-01-08")).rejects.toThrow();
 });
 it("money that arrives stops being waited for", async () => {
   await setPlan({ until: "2026-01-14" });

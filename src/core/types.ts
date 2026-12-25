@@ -16,6 +16,8 @@ export type Wallet = (typeof WALLETS)[number];
 export interface ReserveFields {
   name: string;
   amount: number;
+  /** The day a bill is due, if there is one. It never changes the budget, because the whole bill is already held back. */
+  due?: string;
 }
 
 /** A bill being held back, or money that has not arrived yet. */

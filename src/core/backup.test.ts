@@ -82,6 +82,25 @@ it("round-trips money added before a last day is chosen", () => {
     data: noPlan,
   });
 });
+const withDue = (due: unknown): any => {
+  const b = good();
+  b.plan.setAside[0].due = due;
+  return b;
+};
+it("keeps the day a bill is due", () => {
+  const result = parse(withDue("2026-01-08"));
+  expect(result.ok && result.data.plan?.setAside).toEqual([
+    { id: "f1", name: "Boarding", amount: 800000, due: "2026-01-08" },
+  ]);
+});
+it.each(["2026-02-30", "", null, 5])("rejects a bill due on %j", (due) =>
+  expect(parse(withDue(due)).ok).toBe(false),
+);
+it("drops a due day on money being waited for", () => {
+  const b = good();
+  b.plan.waiting[0].due = "2026-01-08";
+  expect(parse(b)).toEqual({ ok: true, data });
+});
 const withUtang = (): any => ({
   ...data,
   plan: {
