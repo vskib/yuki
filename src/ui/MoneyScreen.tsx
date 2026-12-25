@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { sum } from "../core/budget";
 import { formatDay } from "../core/dates";
+import { dueSays } from "../core/due";
 import {
   MAX_NAME,
   MAX_RESERVES,
@@ -56,6 +57,7 @@ interface Props {
   onEditMoney: (income: Income) => void;
   onArrived: (waiting: Reserve) => void;
   onPay: (bill: Reserve) => void;
+  onDue: (bill: Reserve) => void;
   onWallet: (wallet: Wallet) => void;
   onTransfer: () => void;
   onGoal: (goal?: Goal) => void;
@@ -74,6 +76,7 @@ export function MoneyScreen({
   onEditMoney,
   onArrived,
   onPay,
+  onDue,
   onWallet,
   onTransfer,
   onGoal,
@@ -165,6 +168,8 @@ export function MoneyScreen({
         placeholder="Boarding"
         action="Paid"
         onAction={onPay}
+        today={today}
+        onDue={onDue}
       >
         Held back from your daily amount. Tap Paid instead of adding an expense,
         so it's never counted twice.
@@ -293,6 +298,9 @@ interface ReservesProps {
   placeholder: string;
   action: string;
   onAction: (item: Reserve) => void;
+  today?: string;
+  /** Only bills have due days. */
+  onDue?: (item: Reserve) => void;
   children: ReactNode;
 }
 
@@ -304,27 +312,31 @@ function Reserves({
   placeholder,
   action,
   onAction,
+  today = "",
+  onDue,
   children,
 }: ReservesProps) {
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
+  const [due, setDue] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const once = useOnce();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const result = validateReserve({ name, amount });
+    const result = validateReserve({ name, amount, due });
     if (!result.ok) return setErrors(result.errors);
     setErrors({});
     void once(async () => {
       await addReserve(list, result.value);
       setName("");
       setAmount("");
+      setDue("");
     }, `${result.value.name} added`);
   };
 
   return (
-    <Section icon={icon} title={title}>
+    <Section id={onDue && "bills"} icon={icon} title={title}>
       <p className="text-sm text-soft">{items.length === 0 && children}</p>
       <ul className="mt-1">
         {items.map((item) => (
@@ -337,6 +349,7 @@ function Reserves({
               <span className="block font-display font-semibold text-soft">
                 {formatMoney(item.amount)}
               </span>
+              {onDue && <DueButton bill={item} today={today} onDue={onDue} />}
             </span>
             <button
               type="button"
@@ -404,6 +417,23 @@ function Reserves({
               <PopIcon icon={AddIcon} size={22} pop={items.length} />
             </button>
           </div>
+          {onDue && (
+            <label className="mt-2 grid grid-cols-[auto_1fr] items-center gap-3 text-sm font-medium text-soft">
+              Due (optional)
+              <input
+                type="date"
+                value={due}
+                min="2000-01-01"
+                max="2100-12-31"
+                aria-invalid={Boolean(errors.due)}
+                onChange={(e) => {
+                  setDue(e.target.value);
+                  setErrors({});
+                }}
+                className="field min-w-0"
+              />
+            </label>
+          )}
           {Object.values(errors).map((e) => (
             <p key={e} className="mt-1 text-sm font-semibold text-bad">
               {e}
@@ -412,6 +442,32 @@ function Reserves({
         </form>
       )}
     </Section>
+  );
+}
+
+function DueButton({
+  bill,
+  today,
+  onDue,
+}: {
+  bill: Reserve;
+  today: string;
+  onDue: (bill: Reserve) => void;
+}) {
+  const says = bill.due ? dueSays(bill.due, today) : null;
+  return (
+    <button
+      type="button"
+      onClick={() => onDue(bill)}
+      className={`flex min-h-11 items-center text-left text-sm font-semibold ${says?.late ? "text-bad" : "text-accent"}`}
+    >
+      {bill.due && says
+        ? `${formatDay(bill.due, "short").replace(/, \d+$/, "")}, ${says.text.replace(/^Due /, "")}`
+        : "Add due date"}
+      <span className="sr-only">
+        {bill.due ? `. Change when ${bill.name} is due` : ` to ${bill.name}`}
+      </span>
+    </button>
   );
 }
 

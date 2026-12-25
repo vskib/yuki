@@ -11,12 +11,13 @@ import { quickPicks, streak, weeklyRecap } from "../core/insights";
 import { catSays, greeting, recapSays } from "../core/message";
 import { formatMoney } from "../core/money";
 import type { Badge } from "../core/badges";
-import type { AppData, Expense } from "../core/types";
+import type { AppData, Expense, Reserve } from "../core/types";
 import { utangTotals } from "../core/utang";
 import { addExpense } from "../db";
 import { BackupReminder } from "./BackupReminder";
 import { CATEGORY_STYLE } from "./categories";
 import { CAT_NAME } from "./catArt";
+import { ComingUp } from "./ComingUp";
 import { ExpenseList } from "./ExpenseList";
 import { FitText } from "./FitText";
 import {
@@ -41,6 +42,9 @@ interface Props {
   today: string;
   onEdit: (e: Expense) => void;
   onAddMoney: () => void;
+  onPay: (bill: Reserve) => void;
+  /** Goes to the list of bills. */
+  onBills: () => void;
   badges: Badge[];
   onBadges: () => void;
 }
@@ -50,6 +54,8 @@ export function Today({
   today,
   onEdit,
   onAddMoney,
+  onPay,
+  onBills,
   badges,
   onBadges,
 }: Props) {
@@ -196,6 +202,13 @@ export function Today({
             </p>
           )}
         </section>
+
+        <ComingUp
+          bills={plan?.setAside ?? []}
+          today={today}
+          onPay={onPay}
+          onAll={onBills}
+        />
 
         {recap && (
           <Section icon={CalendarIcon} title="Your week so far">

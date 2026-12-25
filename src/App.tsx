@@ -20,6 +20,7 @@ import type {
 import { getSnapshot } from "./db";
 import { ChatForm, type ChatMessage } from "./ui/ChatSheet";
 import { Dashboard } from "./ui/Dashboard";
+import { DueForm } from "./ui/DueSheet";
 import { ExpenseForm } from "./ui/ExpenseSheet";
 import { GoalForm, NewGoalForm } from "./ui/Goals";
 import { History } from "./ui/History";
@@ -69,6 +70,7 @@ type Form =
   | { kind: "wallet"; wallet: WalletName }
   | { kind: "transfer" }
   | { kind: "goal"; id?: string }
+  | { kind: "due"; id: string }
   /** `message` is the chat message that opened the form. */
   | {
       kind: "newUtang";
@@ -146,6 +148,14 @@ export function App() {
   };
   const edit = (expense: Expense) => show({ kind: "expense", expense });
   const addMoney = () => show({ kind: "income" });
+  const pay = (bill: Reserve) => show({ kind: "expense", bill });
+  const seeBills = () => {
+    go("money");
+    // The tab is hidden until the next drawing, so there is nothing to scroll to before that.
+    requestAnimationFrame(() =>
+      document.getElementById("bills")?.scrollIntoView(),
+    );
+  };
   const close = () => setOpen(false);
   const openChat = () => show({ kind: "chat" });
   /** Back to the chat when that is where the form came from, with its buttons gone so it cannot be saved twice. */
@@ -181,6 +191,8 @@ export function App() {
   const canChat = firstDay(data) !== null;
   const goal =
     form.kind === "goal" && data.plan?.goals?.find((g) => g.id === form.id);
+  const dueBill =
+    form.kind === "due" && data.plan?.setAside.find((b) => b.id === form.id);
   const utang =
     form.kind === "utang" && data.plan?.utang?.find((u) => u.id === form.id);
   return (
@@ -217,6 +229,8 @@ export function App() {
                   today={today}
                   onEdit={edit}
                   onAddMoney={addMoney}
+                  onPay={pay}
+                  onBills={seeBills}
                   badges={badges}
                   onBadges={() => openSettings(true)}
                 />
@@ -244,7 +258,8 @@ export function App() {
               onWallet={(wallet) => show({ kind: "wallet", wallet })}
               onTransfer={() => show({ kind: "transfer" })}
               onGoal={(goal?: Goal) => show({ kind: "goal", id: goal?.id })}
-              onPay={(bill) => show({ kind: "expense", bill })}
+              onPay={pay}
+              onDue={({ id }) => show({ kind: "due", id })}
               onNewUtang={(kind) => show({ kind: "newUtang", start: { kind } })}
               onUtang={({ id }) => show({ kind: "utang", id })}
             />
@@ -367,6 +382,7 @@ export function App() {
           {goal && (
             <GoalForm goal={goal} data={data} today={today} onClose={close} />
           )}
+          {dueBill && <DueForm bill={dueBill} onClose={close} />}
           {form.kind === "newUtang" && (
             <NewUtangForm
               start={form.start}

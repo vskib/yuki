@@ -34,6 +34,7 @@
 **Files:** Create `src/core/due.ts`, `src/core/due.test.ts`. Modify `src/core/{types,forms,backup}.ts`, `src/db.ts` and their tests.
 
 **Interfaces, produced:**
+
 - `ReserveFields.due?: string`
 - `validateReserve(draft: { name: string; amount: string; due?: string })`: a blank `due` leaves the key out; a bad one sets `errors.due`
 - `setBillDue(id: string, due: string | null): Promise<void>`: null removes the key; throws when the bill is gone
@@ -51,6 +52,7 @@
 **Files:** Create `src/ui/ComingUp.tsx` (the card and its date tile), `src/ui/DueSheet.tsx`. Modify `src/ui/MoneyScreen.tsx`, `src/ui/Today.tsx`, `src/App.tsx`, `src/ui/Section.tsx` (optional `id`), `scripts/browser-check.mjs`.
 
 **Interfaces:**
+
 - Consumes everything from Task 1.
 - `ComingUp({ bills: Reserve[]; today: string; onPay: (bill: Reserve) => void; onAll: () => void })`, null without dated bills
 - `DueForm({ bill: Reserve; onClose: () => void })`, in the shared sheet, opened by `{ kind: "due"; id: string }`

@@ -1692,6 +1692,132 @@ const scenarios = {
     await server.stop();
   },
 
+  /** Bills with a due day: added and changed on the Money tab, and listed on Today. */
+  async due() {
+    const server = await serve();
+    const { page, context } = await open(server, "due", {
+      date: "2026-01-05T09:00:00",
+    });
+    await load(page, { ...plan, savings: 10000 }, []);
+    await main(page, "₱90.00"); // (1000 - 100) over 10 days
+    const card = page.getByRole("region", { name: "Coming up" });
+    assert.equal(await card.count(), 0, "no card without dated bills");
+
+    const bills = page.locator("#bills");
+    const addBill = async (name, amount, due) => {
+      await page.getByLabel("Bills to set aside: name").fill(name);
+      await page.getByLabel("Bills to set aside: amount").fill(amount);
+      if (due) await page.getByLabel("Due (optional)").fill(due);
+      await page
+        .getByRole("button", { name: "Add to bills to set aside" })
+        .click();
+      await bills.getByRole("button", { name: `Paid: ${name}` }).waitFor();
+    };
+    await tab(page, "Money");
+    await addBill("Boarding", "300");
+    assert.equal(await page.getByLabel("Due (optional)").inputValue(), "");
+    await tab(page, "Today");
+    await main(page, "₱60.00"); // 100 saved and 300 held
+    assert.equal(await card.count(), 0, "a bill without a day is not listed");
+
+    // Setting a day later never changes what can be spent.
+    await tab(page, "Money");
+    const sheet = page.getByRole("dialog");
+    const closed = () => sheet.waitFor({ state: "hidden" });
+    await bills
+      .getByRole("button", { name: "Add due date to Boarding" })
+      .click();
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await sheet.getByText("Choose a valid date.").waitFor();
+    await sheet.getByLabel("When is Boarding due?").fill("2026-01-07");
+    await shot(page, "60-due-sheet");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    await closed();
+    await bills.getByText("Jan 7, 2 days left").waitFor();
+    await tab(page, "Today");
+    await main(page, "₱60.00");
+    await card.getByText("₱300.00 set aside").waitFor();
+
+    await tab(page, "Money");
+    await addBill("Load", "50", "2026-01-04");
+    await bills.getByText("Jan 4, 1 day overdue").waitFor();
+    await tab(page, "Today");
+    await main(page, "₱55.00");
+    const names = () =>
+      card
+        .getByRole("listitem")
+        .evaluateAll((list) =>
+          list.map((li) => li.querySelector(".truncate").textContent),
+        );
+    assert.deepEqual(await names(), ["Load", "Boarding"], "earliest first");
+    await card.getByText("₱350.00 set aside").waitFor();
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, "61-due-today");
+
+    // The words follow the day while the app stays open.
+    await page.clock.setSystemTime(new Date("2026-01-06T09:00:00+08:00"));
+    await page.evaluate(() => window.dispatchEvent(new Event("pageshow")));
+    await card.getByText("Due tomorrow").waitFor();
+    await card.getByText("2 days overdue").waitFor();
+
+    await card.getByRole("button", { name: /Load/ }).click();
+    await sheet.getByRole("radio", { name: "Load/Data" }).click();
+    await sheet.getByRole("button", { name: "Mark as paid" }).click();
+    await closed();
+    await card.getByText("₱300.00 set aside").waitFor();
+    assert.deepEqual(await names(), ["Boarding"], "a paid bill leaves");
+
+    await reopen(page);
+    await tab(page, "Money");
+    await bills
+      .getByRole("button", { name: /Change when Boarding is due/ })
+      .click();
+    assert.equal(
+      await sheet.getByLabel("When is Boarding due?").inputValue(),
+      "2026-01-07",
+      "the day is kept",
+    );
+    await sheet.getByRole("button", { name: "Remove due date" }).click();
+    await closed();
+    await bills
+      .getByRole("button", { name: "Add due date to Boarding" })
+      .waitFor();
+    await tab(page, "Today");
+    assert.equal(await card.count(), 0, "the card goes with the last day");
+
+    // Many bills, long names and huge amounts on the smallest phone.
+    await page.setViewportSize({ width: 320, height: 640 });
+    await load(
+      page,
+      {
+        ...plan,
+        setAside: [
+          ["a", "Boarding house rent and utilities", 123456789, "2026-01-08"],
+          ["b", "Load", 5000, "2026-01-02"],
+          ["c", "School fees", 250000, "2026-01-20"],
+          ["d", "Contribution", 10000, "2026-02-01"],
+        ].map(([id, name, amount, due]) => ({ id, name, amount, due })),
+      },
+      [],
+      [money("i", "2026-01-05", 200_000_000)],
+    );
+    assert.equal(await card.getByRole("listitem").count(), 3);
+    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, "62-due-small");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot(page, "63-due-dark");
+    await card.getByRole("button", { name: "See all 4 bills" }).click();
+    await bills.waitFor();
+    await page.waitForTimeout(500);
+    const top = await bills.evaluate((e) => e.getBoundingClientRect().top);
+    assert.ok(top >= 0 && top < 200, `the bills are at ${top}px`);
+    assert.ok(await fitsAcross(page), "Money scrolls sideways at 320px");
+    await shot(page, "64-due-money-small");
+    await context.close();
+    await server.stop();
+  },
+
   // Borrowed and lent money, from the Money tab and from the chat.
   async utang() {
     const server = await serve();
