@@ -11,6 +11,7 @@ import {
   CircleCheck,
   CircleFadingArrowUp,
   CircleUserRound,
+  CreditCard,
   DatabaseBackup,
   Delete,
   Download,
@@ -24,6 +25,7 @@ import {
   House,
   Info,
   KeyRound,
+  Landmark,
   LayoutDashboard,
   LockKeyhole,
   MessageCircle,
@@ -100,9 +102,11 @@ export const AverageIcon = icon(ChartColumn);
 export const BackspaceIcon = icon(Delete);
 export const BackupIcon = icon(DatabaseBackup);
 export const BadgeIcon = icon(Award);
+export const BankIcon = icon(Landmark);
 export const BillIcon = icon(ReceiptText);
 export const BusIcon = icon(Bus);
 export const CalendarIcon = icon(CalendarClock);
+export const CardIcon = icon(CreditCard);
 export const ChatIcon = icon(MessageCircle);
 export const CheckIcon = icon(Check);
 export const CloseIcon = icon(X);

@@ -3,6 +3,7 @@ import type { Badge, Outfit } from "../core/badges";
 import { streak } from "../core/insights";
 import type { AppData } from "../core/types";
 import { BackupSection } from "./BackupSection";
+import { Credits } from "./Credits";
 import { CloseIcon, PawIcon } from "./icons";
 import { LockSection } from "./LockSection";
 import { NicknameSection } from "./Nickname";
@@ -78,6 +79,7 @@ export function Settings({
             >
               <PopIcon icon={PawIcon} size={20} /> Watch Yuki's tour again
             </button>
+            <Credits />
           </div>
         </Dialog.Content>
       </Dialog.Portal>

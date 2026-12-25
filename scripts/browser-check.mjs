@@ -533,6 +533,35 @@ const scenarios = {
       assert.ok(await fitsAcross(page), "Settings scrolls sideways at 320px");
       await closeSettings(page);
     }
+    await settings(page);
+    await page.getByRole("button", { name: "Credits" }).click();
+    const credits = page.getByRole("dialog", { name: "Credits" });
+    await credits.getByText("not made by, approved by").waitFor();
+    for (const [name, words] of [
+      ["@fontsource-variable", "SIL OPEN FONT LICENSE"],
+      ["lucide-react", "ISC License"],
+      ["react, react-dom, scheduler", "Meta Platforms"],
+      ["dexie", "Apache License"],
+      ["@radix-ui", "WorkOS"],
+      ["tailwindcss", "Tailwind Labs"],
+    ]) {
+      const license = credits
+        .locator("details")
+        .filter({ has: page.locator("summary", { hasText: name }) })
+        .first();
+      await license.locator("summary").click();
+      await license.getByText(words).first().waitFor();
+    }
+    assert.ok(await fitsAcross(page), "Credits scrolls sideways at 320px");
+    assert.ok(
+      await credits.evaluate((e) => e.scrollWidth <= e.clientWidth),
+      "no license is wider than the page",
+    );
+    await credits.evaluate((e) => e.scrollTo(0, 0));
+    await shot(page, "80-credits");
+    await credits.getByRole("button", { name: "Close" }).click();
+    await credits.waitFor({ state: "detached" });
+    await closeSettings(page);
     const pin = async (title, digits) => {
       const pad = page.getByRole("dialog", { name: title, exact: true });
       await pad.waitFor();
@@ -1878,6 +1907,12 @@ const scenarios = {
       }),
     );
     assert.equal(contrast.length, 4);
+    // Plain icons of our own, all different. The companies' logos are not ours to use.
+    assert.equal(await page.locator("img").count(), 0, "no logos");
+    const icons = await cards
+      .locator("svg")
+      .evaluateAll((list) => list.map((e) => e.innerHTML));
+    assert.equal(new Set(icons).size, 4, "each wallet has its own icon");
     assert.ok(
       contrast.every((c) => c >= 4.5),
       `white is readable on every card: ${contrast}`,

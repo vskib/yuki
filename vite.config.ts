@@ -3,6 +3,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { licenses } from "./scripts/licenses";
 import { openingArt } from "./src/ui/openingArt";
 
 /** The built app may only load its own files and cannot contact any other site. */
@@ -47,6 +48,7 @@ export default defineConfig({
     tailwindcss(),
     contentSecurityPolicy(),
     opening(),
+    licenses(),
     VitePWA({
       registerType: "prompt",
       injectRegister: null,
