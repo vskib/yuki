@@ -64,7 +64,7 @@ export function UtangSection({
   const held = heldForUtang(data, today);
 
   return (
-    <Section icon={UtangIcon} title="Utang">
+    <Section id="utang" icon={UtangIcon} title="Utang">
       <p className="text-sm text-soft">
         Money you borrowed or lent. It isn't counted as spending. What you owe
         is held back from the next money you add.

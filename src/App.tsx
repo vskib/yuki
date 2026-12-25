@@ -1,6 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { motion } from "motion/react";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   highestBadge,
   outfitToWear,
@@ -8,6 +7,7 @@ import {
   type Outfit,
 } from "./core/badges";
 import { firstDay } from "./core/budget";
+import { streak } from "./core/insights";
 import type { PaymentStart, UtangStart } from "./core/chat";
 import type {
   Expense,
@@ -24,17 +24,6 @@ import { DueForm } from "./ui/DueSheet";
 import { ExpenseForm } from "./ui/ExpenseSheet";
 import { GoalForm, NewGoalForm } from "./ui/Goals";
 import { History } from "./ui/History";
-import {
-  AddIcon,
-  ChatIcon,
-  DashboardIcon,
-  HistoryIcon,
-  HomeIcon,
-  SettingsIcon,
-  UpdateIcon,
-  WalletIcon,
-  type Icon,
-} from "./ui/icons";
 import { IncomeForm } from "./ui/IncomeSheet";
 import { MoneyScreen } from "./ui/MoneyScreen";
 import { NicknameScreen } from "./ui/Nickname";
@@ -45,18 +34,18 @@ import {
   OutfitContext,
   saveOutfitChoice,
 } from "./ui/outfit";
-import { PopIcon } from "./ui/PopIcon";
+import type { MoneySection } from "./ui/QuickActions";
 import { Settings } from "./ui/Settings";
 import { Sheet } from "./ui/Sheet";
+import { TabBar, TABS, type Tab } from "./ui/TabBar";
 import { Today } from "./ui/Today";
+import { TopBar } from "./ui/TopBar";
 import { Tour } from "./ui/Tour";
 import { markTourSeen, tourSeen } from "./ui/tourSeen";
-import { UpdateContext } from "./ui/update";
 import { NewUtangForm, UtangForm } from "./ui/Utang";
 import { BalanceForm, TransferForm } from "./ui/WalletSheets";
 import { useToday } from "./ui/useToday";
 
-type Tab = "today" | "dashboard" | "history" | "money";
 type Form =
   | {
       kind: "expense";
@@ -78,16 +67,9 @@ type Form =
       message?: string;
     }
   | { kind: "utang"; id: string; start?: PaymentStart; message?: string };
-const TABS: { id: Tab; label: string; icon: Icon }[] = [
-  { id: "today", label: "Today", icon: HomeIcon },
-  { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
-  { id: "history", label: "History", icon: HistoryIcon },
-  { id: "money", label: "Money", icon: WalletIcon },
-];
 
 export function App() {
   const data = useLiveQuery(getSnapshot);
-  const update = useContext(UpdateContext);
   const loaded = data !== undefined;
   useEffect(() => {
     if (loaded) appReady();
@@ -111,6 +93,7 @@ export function App() {
     () => streakBadges(expenses ?? [], today),
     [expenses, today],
   );
+  const days = useMemo(() => streak(expenses ?? [], today), [expenses, today]);
   const wearing = outfitToWear(badges, choice);
 
   useEffect(() => {
@@ -149,11 +132,11 @@ export function App() {
   const edit = (expense: Expense) => show({ kind: "expense", expense });
   const addMoney = () => show({ kind: "income" });
   const pay = (bill: Reserve) => show({ kind: "expense", bill });
-  const seeBills = () => {
+  const seeSection = (section: MoneySection) => {
     go("money");
     // The tab is hidden until the next drawing, so there is nothing to scroll to before that.
     requestAnimationFrame(() =>
-      document.getElementById("bills")?.scrollIntoView(),
+      document.getElementById(section)?.scrollIntoView(),
     );
   };
   const close = () => setOpen(false);
@@ -198,29 +181,14 @@ export function App() {
   return (
     <OutfitContext value={wearing}>
       <div
-        className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? "pb-[calc(env(safe-area-inset-bottom)+156px)]" : "pb-[calc(env(safe-area-inset-bottom)+104px)]"}`}
+        className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? "pb-[calc(env(safe-area-inset-bottom)+164px)]" : "pb-[calc(env(safe-area-inset-bottom)+108px)]"}`}
       >
+        <TopBar
+          streak={tab === "today" ? days : 0}
+          onStreak={() => openSettings(true)}
+          onSettings={() => openSettings(false)}
+        />
         <main className="relative overflow-x-clip">
-          <motion.button
-            type="button"
-            aria-label="Settings"
-            whileTap={{ scale: 0.88 }}
-            onClick={() => openSettings(false)}
-            className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full text-ink glass"
-          >
-            <PopIcon icon={SettingsIcon} size={22} />
-          </motion.button>
-          {update.waiting && (
-            <motion.button
-              type="button"
-              aria-label="Update the app"
-              whileTap={{ scale: 0.88 }}
-              onClick={update.offer}
-              className="absolute top-0 right-[68px] z-10 grid size-11 place-items-center rounded-full bg-collar text-collar-ink shadow-soft"
-            >
-              <PopIcon icon={UpdateIcon} size={24} />
-            </motion.button>
-          )}
           {tab !== "money" && (
             <div key={tab} data-page className={slide}>
               {tab === "today" && (
@@ -230,7 +198,9 @@ export function App() {
                   onEdit={edit}
                   onAddMoney={addMoney}
                   onPay={pay}
-                  onBills={seeBills}
+                  onSection={seeSection}
+                  onMove={() => show({ kind: "transfer" })}
+                  onBreakdown={() => go("dashboard")}
                   badges={badges}
                   onBadges={() => openSettings(true)}
                 />
@@ -266,66 +236,12 @@ export function App() {
           </div>
         </main>
 
-        <div
-          data-bar
-          className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),12px)] z-30 mx-auto flex h-16 max-w-[416px] items-center gap-2 rounded-full px-[6px]"
-        >
-          {/* A layer of its own, because glass inside glass could not see the page, and the chat button is glass too. */}
-          <span aria-hidden className="absolute inset-0 rounded-full glass" />
-          {canChat && (
-            <motion.button
-              type="button"
-              aria-label="Tell Yuki what you spent"
-              whileTap={{ scale: 0.88 }}
-              onClick={openChat}
-              className="absolute right-[6px] bottom-full mb-3 grid size-[52px] place-items-center rounded-full text-accent glass"
-            >
-              <PopIcon icon={ChatIcon} />
-            </motion.button>
-          )}
-          <nav
-            aria-label="Main"
-            className="relative flex h-full min-w-0 flex-1"
-          >
-            {/* One highlight glides between the tabs. A CSS transition stays smooth while the next tab renders. */}
-            <span
-              aria-hidden
-              data-highlight
-              style={{
-                width: `${100 / TABS.length}%`,
-                translate: `${TABS.findIndex(({ id }) => id === tab) * 100}%`,
-              }}
-              className="pointer-events-none absolute inset-y-0 left-0 grid place-items-center transition-[translate] duration-[350ms] ease-[cubic-bezier(0.32,0.72,0,1)]"
-            >
-              <span className="size-12 rounded-full bg-tint/80" />
-            </span>
-            {TABS.map(({ id, label, icon }) => {
-              const on = tab === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-label={label}
-                  aria-current={on ? "page" : undefined}
-                  onClick={() => go(id)}
-                  className={`relative grid flex-1 place-items-center ${on ? "text-accent" : "text-soft"}`}
-                >
-                  <PopIcon icon={icon} size={26} />
-                </button>
-              );
-            })}
-          </nav>
-          <motion.button
-            type="button"
-            aria-label="Add expense"
-            whileTap={{ scale: 0.86, rotate: 90 }}
-            transition={{ type: "spring", stiffness: 500, damping: 14 }}
-            onClick={() => show({ kind: "expense" })}
-            className="relative grid size-[52px] shrink-0 place-items-center rounded-full bg-collar text-collar-ink shadow-[inset_0_1.5px_1px_rgb(255_255_255/0.5)]"
-          >
-            <PopIcon icon={AddIcon} size={28} />
-          </motion.button>
-        </div>
+        <TabBar
+          tab={tab}
+          onTab={go}
+          onAdd={() => show({ kind: "expense" })}
+          onChat={canChat ? openChat : undefined}
+        />
 
         <Sheet open={open} onClose={close} aboveKeyboard={form.kind === "chat"}>
           {form.kind === "expense" && (

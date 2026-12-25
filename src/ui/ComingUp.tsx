@@ -6,9 +6,9 @@ import { DateTile } from "./DateTile";
 
 const SHORT_LIST = 3;
 const COLOR = {
-  late: "font-semibold text-bad",
-  soon: "font-semibold text-accent",
-  later: "text-soft",
+  late: "bg-bad-tint text-bad",
+  soon: "bg-tint text-accent",
+  later: "bg-well text-soft",
 };
 
 /** Bills with a due day, on Today. Nothing without one. */
@@ -28,7 +28,7 @@ export function ComingUp({
   return (
     <section
       aria-label="Coming up"
-      className="rounded-[20px] bg-card px-3 pt-4 pb-2"
+      className="rounded-[20px] bg-card shadow-card px-3 pt-4 pb-2"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-2">
         <h2 className="text-lg font-bold">Coming up</h2>
@@ -53,7 +53,9 @@ export function ComingUp({
                     <span className="block truncate font-semibold">
                       {bill.name}
                     </span>
-                    <span className={`block text-sm ${COLOR[when]}`}>
+                    <span
+                      className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${COLOR[when]}`}
+                    >
                       {text}
                       <span className="sr-only">
                         , {formatDay(bill.due)}. Mark as paid,

@@ -46,7 +46,7 @@ export function Goals({
   onBuy: (item: Reserve) => void;
 }) {
   return (
-    <Section icon={GoalIcon} title="Saving for">
+    <Section id="goals" icon={GoalIcon} title="Saving for">
       <p className="text-sm text-soft">
         Money you put in a goal is kept out of your daily amount.
       </p>

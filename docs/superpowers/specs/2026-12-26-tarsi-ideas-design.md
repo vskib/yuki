@@ -42,7 +42,17 @@ The plain orange band stays.
   stays solid orange, because it is the main button. Cards, forms and Yuki's bubble stay solid.
 - Icons stay at least 3:1 on it, even over the wallet cards.
 
+**Today, the bar and the buttons at the top** (asked for in chat after seeing Tarsi's home screen: "i want that kind of design too,
+monochrome, glass, navbar placements and size")
+
+- The bar was measured from Tarsi's own screenshots: 56px high, 20px from the sides and the bottom, icon and small name, a soft grey
+  capsule on the open tab, and the add button in its own circle beside it. It shrinks to one circle while reading down.
+- The streak and Settings are glass circles that stay at the top.
+- Today: date and greeting, Yuki, safe to spend, shortcuts, spending ring and money in and out, coming up, today's expenses.
+
 ## Our calls
+
+- "Safe to spend today" stays first, where Tarsi has the balance, because it is what this app is for.
 
 - The daily amount never changes because of a due day.
 
@@ -50,11 +60,12 @@ The plain orange band stays.
 
 - Phone notifications, which need a server. Due days show only in the app.
 - Bills that repeat. Holding back the next one at once would cut today's amount; it needs its own design.
-- Due dates on utang, Tarsi's shortcut buttons and home charts, and its payday countdown.
+- Due dates on utang, and Tarsi's payday countdown.
 
 ## Checks
 
 - Unit tests: order, total and wording of due days; validation; a backup that keeps the day, one without it, and a damaged one;
   changing and removing a day in storage.
 - Browser checks: adding, changing and paying a dated bill, the card in light and dark at 320px, large and negative balances on
-  the cards, text contrast on the cards, and icons on the glass.
+  the cards, text contrast on the cards, and icons on the glass. The bar's size and place, shrinking and coming back, every shortcut,
+  the ring's shares, money in and out over 7 and 30 days, and nothing sticking out of its card from 320px to 412px.

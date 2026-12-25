@@ -79,6 +79,7 @@ async function serve() {
 await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge" });
 const problems = [];
+const pages = {}; // the last page each scenario opened, to show what a failed one looked like
 
 async function open(
   server,
@@ -109,6 +110,7 @@ async function open(
   if (!date) await context.addInitScript(moveClock, TO_NOON);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
+  pages[name] = page;
   page.setDefaultTimeout(8000);
   page.on(
     "console",
@@ -167,8 +169,15 @@ const closeSettings = async (page) => {
     .click();
   await page.getByRole("dialog").waitFor({ state: "detached" });
 };
-const tab = (page, name) =>
-  page.getByRole("navigation").getByRole("button", { name }).click();
+/** The tabs shrink to one button while reading down a page. */
+const showTabs = async (page) => {
+  const small = page.getByRole("button", { name: "Show the tabs" });
+  if (await small.count()) await small.click();
+};
+const tab = async (page, name) => {
+  await showTabs(page);
+  await page.getByRole("navigation").getByRole("button", { name }).click();
+};
 const shot = async (page, name) => {
   await page.waitForTimeout(700);
   await page.screenshot({ path: `${OUT}/${name}.png` });
@@ -654,7 +663,7 @@ const scenarios = {
     await reopen(page);
     const time = await page.evaluate(() => window.playedFor);
     assert.ok(time >= 2480, `it is seen to the end, but left at ${time}ms`);
-    assert.deepEqual(await bars(), ["#e6e6e6", "#e6e6e6"]);
+    assert.deepEqual(await bars(), ["#f7f7f7", "#f7f7f7"]);
     await page.getByLabel("What should I call you?").waitFor();
 
     // A slow start: Yuki waits as long as the app needs.
@@ -787,7 +796,7 @@ const scenarios = {
       colorScheme: "dark",
       serviceWorkers: "block",
     });
-    const LIGHT = "rgb(230, 230, 230)",
+    const LIGHT = "rgb(247, 247, 247)",
       DARK = "rgb(13, 13, 13)";
     const looks = async (color, scheme, when) => {
       const seen = await page.evaluate(() => {
@@ -800,7 +809,7 @@ const scenarios = {
           ),
         ];
       });
-      const bar = color === DARK ? "#0d0d0d" : "#e6e6e6";
+      const bar = color === DARK ? "#0d0d0d" : "#f7f7f7";
       assert.deepEqual(seen, [color, scheme, bar, bar], when);
     };
     const choice = (name) =>
@@ -1098,8 +1107,9 @@ const scenarios = {
         .getByRole("button", { name: "Settings" })
         .boundingBox();
       assert.ok(
-        heading.x + heading.width <= streak.x &&
-          streak.x + streak.width <= button.x,
+        streak.x + streak.width <= button.x &&
+          heading.y >= streak.y + streak.height &&
+          heading.y >= button.y + button.height,
         `Today's header overlaps at ${width}px`,
       );
       assert.ok(await fitsAcross(page), `Today scrolls sideways at ${width}px`);
@@ -1142,7 +1152,7 @@ const scenarios = {
     const manifest = JSON.parse(
       await readFile(join("dist", "manifest.webmanifest"), "utf8"),
     );
-    assert.equal(manifest.theme_color, "#e6e6e6");
+    assert.equal(manifest.theme_color, "#f7f7f7");
     await context.close();
     await server.stop();
   },
@@ -1248,14 +1258,14 @@ const scenarios = {
     await main(page, "₱134.50");
     await shot(page, "4-today");
 
-    await page.getByRole("button", { name: /Transport/ }).click();
+    await page.getByRole("button", { name: /^Transport/ }).click();
     const amount = page.getByRole("dialog").getByLabel("Amount in pesos");
     assert.equal(await amount.inputValue(), "20");
     await amount.fill("30.25");
     await page.getByRole("button", { name: "Save changes" }).click();
     await main(page, "₱124.25");
 
-    await page.getByRole("button", { name: /Transport/ }).click();
+    await page.getByRole("button", { name: /^Transport/ }).click();
     await page.getByRole("button", { name: "Delete expense" }).click();
     await shot(page, "5-confirm-delete");
     await page
@@ -1264,7 +1274,7 @@ const scenarios = {
       .click();
     await page.getByRole("button", { name: "Close" }).click();
     await main(page, "₱124.25");
-    await page.getByRole("button", { name: /Transport/ }).click();
+    await page.getByRole("button", { name: /^Transport/ }).click();
     await page.getByRole("button", { name: "Delete expense" }).click();
     await page
       .getByRole("alertdialog")
@@ -1948,6 +1958,8 @@ const scenarios = {
       ]) {
         await tab(page, name);
         await page.evaluate((y) => window.scrollTo(0, y), scroll);
+        await page.waitForTimeout(150);
+        await showTabs(page);
         await page.waitForTimeout(450); // the page and the highlight have stopped
         const icons = await buttons.evaluateAll((list) =>
           list.map((button) => {
@@ -2066,6 +2078,176 @@ const scenarios = {
       await sheet.getByRole("button", { name: "Close" }).click();
       await sheet.waitFor({ state: "hidden" });
     }
+    await context.close();
+    await server.stop();
+  },
+
+  /** Today's layout, and the bar that shrinks while reading down. */
+  async home() {
+    const server = await serve();
+    const { page, context } = await open(server, "home", {
+      date: "2026-01-20T19:00:00",
+      width: 393,
+      height: 852,
+    });
+    await load(
+      page,
+      { ...plan, until: "2026-01-29" },
+      [
+        expense("a", "2026-01-20", 4500, "Food", "Lunch"),
+        expense("b", "2026-01-19", 3000, "Transport"),
+        expense("c", "2026-01-18", 2500, "School"),
+        expense("d", "2026-01-02", 10000, "Personal"),
+      ],
+      [money("i", "2026-01-01", 200000), money("j", "2026-01-18", 50000)],
+    );
+    await page.getByText("Good evening, Kai!", { exact: true }).waitFor();
+    await page.getByText("Left for 10 days, until Jan 29").waitFor();
+    await page.waitForTimeout(3500); // the message about the backup is gone
+
+    const pill = page.locator("[data-pill]");
+    const add = page.getByRole("button", { name: "Add expense" });
+    /** Their places once they have stopped changing size. */
+    const settled = async () => {
+      let before;
+      for (let tries = 0; tries < 30; tries++) {
+        await page.waitForTimeout(200);
+        const now = [await pill.boundingBox(), await add.boundingBox()];
+        if (JSON.stringify(now) === JSON.stringify(before)) return now;
+        before = now;
+      }
+      assert.fail("the bar never stops changing size");
+    };
+    let [bar, plus] = await settled();
+    assert.deepEqual(
+      [bar.x, bar.height, 852 - bar.y - bar.height],
+      [20, 56, 20],
+      "the bar's place and size",
+    );
+    assert.deepEqual([plus.width, plus.height], [56, 56]);
+    assert.ok(Math.abs(plus.x - bar.x - bar.width - 8) < 1, "a gap of 8");
+    assert.ok(Math.abs(plus.x + plus.width - 373) < 1, "the same side margin");
+    await shot(page, "73-home-light");
+
+    // Reading down shrinks the bar; scrolling up a little or tapping it brings the tabs back.
+    const small = page.getByRole("button", { name: "Show the tabs" });
+    const scroll = (by) => page.mouse.wheel(0, by);
+    await page.mouse.move(200, 400);
+    await scroll(200);
+    await small.waitFor();
+    [bar, plus] = await settled();
+    assert.deepEqual(
+      [bar.width, bar.height, plus.width, plus.height],
+      [48, 48, 48, 48],
+    );
+    await shot(page, "74-home-small-bar");
+    await scroll(-60);
+    await small.waitFor({ state: "detached" });
+    await scroll(60);
+    await small.click();
+    [bar] = await settled();
+    assert.equal(bar.height, 56);
+    await scroll(80);
+    await small.waitFor();
+    await add.click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Close" })
+      .click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await small.waitFor({ state: "detached" });
+
+    // The ring and the money in and out cover the same days.
+    const flow = page.getByRole("region", { name: "In and out" });
+    const parts = () =>
+      page
+        .locator("[data-part]")
+        .evaluateAll((list) => list.map((e) => e.dataset.part));
+    await flow.getByText("₱500.00").waitFor();
+    await flow.getByText("₱100.00").waitFor();
+    assert.deepEqual(await parts(), ["Food", "Transport", "School"]);
+    const spending = page.getByRole("button", { name: /See breakdown/ });
+    assert.match(
+      (await spending.innerText()).replace(/\s+/g, " "),
+      /Food 45% Transport 30% School 25%/,
+    );
+    await flow.getByRole("button", { name: "Look back 30 days" }).click();
+    await flow.getByText("₱2,500.00").waitFor();
+    await flow.getByText("₱200.00").waitFor();
+    assert.equal((await parts()).length, 4);
+
+    // The shortcuts.
+    const go = (name) =>
+      page.getByRole("main").getByRole("button", { name, exact: true }).click();
+    const sheet = page.getByRole("dialog");
+    await go("Move money");
+    await sheet.getByRole("heading", { name: "Move money" }).waitFor();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await sheet.waitFor({ state: "hidden" });
+    for (const [name, id] of [
+      ["Bills", "bills"],
+      ["Utang", "utang"],
+      ["Goals", "goals"],
+    ]) {
+      await go(name);
+      await page.waitForTimeout(500);
+      const { top, bottom } = await page
+        .locator(`#${id}`)
+        .evaluate((e) => e.getBoundingClientRect().toJSON());
+      assert.ok(top >= 60 && bottom > 0 && top < 700, `${name} is at ${top}px`);
+      await tab(page, "Today");
+    }
+    await spending.click();
+    await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+    await tab(page, "Today");
+
+    await page.emulateMedia({ colorScheme: "dark" });
+    await shot(page, "75-home-dark");
+    await page.setViewportSize({ width: 320, height: 640 });
+    assert.ok(await fitsAcross(page), "Today scrolls sideways at 320px");
+    const cut = await page
+      .locator("nav button")
+      .evaluateAll((list) =>
+        list
+          .filter((e) => e.scrollWidth > e.clientWidth)
+          .map((e) => e.textContent),
+      );
+    assert.deepEqual(cut, [], "every tab's name fits at 320px");
+    await shot(page, "76-home-320");
+
+    // Nothing in the two cards sticks out of them, with a part that is everything too.
+    const outside = () =>
+      page.evaluate(() => {
+        const cards = [
+          document.querySelector("[data-part]").closest("button"),
+          document.querySelector('[aria-label="In and out"]'),
+        ];
+        return cards.flatMap((card) => {
+          const edge = card.getBoundingClientRect().right - 8;
+          return [...card.querySelectorAll("*")]
+            .filter((e) => e.getBoundingClientRect().right > edge)
+            .map((e) => e.textContent);
+        });
+      });
+    const everyWidth = async (what) => {
+      for (const width of [320, 360, 375, 389, 390, 412]) {
+        await page.setViewportSize({ width, height: 640 });
+        await page.waitForTimeout(150);
+        assert.deepEqual(await outside(), [], `${what} at ${width}px`);
+      }
+      await page.setViewportSize({ width: 320, height: 640 });
+    };
+    await everyWidth("four categories");
+    await page.evaluate(() => window.scrollTo(0, 420));
+    await shot(page, "77-home-320-down");
+    await load(
+      page,
+      { ...plan, until: "2026-01-29" },
+      [expense("a", "2026-01-20", 123456789, "Food", "Lunch")],
+      [money("i", "2026-01-18", 987654321)],
+    );
+    await everyWidth("one category and long amounts");
     await context.close();
     await server.stop();
   },
@@ -2945,6 +3127,15 @@ const only = process.argv.slice(2);
 const chosen = Object.entries(scenarios).filter(
   ([name]) => !only.length || only.includes(name),
 );
+/** Saves a picture of a failed scenario, and gives the messages and forms that were open. */
+const lastSeen = async (name) => {
+  await pages[name].screenshot({ path: `${OUT}/failed-${name}.png` });
+  return pages[name]
+    .locator("[role=status], [role=alert], [role=dialog], [role=alertdialog]")
+    .evaluateAll((list) =>
+      JSON.stringify(list.map((e) => e.textContent.slice(0, 120))),
+    );
+};
 // Each one draws a whole phone screen, so too many at once on a small machine time out.
 const atOnce = Math.max(1, Math.floor(availableParallelism() * 0.75));
 const waiting = [...chosen],
@@ -2960,7 +3151,10 @@ await Promise.all(
           `ok    ${name} (${((Date.now() - start) / 1000).toFixed(1)}s)`,
         );
       } catch (error) {
-        failures.push(`FAIL  ${name}\n${String(error?.stack).slice(0, 900)}`);
+        const shown = await lastSeen(name).catch(() => "nothing to show");
+        failures.push(
+          `FAIL  ${name}\n${String(error?.stack).slice(0, 900)}\nOn the page: ${shown}`,
+        );
       }
     }
   }),

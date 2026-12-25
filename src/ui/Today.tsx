@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useContext, useMemo } from "react";
+import { useMemo } from "react";
 import {
   computeBudget,
   isCounted,
@@ -7,7 +7,7 @@ import {
   type Budget,
 } from "../core/budget";
 import { formatDay } from "../core/dates";
-import { quickPicks, streak, weeklyRecap } from "../core/insights";
+import { quickPicks, weeklyRecap } from "../core/insights";
 import { catSays, greeting, recapSays } from "../core/message";
 import { formatMoney } from "../core/money";
 import type { Badge } from "../core/badges";
@@ -20,20 +20,14 @@ import { CAT_NAME } from "./catArt";
 import { ComingUp } from "./ComingUp";
 import { ExpenseList } from "./ExpenseList";
 import { FitText } from "./FitText";
-import {
-  AddIcon,
-  CalendarIcon,
-  CashIcon,
-  InfoIcon,
-  StreakIcon,
-  UtangIcon,
-} from "./icons";
+import { AddIcon, CalendarIcon, CashIcon, InfoIcon, UtangIcon } from "./icons";
 import { Mascot } from "./Mascot";
 import { UntilEditor } from "./MoneyScreen";
 import { PopIcon } from "./PopIcon";
+import { QuickActions, type MoneySection } from "./QuickActions";
 import { Section } from "./Section";
+import { SpendingCards } from "./SpendingCards";
 import { NewBadge } from "./StreakBadges";
-import { UpdateContext } from "./update";
 import { useOnce } from "./useOnce";
 import { useClock } from "./useToday";
 
@@ -43,8 +37,10 @@ interface Props {
   onEdit: (e: Expense) => void;
   onAddMoney: () => void;
   onPay: (bill: Reserve) => void;
-  /** Goes to the list of bills. */
-  onBills: () => void;
+  onMove: () => void;
+  /** Goes to a part of the Money tab. */
+  onSection: (section: MoneySection) => void;
+  onBreakdown: () => void;
   badges: Badge[];
   onBadges: () => void;
 }
@@ -55,14 +51,15 @@ export function Today({
   onEdit,
   onAddMoney,
   onPay,
-  onBills,
+  onMove,
+  onSection,
+  onBreakdown,
   badges,
   onBadges,
 }: Props) {
   const { expenses, incomes, plan } = data;
   const budget = useMemo(() => computeBudget(data, today), [data, today]);
   const picks = useMemo(() => quickPicks(expenses, today), [expenses, today]);
-  const days = useMemo(() => streak(expenses, today), [expenses, today]);
   const recap = useMemo(() => weeklyRecap(expenses, today), [expenses, today]);
   const newBadge = badges.find((b) => b.earnedOn === today);
   const once = useOnce();
@@ -70,58 +67,27 @@ export function Today({
   const todays = expenses.filter((e) => e.date === today);
   const message = catSays(budget);
   const worried = message.mood === "worried";
-  const { waiting } = useContext(UpdateContext);
   const noMoney = budget.status === "no-money";
-  const addMoney = (
-    <button
-      type="button"
-      onClick={onAddMoney}
-      className={`flex w-full items-center justify-center gap-2 rounded-full font-display text-lg font-bold ${noMoney ? "h-14 bg-collar text-collar-ink" : "h-12 bg-card text-accent"}`}
-    >
-      <PopIcon icon={CashIcon} pop={incomes.length} /> Add money
-    </button>
-  );
-
   return (
     <>
-      {/* Room on the right for the settings button, and the update button while there is one. */}
-      <header
-        className={`flex items-start justify-between gap-2 pl-5 ${waiting ? "flex-wrap pr-[120px]" : "pr-[68px]"}`}
-      >
-        {/* As tall as the buttons beside it. With the update button there, the streak goes on a row of its own. */}
-        <div
-          className={`min-h-11 min-w-0 content-center ${waiting ? "basis-full" : "flex-1"}`}
+      {/* Below the buttons that stay at the top. */}
+      <header className="px-5 pt-[58px]">
+        <h1 className="font-sans text-xs font-semibold tracking-[0.08em] text-soft uppercase">
+          {formatDay(today)}
+        </h1>
+        <FitText
+          text={`${hello}, ${data.nickname}!`}
+          max={26}
+          min={19}
+          className="mt-0.5 font-display leading-tight break-words"
         >
-          <FitText
-            as="h1"
-            text={formatDay(today)}
-            max={28}
-            min={16}
-            className="leading-tight font-bold"
-          />
-          {budget.status === "active" && (
-            <p className="text-soft">
-              {budget.daysLeft === 1
-                ? "Last day for this money"
-                : `${budget.daysLeft} days to make it last`}
-            </p>
-          )}
-        </div>
-        {days > 1 && (
-          <button
-            type="button"
-            onClick={onBadges}
-            className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-tint px-3 font-display font-bold text-accent"
-          >
-            <PopIcon icon={StreakIcon} size={20} pop={days} /> {days}
-            <span className="sr-only">days in a row logged. See badges</span>
-          </button>
-        )}
+          {hello}, <b>{data.nickname}</b>!
+        </FitText>
       </header>
 
       <section
         aria-label="Budget status"
-        className="relative mt-5 flex min-h-40 items-end"
+        className="relative mt-1 flex min-h-40 items-end"
       >
         <div
           className={`absolute inset-x-0 bottom-0 h-28 transition-colors duration-500 ${worried ? "bg-[#bf2237]" : "bg-collar"}`}
@@ -150,14 +116,6 @@ export function Today({
           <p className="relative font-display font-bold text-accent">
             {CAT_NAME}
           </p>
-          {data.nickname && (
-            <FitText
-              text={`${hello}, ${data.nickname}!`}
-              max={15}
-              min={13.5}
-              className="relative leading-snug font-semibold break-words"
-            />
-          )}
           <p
             role="status"
             className={`relative text-[15px] leading-snug font-semibold ${worried ? "text-bad" : ""}`}
@@ -177,9 +135,37 @@ export function Today({
             <UntilEditor until={plan?.until ?? null} today={today} />
           </Section>
         )}
-        {noMoney && addMoney}
+        {noMoney ? (
+          <button
+            type="button"
+            onClick={onAddMoney}
+            className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-collar font-display text-lg font-bold text-collar-ink"
+          >
+            <PopIcon icon={CashIcon} pop={incomes.length} /> Add money
+          </button>
+        ) : (
+          <>
+            <QuickActions
+              onAddMoney={onAddMoney}
+              onMove={onMove}
+              onSection={onSection}
+            />
+            <SpendingCards
+              data={data}
+              today={today}
+              onBreakdown={onBreakdown}
+            />
+          </>
+        )}
 
-        <section className="rounded-[20px] bg-card px-3 pt-4 pb-2">
+        <ComingUp
+          bills={plan?.setAside ?? []}
+          today={today}
+          onPay={onPay}
+          onAll={() => onSection("bills")}
+        />
+
+        <section className="rounded-[20px] bg-card shadow-card px-3 pt-4 pb-2">
           <div className="flex items-baseline justify-between px-2">
             <h2 className="text-lg font-bold">Today's expenses</h2>
             {todays.length > 1 && (
@@ -202,13 +188,6 @@ export function Today({
             </p>
           )}
         </section>
-
-        <ComingUp
-          bills={plan?.setAside ?? []}
-          today={today}
-          onPay={onPay}
-          onAll={onBills}
-        />
 
         {recap && (
           <Section icon={CalendarIcon} title="Your week so far">
@@ -256,7 +235,6 @@ export function Today({
           </section>
         )}
 
-        {!noMoney && addMoney}
         <UtangNote data={data} />
       </div>
     </>
@@ -294,7 +272,7 @@ function Numbers({
     : 0;
 
   return (
-    <section className="rounded-[20px] bg-card p-5">
+    <section className="rounded-[20px] bg-card shadow-card p-5">
       <h2 className="font-sans font-semibold text-soft">{main.label}</h2>
       <motion.p
         key={main.value}
@@ -323,8 +301,9 @@ function Numbers({
           </p>
           <p className="mt-4 flex items-baseline justify-between gap-3 border-t border-line pt-4">
             <span className="text-soft">
-              Left until{" "}
-              {formatDay(active.until, "short").replace(/, \d+$/, "")}
+              {active.daysLeft === 1
+                ? "Left for today, the last day"
+                : `Left for ${active.daysLeft} days, until ${formatDay(active.until, "short").replace(/, \d+$/, "")}`}
             </span>
             <span
               className={`font-display text-xl font-bold ${active.moneyLeft < 0 ? "text-bad" : ""}`}

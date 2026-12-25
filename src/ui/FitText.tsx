@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 /** One line of text that gets smaller when it is a little too wide. Below `min` it wraps instead, so it stays readable.
  *  Sizes are in pixels. */
@@ -8,12 +8,15 @@ export function FitText({
   max,
   min,
   className = "",
+  children,
 }: {
   as?: "h1" | "p" | "span";
   text: string;
   max: number;
   min: number;
   className?: string;
+  /** The same text with parts of it styled. */
+  children?: ReactNode;
 }) {
   const ref = useRef<HTMLParagraphElement & HTMLHeadingElement>(null);
 
@@ -43,7 +46,7 @@ export function FitText({
 
   return (
     <Tag ref={ref} className={className}>
-      {text}
+      {children ?? text}
     </Tag>
   );
 }

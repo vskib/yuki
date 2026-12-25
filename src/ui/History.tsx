@@ -162,7 +162,7 @@ export function History({
                 Not counted. This is before the first money you added.
               </p>
             )}
-            <div className="rounded-[20px] bg-card px-3 py-1">
+            <div className="rounded-[20px] bg-card shadow-card px-3 py-1">
               <ExpenseList expenses={items} onEdit={onEdit} />
             </div>
           </section>

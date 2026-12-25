@@ -43,7 +43,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
     <div className="space-y-4 px-4">
       <h1 className="px-1 text-[28px] font-bold">Dashboard</h1>
 
-      <section className="rounded-[20px] bg-card p-5">
+      <section className="rounded-[20px] bg-card shadow-card p-5">
         <h2 className="font-sans font-semibold text-soft">All your money</h2>
         <p className="font-display text-4xl font-bold break-words">
           {formatMoney(WALLETS.reduce((t, w) => t + balances[w], 0))}
@@ -81,7 +81,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
         </div>
       </section>
 
-      <section className="rounded-[20px] bg-card p-5">
+      <section className="rounded-[20px] bg-card shadow-card p-5">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold">Spending</h2>
           <div

@@ -16,7 +16,7 @@ export function Section({
   return (
     <section
       id={id}
-      className="scroll-mt-[calc(env(safe-area-inset-top)+16px)] rounded-[20px] bg-card p-5"
+      className="scroll-mt-[calc(env(safe-area-inset-top)+76px)] rounded-[20px] bg-card shadow-card p-5"
     >
       <h2 className="mb-2 flex items-center gap-2 text-lg font-bold">
         <PopIcon icon={icon} size={20} className="text-soft" /> {title}

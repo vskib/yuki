@@ -6,12 +6,12 @@
    wrong or cannot be undone, and each wallet's own. */
 :root {
   color-scheme: light;
-  --c-page: #e6e6e6;
+  --c-page: #f7f7f7;
   --c-card: #ffffff;
-  --c-well: #ebebeb;
+  --c-well: #efefef;
   --c-ink: #1a1a1a;
   --c-soft: #575757;
-  --c-line: #cecece;
+  --c-line: #e0e0e0;
   --c-accent: #a03e00;
   --c-tint: #ffdcbf;
   --c-bad: #b51d32;
@@ -47,6 +47,7 @@
   --glass-blur: blur(5px) saturate(1.6) brightness(0.85);
   --c-glass-line: rgb(255 255 255 / 0.16);
   --c-glass-shine: rgb(255 255 255 / 0.22);
+  --shadow-flat: 0 0 0 0.5px rgb(255 255 255 / 0.06);
   --shadow: 0 14px 30px -20px rgb(0 0 0 / 0.8);
 }
 
@@ -69,6 +70,8 @@
   --font-display:
     "Gabarito Variable", "Figtree Variable", system-ui, sans-serif;
   --shadow-soft: var(--shadow);
+  /* Cards are white on almost white, so a hairline and a faint shadow set them apart. */
+  --shadow-card: var(--shadow-flat);
   --animate-sheet-in: sheet-in 320ms cubic-bezier(0.2, 0.9, 0.25, 1.04);
   --animate-sheet-out: sheet-out 180ms ease-in forwards;
   --animate-fade-in: fade-in 200ms ease-out;

@@ -24,7 +24,7 @@
 - Money still being waited for is shown but never counted.
 - Paying a bill logs the expense and removes the bill in one transaction, so it cannot be counted twice.
 - A bill can have a due day, kept with the bill. It never changes the daily amount, because the whole bill is already held back. Today lists
-  the bills that have one under "Coming up", after today's expenses: the three earliest, with late ones in red. Tapping one pays it. The app
+  the bills that have one under "Coming up", before today's expenses: the three earliest, with late ones in red. Tapping one pays it. The app
   cannot send notifications without a server, so due days show only while it is open.
 - Adding money never asks for or changes the last day, because money comes often and the answer rarely changes. The day is chosen in
   the Money tab. Today asks for it only when there is money but no day to use: after the first money, or once the day has passed.
@@ -61,16 +61,21 @@
   all of that week was tracked. It uses the same rules as the Dashboard, stores nothing, and is gone on Monday.
 - While a phone's keyboard is open, the chat fills exactly the part of the screen above it, following the view if the
   browser slides it, and shrinks the summary to one line. Sending keeps the keyboard open.
-- The bar at the bottom is a rounded pill that floats above the page, as wide as the cards. It shows only icons; the tab
-  names are there for screen readers. A round chat button floats above the add button on every tab once money has been added.
-  The bar, the chat button and Settings are clear glass, as in Tarsi: the page shows through, blurred, with light along the edge. Cards,
+- The bar at the bottom has the size and place of Tarsi's: 56px high, 20px from the sides and the bottom, with a small name under each
+  icon. The orange add button is a circle of its own beside it. A round chat button floats above that on every tab once money has been
+  added. Reading down a page shrinks the bar to one round button, so more of the page shows. Scrolling up a little, or tapping it, brings
+  the tabs back.
+- Settings stays at the top while the page scrolls, and so does the streak on Today. The page fades out behind them.
+  The bar, the chat button and the buttons at the top are clear glass, as in Tarsi: the page shows through, blurred, with light along the edge. Cards,
   forms and Yuki's bubble stay solid, because they are for reading. Glass turns solid where a phone cannot blur or asks for less
   transparency. In the bar it is a layer of its own, because glass inside glass cannot see the page.
   One highlight glides between the tabs, with a CSS transition so it stays smooth while the next tab renders.
   The icons change color at once, without fading.
   The new page makes a short slide the same way, without fading.
 - Today says each number once: what is safe to spend, how much of today's limit is used, and what is left until the last day. Yuki only
-  names an amount when something is wrong. Today's expenses come right after.
+  names an amount when something is wrong. What is safe to spend stays first. Under it are shortcuts (add money, move money, bills, utang,
+  goals), a ring of where the money went beside what came in and out over the same 7 or 30 days, then "Coming up" and today's expenses.
+  Before any money is added there is only a large Add money button in place of the shortcuts and the two cards.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.
 - Settings opens from a button at the top of every tab. It holds the nickname, light or dark, streak badges, app lock, backup and tour, so the Money tab
@@ -84,7 +89,7 @@
 - Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
   the phone. It is stored apart from the plan, is part of backups, and is kept when an imported backup has none.
-- On Today, Yuki's bubble greets by nickname and time of day, above the budget message.
+- Today opens with the date in small letters and a greeting by nickname and time of day. Yuki's bubble has only the budget message.
 - The date and the greeting get smaller when they are a little too wide for one line (`src/ui/FitText.tsx`). They wrap only when they
   would become too small to read.
 - The manifest's `theme_color` is the light page color, because Android also paints the bar with its own buttons in it. It is one
@@ -102,7 +107,9 @@ mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and 
 bold black lines.
 The app is black, white and grey, in light and dark, with orange as its main color. Other colors are only for what matters: each wallet's
 own, green for money coming in, blue, green and purple for the bills, savings and utang in all your money, and red for warnings, being
-overspent, overdue bills and deleting. A bill due today or tomorrow is orange. Categories are grey and told apart by icon and name. Yuki,
+overspent, overdue bills and deleting. A bill due today or tomorrow is orange. Categories are grey and told apart by icon and name, except
+in the ring on Today, where each has a color because the parts touch. The colors next to each other were checked for color blindness, and
+the icon and share are always beside them. The page is almost white, so cards have a hairline and a faint shadow. Yuki,
 the outfits and the badges keep their colors.
 Yuki has eight moods and always lounges the same way; the face, the front arm, the props and the motion change.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
