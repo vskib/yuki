@@ -31,6 +31,32 @@ export interface Goal {
   saved: number;
 }
 
+export interface UtangPayment {
+  id: string;
+  date: string;
+  amount: number;
+  wallet: Wallet;
+  createdAt: number;
+}
+
+/** Money owed to someone, or by someone. It is neither spending nor money received. */
+export interface Utang {
+  id: string;
+  kind: "borrowed" | "lent";
+  /** Who it is with. */
+  name: string;
+  amount: number;
+  date: string;
+  /** Where the money went in or came out. Null when that happened before it was written down, so nothing moves. */
+  wallet: Wallet | null;
+  createdAt: number;
+  /** Settled ones are kept, because their moves still make up what the wallets hold. */
+  payments: UtangPayment[];
+}
+
+export type UtangFields = Omit<Utang, "id" | "createdAt" | "payments">;
+export type PaymentFields = Omit<UtangPayment, "id" | "createdAt">;
+
 export interface Plan {
   /** The last day the money must last through. Null until chosen. */
   until: string | null;
@@ -41,6 +67,8 @@ export interface Plan {
   waiting: Reserve[];
   /** Missing on plans saved before goals existed. */
   goals?: Goal[];
+  /** Missing on plans saved before utang existed. */
+  utang?: Utang[];
 }
 
 export const EMPTY_PLAN: Plan = {

@@ -8,17 +8,22 @@ import {
   addIncome,
   addReserve,
   addTransfer,
+  addUtang,
   correctWallet,
   deleteExpense,
   deleteIncome,
   deleteTransfer,
   getSnapshot,
+  payUtang,
+  removePayment,
   removeReserve,
+  removeUtang,
   replaceAll,
   setNickname,
   setPlan,
   updateExpense,
   updateIncome,
+  writeOffUtang,
 } from "./db";
 
 const empty: AppData = { plan: null, incomes: [], expenses: [], transfers: [] };
@@ -164,4 +169,60 @@ it("moves money between wallets, and can take it back", async () => {
   expect(transfers).toMatchObject([{ amount: 500, from: "GCash", to: "Cash" }]);
   await deleteTransfer(transfers[0]!.id);
   expect((await getSnapshot()).transfers).toEqual([]);
+});
+
+const lent = {
+  kind: "lent" as const,
+  name: "Ben",
+  amount: 20000,
+  date: "2026-01-05",
+  wallet: "Cash" as const,
+};
+const part = { date: "2026-01-06", amount: 5000, wallet: "GCash" as const };
+const utang = async () => (await getSnapshot()).plan?.utang ?? [];
+it("adds utang, takes part payments, and can undo either", async () => {
+  await addUtang(lent);
+  const { id } = (await utang())[0]!;
+  await payUtang(id, part);
+  expect(await utang()).toMatchObject([{ ...lent, payments: [part] }]);
+  await removePayment(id, (await utang())[0]!.payments[0]!.id);
+  expect((await utang())[0]!.payments).toEqual([]);
+  await removeUtang(id);
+  expect(await utang()).toEqual([]);
+  await expect(removeUtang(id)).rejects.toThrow();
+});
+it("never takes more than is still owed, even from two quick taps", async () => {
+  await addUtang(lent);
+  const { id } = (await utang())[0]!;
+  const all = { ...part, amount: 20000 };
+  const results = await Promise.allSettled([
+    payUtang(id, all),
+    payUtang(id, all),
+  ]);
+  expect(results.map((r) => r.status)).toEqual(["fulfilled", "rejected"]);
+  expect((await utang())[0]!.payments).toHaveLength(1);
+});
+it("writes off the rest of an utang as spending, keeping what was paid", async () => {
+  await addUtang(lent);
+  const { id } = (await utang())[0]!;
+  await payUtang(id, part);
+  await writeOffUtang(id);
+  expect(await getSnapshot()).toMatchObject({
+    plan: { utang: [{ amount: 5000, payments: [{ amount: 5000 }] }] },
+    expenses: [{ amount: 15000, date: "2026-01-05", note: "Utang: Ben" }],
+    incomes: [],
+  });
+});
+it("forgiven utang becomes ordinary money", async () => {
+  await addUtang({ ...lent, kind: "borrowed" });
+  await writeOffUtang((await utang())[0]!.id);
+  expect(await getSnapshot()).toMatchObject({
+    plan: { utang: [] },
+    incomes: [{ amount: 20000, note: "From Ben" }],
+  });
+});
+it("correcting a wallet allows for utang", async () => {
+  await addUtang({ ...lent, kind: "borrowed" });
+  await correctWallet("Cash", 15000, "2026-01-05");
+  expect((await getSnapshot()).expenses).toMatchObject([{ amount: 5000 }]);
 });

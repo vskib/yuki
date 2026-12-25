@@ -1621,6 +1621,147 @@ const scenarios = {
     await server.stop();
   },
 
+  // Borrowed and lent money, from the Money tab and from the chat.
+  async utang() {
+    const server = await serve();
+    const { page, context } = await open(server, "utang", {
+      date: "2026-01-06T09:00:00",
+    });
+    await load(page, { ...plan, until: "2026-01-15" }, []);
+    await main(page, "₱100.00");
+    const sheet = page.getByRole("dialog");
+    const closed = () => sheet.waitFor({ state: "hidden" });
+
+    await tab(page, "Money");
+    await page.getByRole("button", { name: "I lent" }).click();
+    await sheet.getByRole("button", { name: "Add utang" }).click();
+    await sheet.getByText("Enter a name.").waitFor();
+    await type(page, "200");
+    await sheet.getByLabel("Who borrowed it?").fill("Ben");
+    await sheet.getByLabel("Date").fill("2026-01-05");
+    await sheet.getByText("About ₱80.00 a day until Jan 15, 2026").waitFor();
+    await shot(page, "50-utang-new");
+    await sheet.getByRole("button", { name: "Add utang" }).dblclick();
+    await closed();
+    assert.equal(
+      await page.getByRole("button", { name: /Ben owes you/ }).count(),
+      1,
+      "a double tap adds one",
+    );
+    await tab(page, "Today");
+    await main(page, "₱80.00");
+    await page.getByText("₱200.00 is owed to you.").waitFor();
+    await page.getByText("₱0.00 spent today").waitFor();
+
+    const say = async (text) => {
+      await sheet.getByLabel("Message to Yuki").fill(text);
+      await page.keyboard.press("Enter");
+    };
+    await page.getByRole("button", { name: /Tell Yuki/ }).click();
+    await say("borrowed 500 from Ana to gcash");
+    await sheet.getByText(/^You borrowed ₱500\.00 from Ana\./).waitFor();
+    await shot(page, "51-utang-chat");
+    await sheet.getByRole("button", { name: "Check and add utang" }).click();
+    assert.equal(
+      await sheet.getByLabel("Who lent it to you?").inputValue(),
+      "Ana",
+    );
+    assert.ok(
+      await sheet.getByRole("radio", { name: "GCash" }).isChecked(),
+      "the wallet is filled in",
+    );
+    await sheet.getByRole("button", { name: "Add utang" }).click();
+    await sheet.getByText(/^Done\./).waitFor();
+    assert.equal(
+      await sheet.getByRole("button", { name: "Check and add utang" }).count(),
+      0,
+      "it cannot be added twice",
+    );
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await closed();
+    await main(page, "₱130.00"); // 1000 - 200 + 500, all of it to use
+
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Add money" })
+      .click();
+    await type(page, "1000");
+    await sheet.getByText("₱500.00 of this is held to pay back Ana.").waitFor();
+    await sheet.getByText("About ₱180.00 a day until Jan 15, 2026").waitFor();
+    await shot(page, "52-utang-held");
+    await finishMoney(page, "");
+    await main(page, "₱180.00");
+    await tab(page, "Dashboard");
+    await page.getByRole("term").filter({ hasText: "Utang" }).waitFor();
+    await page.waitForFunction(
+      () => !document.querySelector(".z-\\[60\\] > div"),
+    );
+    await page.screenshot({
+      path: `${OUT}/53-utang-dashboard.png`,
+      fullPage: true,
+    });
+
+    await page.getByRole("button", { name: /Tell Yuki/ }).click();
+    await say("paid Ana 200");
+    await sheet
+      .getByText("Is this ₱200.00 for the ₱500.00 you owe Ana?")
+      .waitFor();
+    await sheet.getByRole("button", { name: "Yes, pay back Ana" }).click();
+    await sheet.getByRole("button", { name: "Pay back", exact: true }).click();
+    await sheet
+      .getByText(/^Done\./)
+      .last()
+      .waitFor();
+    await say("how much do I owe?");
+    await sheet.getByText(/^You owe ₱300\.00: Ana ₱300\.00\./).waitFor();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await closed();
+    await tab(page, "Today");
+    await main(page, "₱180.00"); // paying held money back changes nothing
+
+    await tab(page, "Money");
+    await page.getByRole("button", { name: /You owe Ana/ }).click();
+    await sheet.getByText("₱300.00 left of ₱500.00").waitFor();
+    await sheet.getByLabel("Amount in pesos").fill("301");
+    await sheet.getByRole("button", { name: "Pay back", exact: true }).click();
+    await sheet.getByText("Only ₱300.00 is left to pay.").waitFor();
+    await shot(page, "54-utang-pay");
+    await sheet
+      .getByRole("button", { name: "Undo payment of ₱200.00" })
+      .click();
+    await sheet.getByText("left of").waitFor({ state: "detached" });
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await closed();
+
+    await page.getByRole("button", { name: /Ben owes you/ }).click();
+    await sheet.getByRole("button", { name: "Not coming back" }).click();
+    const sure = page.getByRole("alertdialog");
+    await sure.getByText(/logged as spending on Jan 5, 2026/).waitFor();
+    await sure.getByRole("button", { name: "Close it" }).click();
+    await closed();
+    await page.waitForFunction(
+      () => !document.querySelector(".z-\\[60\\] > div"),
+    );
+    await page.screenshot({
+      path: `${OUT}/55-utang-money.png`,
+      fullPage: true,
+    });
+    await reopen(page);
+    await main(page, "₱180.00");
+    await tab(page, "History");
+    await page.getByRole("button", { name: /Utang: Ben/ }).waitFor();
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const name of ["Today", "Dashboard", "Money"]) {
+      await tab(page, name);
+      assert.ok(await fitsAcross(page), `${name} fits a small phone`);
+    }
+    await page.getByRole("button", { name: "I borrowed" }).click();
+    await shot(page, "56-utang-small");
+    await context.close();
+    await server.stop();
+  },
+
   async insights() {
     const server = await serve();
     const { page, context } = await open(server, "insights", {

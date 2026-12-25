@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { afterLogging, readMessage, spentReply, statusReply } from "./chat";
 import { computeBudget } from "./budget";
-import type { AppData, Expense } from "./types";
+import type { AppData, Expense, Utang } from "./types";
 
 const today = "2026-12-16";
 const past = (over: Partial<Expense>): Expense => ({
@@ -350,9 +350,8 @@ it("tells how to undo", () =>
 it.each([
   "binigyan ako ni papa 500",
   "bigay ni mama 500",
-  "borrowed 500 from Ana",
   "nakatanggap ako 500",
-])("Tagalog and borrowed money is not spending: %s", (text) =>
+])("Tagalog money coming in is not spending: %s", (text) =>
   expect(read(text)).toEqual({ kind: "income" }),
 );
 it("giving money away is spending", () =>
@@ -476,4 +475,101 @@ describe("replies", () => {
       statusReply({ ...base, expenses: spend(24550) }, today),
     ).toMatchObject({ bad: true });
   });
+});
+
+describe("utang", () => {
+  const start = (
+    kind: string,
+    name: string,
+    amount: number,
+    wallet?: string,
+    date = today,
+  ) => ({
+    kind: "utang",
+    start: { kind, name, amount, date, ...(wallet && { wallet }) },
+  });
+  it.each([
+    ["borrowed 500 from Ana", start("borrowed", "Ana", 50000)],
+    [
+      "I borrowed 500 from Ana to gcash",
+      start("borrowed", "Ana", 50000, "GCash"),
+    ],
+    ["Ana lent me 500", start("borrowed", "Ana", 50000)],
+    ["I owe Ana 500", start("borrowed", "Ana", 50000)],
+    ["umutang ako kay Tita Baby ng 500", start("borrowed", "Tita Baby", 50000)],
+    ["utang ko kay Ana 500", start("borrowed", "Ana", 50000)],
+    ["borrowed 500", start("borrowed", "", 50000)],
+    ["lent Ana 200", start("lent", "Ana", 20000)],
+    ["lent ben 200 for lunch", start("lent", "Ben", 20000)],
+    [
+      "yesterday I lent Ben 200 gcash",
+      start("lent", "Ben", 20000, "GCash", "2026-12-15"),
+    ],
+    ["Ben borrowed 200", start("lent", "Ben", 20000)],
+    ["Ben owes me 200", start("lent", "Ben", 20000)],
+    ["pinahiram ko si Ben ng 200", start("lent", "Ben", 20000)],
+    ["umutang si Ben 200", start("lent", "Ben", 20000)],
+    ["pautang kay Ben 200", start("lent", "Ben", 20000)],
+  ])("%s", (text, reading) => expect(read(text)).toEqual(reading));
+
+  const owes = (id: string, kind: Utang["kind"], name: string): Utang => ({
+    id,
+    kind,
+    name,
+    amount: 50000,
+    date: "2026-12-10",
+    wallet: "Cash",
+    createdAt: 2,
+    payments: [],
+  });
+  const over = {
+    plan: {
+      ...base.plan!,
+      utang: [owes("a", "borrowed", "Ana"), owes("b", "lent", "Ben Cruz")],
+    },
+  };
+  it.each([
+    ["paid Ana back 200", "a"],
+    ["bayad utang kay Ana 200", "a"],
+    ["paid utang to ana 200", "a"],
+    ["Ben paid me back 200", "b"],
+    ["Ben paid back 200", "b"],
+    ["nagbayad si Ben 200", "b"],
+    ["binayaran ako ni Ben 200", "b"],
+  ])("knows which utang is being paid: %s", (text, id) =>
+    expect(read(text, over)).toMatchObject({
+      kind: "payback",
+      utang: { id },
+      start: { amount: 20000, date: today },
+    }),
+  );
+  it("asks when a payment or money could be for an utang", () => {
+    expect(read("paid Ana 200", over)).toMatchObject({
+      kind: "payback",
+      utang: { id: "a" },
+      instead: { amount: 20000, note: "Ana" },
+    });
+    expect(read("got 200 from Ben", over)).toMatchObject({
+      kind: "payback",
+      utang: { id: "b" },
+      instead: "income",
+    });
+    expect(read("paid Ana 200")).toMatchObject({ kind: "log" });
+    expect(read("gift for Ana 200", over)).toMatchObject({ kind: "log" });
+  });
+  it.each([
+    "paid Carl back 200",
+    "lent Ana 200 and lunch 65",
+    "lent Ana 200 300",
+    "lent Ana 0",
+    "lend Ana 200 tomorrow",
+  ])("never guesses: %s", (text) =>
+    expect(read(text, over)).toMatchObject({ kind: "unclear" }),
+  );
+  it.each(["how much do I owe?", "who owes me", "magkano utang ko"])(
+    "answers what is owed: %s",
+    (text) => expect(read(text, over)).toEqual({ kind: "owed" }),
+  );
+  it("still answers a question about lending", () =>
+    expect(read("can I lend Ana 200?")).toMatchObject({ kind: "ask" }));
 });

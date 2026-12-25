@@ -18,6 +18,7 @@ import {
   Gauge,
   GraduationCap,
   Grip,
+  HandCoins,
   History,
   Hourglass,
   House,
@@ -144,5 +145,6 @@ export const StreakIcon = icon(Flame);
 export const ThemeIcon = icon(Palette);
 export const UnprotectedIcon = icon(ShieldAlert);
 export const UpdateIcon = icon(CircleFadingArrowUp);
+export const UtangIcon = icon(HandCoins);
 export const WaitingIcon = icon(Hourglass);
 export const WalletIcon = icon(Wallet);

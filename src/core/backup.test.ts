@@ -82,6 +82,68 @@ it("round-trips money added before a last day is chosen", () => {
     data: noPlan,
   });
 });
+const withUtang = (): any => ({
+  ...data,
+  plan: {
+    ...data.plan!,
+    utang: [
+      {
+        id: "u1",
+        kind: "borrowed",
+        name: "Ana",
+        amount: 50000,
+        date: "2026-01-05",
+        wallet: "GCash",
+        createdAt: 5,
+        payments: [
+          {
+            id: "p1",
+            date: "2026-01-06",
+            amount: 20000,
+            wallet: "Cash",
+            createdAt: 6,
+          },
+        ],
+      },
+      {
+        id: "u2",
+        kind: "lent",
+        name: "Ben",
+        amount: 100,
+        date: "2025-12-01",
+        wallet: null,
+        createdAt: 7,
+        payments: [],
+      },
+    ],
+  },
+});
+it("round-trips utang, and drops unknown fields in it", () => {
+  const b = JSON.parse(createBackup(withUtang(), new Date(0)));
+  b.plan.utang[0].evil = 1;
+  b.plan.utang[0].payments[0].evil = 1;
+  expect(parse(b)).toEqual({ ok: true, data: withUtang() });
+});
+it.each<[string, (u: any[]) => void]>([
+  ["is not a list of records", (u) => (u[0] = null)],
+  ["has an unknown kind", (u) => (u[0].kind = "stolen")],
+  ["has no name", (u) => (u[0].name = " ")],
+  ["has no amount", (u) => (u[0].amount = 0)],
+  ["has a bad date", (u) => (u[0].date = "2026-02-30")],
+  ["has an unknown wallet", (u) => (u[0].wallet = "PayPal")],
+  ["repeats an id", (u) => (u[1].id = "u1")],
+  ["has no payments list", (u) => delete u[0].payments],
+  ["was paid from nowhere", (u) => (u[0].payments[0].wallet = null)],
+  ["was paid too much", (u) => (u[0].payments[0].amount = 50001)],
+  ["repeats a payment", (u) => u[0].payments.push(u[0].payments[0])],
+])("rejects utang that %s", (_, spoil) => {
+  const b = JSON.parse(createBackup(withUtang(), new Date(0)));
+  spoil(b.plan.utang);
+  expect(parse(b)).toEqual({
+    ok: false,
+    errors: ["The plan has an invalid utang."],
+  });
+});
 it("round-trips a nickname", () => {
   const named = { ...data, nickname: "Kai 🐱" };
   expect(parseBackup(createBackup(named, new Date(0)))).toEqual({

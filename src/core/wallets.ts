@@ -8,6 +8,7 @@ import {
   type Transfer,
   type Wallet,
 } from "./types";
+import { utangMoves } from "./utang";
 import type { Errors, Result } from "./forms";
 
 export type Balances = Record<Wallet, number>;
@@ -16,7 +17,7 @@ export type Balances = Record<Wallet, number>;
 export function walletBalances(
   data: AppData,
   today: string,
-  first = firstDay(data.incomes),
+  first = firstDay(data),
 ): Balances {
   const balances = Object.fromEntries(WALLETS.map((w) => [w, 0])) as Balances;
   for (const i of data.incomes)
@@ -29,6 +30,8 @@ export function walletBalances(
     balances[t.from] -= t.amount;
     balances[t.to] += t.amount;
   }
+  for (const m of utangMoves(data.plan, first, today))
+    balances[m.wallet] += m.amount;
   return balances;
 }
 
@@ -40,7 +43,7 @@ export function walletCorrection(
   today: string,
 ): number {
   // Recording the very first money today also makes today's spending count.
-  const first = firstDay(data.incomes) ?? today;
+  const first = firstDay(data) ?? today;
   return (
     actual - walletBalances(data, today, first < today ? first : today)[wallet]
   );

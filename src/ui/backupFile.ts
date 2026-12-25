@@ -37,14 +37,21 @@ const daysSince = (time: number, today: string) =>
 
 /** True when there are new records and the last backup, or the first record, is a week old. */
 export function backupIsDue(
-  { expenses, incomes, transfers }: AppData,
+  { plan, expenses, incomes, transfers }: AppData,
   today: string,
 ): boolean {
   const last = read(LAST);
   const snoozed = read(SNOOZED);
   if (snoozed !== null && daysSince(snoozed, today) < SNOOZE_DAYS) return false;
   let oldest = Infinity;
-  for (const { createdAt } of [...expenses, ...incomes, ...transfers]) {
+  const utang = plan?.utang ?? [];
+  for (const { createdAt } of [
+    ...expenses,
+    ...incomes,
+    ...transfers,
+    ...utang,
+    ...utang.flatMap((u) => u.payments),
+  ]) {
     if (createdAt > (last ?? 0) && createdAt < oldest) oldest = createdAt;
   }
   return (

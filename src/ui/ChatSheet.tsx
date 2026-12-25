@@ -15,13 +15,22 @@ import {
   readMessage,
   spentReply,
   statusReply,
+  type PaymentStart,
   type Reply,
+  type UtangStart,
 } from "../core/chat";
 import { formatDay } from "../core/dates";
 import { quickPicks } from "../core/insights";
 import { affordSays, catSays } from "../core/message";
 import { formatMoney } from "../core/money";
-import type { AppData, Expense, ExpenseFields, Reserve } from "../core/types";
+import type {
+  AppData,
+  Expense,
+  ExpenseFields,
+  Reserve,
+  Utang,
+} from "../core/types";
+import { owedOn, owedReply } from "../core/utang";
 import { addExpenses, getSnapshot } from "../db";
 import { CATEGORY_STYLE } from "./categories";
 import { KeypadIcon, MicIcon, SendIcon, StopIcon } from "./icons";
@@ -41,6 +50,13 @@ type Said =
       /** Something asked about that can be logged with one tap. */
       offer?: ExpenseFields;
       held?: { held: Reserve; expense: ExpenseFields };
+      /** Opened in its form to be checked, never saved from here. */
+      utang?: UtangStart;
+      payback?: {
+        id: string;
+        start: PaymentStart;
+        instead?: ExpenseFields | "income";
+      };
       open?: "income" | "move" | "day";
     };
 const SPEECH_HELP: Record<SpeechProblem, string> = {
@@ -60,6 +76,8 @@ interface Props {
   onMessages: (change: (messages: ChatMessage[]) => ChatMessage[]) => void;
   onEdit: (expense: Expense) => void;
   onPay: (held: Reserve, expense: ExpenseFields) => void;
+  onNewUtang: (start: UtangStart, message: string) => void;
+  onPayUtang: (id: string, start: PaymentStart, message: string) => void;
   onAddMoney: () => void;
   onMove: () => void;
   onChooseDay: () => void;
@@ -80,6 +98,8 @@ export function ChatForm({
   onMessages,
   onEdit,
   onPay,
+  onNewUtang,
+  onPayUtang,
   onAddMoney,
   onMove,
   onChooseDay,
@@ -122,7 +142,7 @@ export function ChatForm({
     onMessages((list) =>
       list.map((m) =>
         m.id === id && m.from === "yuki"
-          ? { ...m, offer: undefined, held: undefined }
+          ? { ...m, offer: undefined, held: undefined, payback: undefined }
           : m,
       ),
     );
@@ -200,6 +220,29 @@ export function ChatForm({
             text: "That sounds like money you got, so I didn't log it as spending. Add it here.",
           },
         };
+      case "utang": {
+        const { kind, name, amount } = reading.start;
+        const who = name || "someone";
+        return {
+          from: "yuki",
+          utang: reading.start,
+          reply: {
+            text: `${kind === "borrowed" ? `You borrowed ${formatMoney(amount)} from ${who}` : `You lent ${who} ${formatMoney(amount)}`}. That isn't spending, so check it and I'll keep it as utang.`,
+          },
+        };
+      }
+      case "payback": {
+        const { utang, start, instead } = reading;
+        return {
+          from: "yuki",
+          payback: { id: utang.id, start, instead },
+          reply: {
+            text: `Is this ${formatMoney(start.amount)} for the ${formatMoney(owedOn(utang))} ${utang.kind === "borrowed" ? `you owe ${utang.name}` : `${utang.name} owes you`}?`,
+          },
+        };
+      }
+      case "owed":
+        return { from: "yuki", reply: owedReply(now.plan) };
       case "move":
         return {
           from: "yuki",
@@ -280,6 +323,9 @@ export function ChatForm({
       (r) => r.id === id,
     );
 
+  const openUtang = (id: string): Utang | undefined =>
+    data.plan?.utang?.find((u) => u.id === id && owedOn(u) > 0);
+
   return (
     <div
       className={`flex flex-col ${keyboard ? "h-full" : "h-[calc(92dvh-env(safe-area-inset-bottom)-32px)]"}`}
@@ -302,7 +348,7 @@ export function ChatForm({
             {over
               ? {
                   money: "Over the money you got by",
-                  held: "Into your bills and savings by",
+                  held: "Into money you set aside by",
                   today: "Over today's limit by",
                 }[over.kind]
               : budget.status === "active"
@@ -346,7 +392,9 @@ export function ChatForm({
                 {m.text}
               </p>
             );
-          const { offer, held } = m;
+          const { offer, held, utang, payback } = m;
+          const paying = payback && openUtang(payback.id);
+          const instead = payback?.instead;
           return (
             <Bubble key={m.id}>
               {m.logged?.map((saved) => {
@@ -389,6 +437,28 @@ export function ChatForm({
                     No, just log it
                   </Action>
                 </>
+              )}
+              {utang && (
+                <Action onClick={() => onNewUtang(utang, m.id)}>
+                  Check and add utang
+                </Action>
+              )}
+              {payback && paying && (
+                <Action
+                  onClick={() => onPayUtang(payback.id, payback.start, m.id)}
+                >
+                  {paying.kind === "borrowed"
+                    ? `Yes, pay back ${paying.name}`
+                    : `Yes, ${paying.name} paid me`}
+                </Action>
+              )}
+              {instead === "income" && (
+                <Action onClick={onAddMoney}>No, add it as money</Action>
+              )}
+              {instead && instead !== "income" && (
+                <Action onClick={() => void logAnyway(m.id, instead)}>
+                  No, just log it
+                </Action>
               )}
               {m.open === "income" && (
                 <Action onClick={onAddMoney}>Add money</Action>

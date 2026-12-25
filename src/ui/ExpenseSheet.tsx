@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
 import { RadioGroup } from "radix-ui";
 import { useState, type FormEvent } from "react";
-import { isCounted } from "../core/budget";
+import { firstDay, isCounted } from "../core/budget";
 import { isValidDate } from "../core/dates";
 import { MAX_NOTE, validateExpense, type Errors } from "../core/forms";
 import { centavosToInput, formatMoney } from "../core/money";
@@ -38,10 +38,11 @@ export function ExpenseForm({
   expense,
   bill,
   start,
-  data: { incomes, expenses, plan },
+  data,
   today,
   onClose,
 }: Props) {
+  const { expenses, plan } = data;
   const source = expense ?? bill;
   const isGoal = Boolean(bill && plan?.goals?.some((g) => g.id === bill.id));
   const [amount, setAmount] = useState(
@@ -173,13 +174,15 @@ export function ExpenseForm({
       {errors.date && (
         <p className="mt-1.5 text-sm font-semibold text-bad">{errors.date}</p>
       )}
-      {incomes.length > 0 && isValidDate(date) && !isCounted(date, incomes) && (
-        <p className="mt-2 flex gap-2 text-sm text-soft">
-          <InfoIcon size={18} className="mt-0.5 shrink-0" /> This date is before
-          the first money you added. The expense is kept but not counted in your
-          budget.
-        </p>
-      )}
+      {firstDay(data) !== null &&
+        isValidDate(date) &&
+        !isCounted(date, data) && (
+          <p className="mt-2 flex gap-2 text-sm text-soft">
+            <InfoIcon size={18} className="mt-0.5 shrink-0" /> This date is
+            before the first money you added. The expense is kept but not
+            counted in your budget.
+          </p>
+        )}
 
       <Keypad value={amount} onChange={changeAmount} />
       <motion.button

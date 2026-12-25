@@ -7,6 +7,8 @@ import {
   streakBadges,
   type Outfit,
 } from "./core/badges";
+import { firstDay } from "./core/budget";
+import type { PaymentStart, UtangStart } from "./core/chat";
 import type {
   Expense,
   ExpenseFields,
@@ -49,6 +51,7 @@ import { Today } from "./ui/Today";
 import { Tour } from "./ui/Tour";
 import { markTourSeen, tourSeen } from "./ui/tourSeen";
 import { UpdateContext } from "./ui/update";
+import { NewUtangForm, UtangForm } from "./ui/Utang";
 import { BalanceForm, TransferForm } from "./ui/WalletSheets";
 import { useToday } from "./ui/useToday";
 
@@ -65,7 +68,14 @@ type Form =
   | { kind: "income"; income?: Income; waiting?: Reserve }
   | { kind: "wallet"; wallet: WalletName }
   | { kind: "transfer" }
-  | { kind: "goal"; id?: string };
+  | { kind: "goal"; id?: string }
+  /** `message` is the chat message that opened the form. */
+  | {
+      kind: "newUtang";
+      start: Pick<UtangStart, "kind"> & Partial<UtangStart>;
+      message?: string;
+    }
+  | { kind: "utang"; id: string; start?: PaymentStart; message?: string };
 const TABS: { id: Tab; label: string; icon: Icon }[] = [
   { id: "today", label: "Today", icon: HomeIcon },
   { id: "dashboard", label: "Dashboard", icon: DashboardIcon },
@@ -128,6 +138,23 @@ export function App() {
   const addMoney = () => show({ kind: "income" });
   const close = () => setOpen(false);
   const openChat = () => show({ kind: "chat" });
+  /** Back to the chat when that is where the form came from, with its buttons gone so it cannot be saved twice. */
+  const utangSaved = (message?: string) => () => {
+    if (!message) return close();
+    setChat((list) =>
+      list.map((m) =>
+        m.id === message && m.from === "yuki"
+          ? {
+              ...m,
+              utang: undefined,
+              payback: undefined,
+              reply: { text: "Done. You can see your utang in the Money tab." },
+            }
+          : m,
+      ),
+    );
+    openChat();
+  };
   const endTour = () => {
     markTourSeen();
     setTour(false);
@@ -141,9 +168,11 @@ export function App() {
     data.incomes.length === 0 &&
     data.expenses.length === 0;
   // Money comes first: with none added yet there is nothing to log against.
-  const canChat = data.incomes.length > 0;
+  const canChat = firstDay(data) !== null;
   const goal =
     form.kind === "goal" && data.plan?.goals?.find((g) => g.id === form.id);
+  const utang =
+    form.kind === "utang" && data.plan?.utang?.find((u) => u.id === form.id);
   return (
     <OutfitContext value={wearing}>
       <div
@@ -202,6 +231,8 @@ export function App() {
               onTransfer={() => show({ kind: "transfer" })}
               onGoal={(goal?: Goal) => show({ kind: "goal", id: goal?.id })}
               onPay={(bill) => show({ kind: "expense", bill })}
+              onNewUtang={(kind) => show({ kind: "newUtang", start: { kind } })}
+              onUtang={({ id }) => show({ kind: "utang", id })}
             />
           </div>
         </main>
@@ -286,6 +317,12 @@ export function App() {
               onPay={(bill, start) =>
                 show({ kind: "expense", bill, start, fromChat: true })
               }
+              onNewUtang={(start, message) =>
+                show({ kind: "newUtang", start, message })
+              }
+              onPayUtang={(id, start, message) =>
+                show({ kind: "utang", id, start, message })
+              }
               onAddMoney={addMoney}
               onMove={() => show({ kind: "transfer" })}
               onChooseDay={() => {
@@ -315,6 +352,22 @@ export function App() {
           {form.kind === "goal" && !form.id && <NewGoalForm onClose={close} />}
           {goal && (
             <GoalForm goal={goal} data={data} today={today} onClose={close} />
+          )}
+          {form.kind === "newUtang" && (
+            <NewUtangForm
+              start={form.start}
+              data={data}
+              today={today}
+              onSaved={utangSaved(form.message)}
+            />
+          )}
+          {form.kind === "utang" && utang && (
+            <UtangForm
+              utang={utang}
+              start={form.start}
+              today={today}
+              onSaved={utangSaved(form.message)}
+            />
           )}
           {form.kind === "transfer" && (
             <TransferForm data={data} today={today} onClose={close} />

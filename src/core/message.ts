@@ -19,7 +19,7 @@ export function affordSays(verdict: Verdict): { title: string; text: string } {
     case "no":
       return {
         title: "Not right now",
-        text: `You're ${formatMoney(verdict.short)} short, without touching your bills and savings.`,
+        text: `You're ${formatMoney(verdict.short)} short, without touching the money you set aside.`,
       };
     case "stretch":
       return {
@@ -59,7 +59,7 @@ export function catSays(budget: Budget): CatMessage {
     const amount = formatMoney(over.amount);
     const text = {
       money: `You've logged ${amount} more than the money you got. Add any money I don't know about.`,
-      held: `You're ${amount} into the money you set aside for bills and savings.`,
+      held: `You're ${amount} into the money you set aside.`,
       today: `You're ${amount} over today's limit. The days ahead will have a little less.`,
     }[over.kind];
     return { mood: "worried", text };

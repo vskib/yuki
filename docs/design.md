@@ -39,11 +39,15 @@
   logged as an expense and is removed if the move is undone.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.
+- Utang, borrowed or lent, is neither spending nor money you got. It lives in the plan, and `src/core/utang.ts` turns it into
+  dated moves that the wallets and the budget both read. Borrowed money can be spent now and is held from the next money added,
+  oldest utang first. Settled ones are kept, because their moves still make up what the wallets hold.
+- Money that is not coming back becomes an expense on the day it was lent, so it never counts against today.
 - Asking Yuki "can I buy…" only calculates. It saves nothing unless the user then says they bought it. This replaced a
   separate "Can I afford this?" button.
 - "Tell Yuki" logs and answers from typed text ("jeep 26, lunch 65 gcash", "can I buy shoes 450?"). The rules are plain
   code in `src/core/chat.ts`, with no AI or network. Anything uncertain is asked about, never saved: two prices in one
-  expense, money coming in, moves between wallets, and bills or goals already set aside. The conversation is not stored.
+  expense, money coming in, moves between wallets, utang, and bills or goals already set aside. The conversation is not stored.
   `src/core/phrases.ts` first turns number words, spoken wallet names and dates (English and Tagalog) into plain text.
 - Voice typing uses the phone's own speech service, which may send audio to Apple or Google; the app itself never
   does. The words wait in the box to be checked before sending. Where the service is missing or blocked, as it can be in

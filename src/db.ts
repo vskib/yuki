@@ -7,12 +7,16 @@ import {
   type ExpenseFields,
   type Income,
   type IncomeFields,
+  type PaymentFields,
   type Plan,
   type ReserveFields,
   type Transfer,
   type TransferFields,
+  type Utang,
+  type UtangFields,
   type Wallet,
 } from "./core/types";
+import { MAX_PAYMENTS, MAX_UTANG, owedOn, writeOff } from "./core/utang";
 import { walletCorrection } from "./core/wallets";
 
 // Every site under username.github.io shares one storage area, so the name must be distinctive.
@@ -101,6 +105,50 @@ export const changeGoal = (id: string, change: number): Promise<void> =>
 
 export const removeGoal = (id: string): Promise<void> =>
   editPlan(({ goals = [] }) => ({ goals: goals.filter((g) => g.id !== id) }));
+
+export const addUtang = (fields: UtangFields): Promise<void> =>
+  editPlan(({ utang = [] }) => {
+    if (utang.length >= MAX_UTANG) throw new Error("There is too much utang.");
+    return { utang: [...utang, { ...fields, ...stamp(), payments: [] }] };
+  });
+
+/** Replaces one utang with what `edit` returns, or removes it when that is null. */
+const editUtang = (id: string, edit: (utang: Utang) => Utang | null) =>
+  editPlan(({ utang = [] }) => {
+    if (!utang.some((u) => u.id === id))
+      throw new Error("This utang no longer exists.");
+    return {
+      utang: utang.flatMap((u) => (u.id === id ? (edit(u) ?? []) : u)),
+    };
+  });
+
+export const payUtang = (id: string, fields: PaymentFields): Promise<void> =>
+  editUtang(id, (u) => {
+    if (fields.amount > owedOn(u) || u.payments.length >= MAX_PAYMENTS)
+      throw new Error("That is more than is still owed.");
+    return { ...u, payments: [...u.payments, { ...fields, ...stamp() }] };
+  });
+
+export const removePayment = (id: string, paymentId: string): Promise<void> =>
+  editUtang(id, (u) => ({
+    ...u,
+    payments: u.payments.filter((p) => p.id !== paymentId),
+  }));
+
+/** For one added by mistake. Everything it moved between wallets is undone too. */
+export const removeUtang = (id: string): Promise<void> =>
+  editUtang(id, () => null);
+
+/** Closes an utang whose rest will never be paid, recording that rest as spending or as money. */
+export const writeOffUtang = (id: string): Promise<void> =>
+  db.transaction("rw", db.expenses, db.incomes, db.settings, async () => {
+    let closed: ReturnType<typeof writeOff> | undefined;
+    await editUtang(id, (u) => (closed = writeOff(u)).left);
+    if (closed?.expense)
+      await db.expenses.add({ ...closed.expense, id: crypto.randomUUID() });
+    if (closed?.income)
+      await db.incomes.add({ ...closed.income, id: crypto.randomUUID() });
+  });
 
 /** With `heldId`, also takes that bill or goal off the plan, so it is never counted twice. */
 export const addExpense = (

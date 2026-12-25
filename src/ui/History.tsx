@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { isCounted, sum } from "../core/budget";
+import { firstDay, isCounted, sum } from "../core/budget";
 import { addDays, formatDay } from "../core/dates";
 import { centavosToInput, formatMoney } from "../core/money";
 import { CATEGORIES, WALLETS, type AppData, type Expense } from "../core/types";
@@ -27,7 +27,7 @@ function groupByDate(expenses: Expense[]): [string, Expense[]][] {
 }
 
 export function History({
-  data: { incomes, expenses },
+  data,
   today,
   onEdit,
 }: {
@@ -35,6 +35,7 @@ export function History({
   today: string;
   onEdit: (e: Expense) => void;
 }) {
+  const { expenses } = data;
   const [shown, setShown] = useState(PAGE);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
@@ -162,7 +163,7 @@ export function History({
                 {formatMoney(sum(items))}
               </p>
             </div>
-            {incomes.length > 0 && !isCounted(date, incomes) && (
+            {firstDay(data) !== null && !isCounted(date, data) && (
               <p className="mx-2 mt-2 rounded-xl bg-well px-3 py-2 text-sm text-soft">
                 Not counted. This is before the first money you added.
               </p>

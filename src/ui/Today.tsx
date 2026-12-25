@@ -13,6 +13,7 @@ import { catSays, greeting, recapSays } from "../core/message";
 import { formatMoney } from "../core/money";
 import type { Badge } from "../core/badges";
 import type { AppData, Expense } from "../core/types";
+import { utangTotals } from "../core/utang";
 import { addExpense } from "../db";
 import { BackupReminder } from "./BackupReminder";
 import { CATEGORY_STYLE } from "./categories";
@@ -25,6 +26,7 @@ import {
   InfoIcon,
   LimitIcon,
   StreakIcon,
+  UtangIcon,
   WaitingIcon,
   WalletIcon,
   type Icon,
@@ -148,6 +150,7 @@ export function Today({
           <NewBadge key={newBadge.days} badge={newBadge} onSee={onBadges} />
         )}
         {budget.status !== "no-money" && <Numbers budget={budget} />}
+        <UtangNote data={data} />
         {budget.status === "no-date" && (
           <Section icon={CalendarIcon} title="Make it last until">
             <UntilEditor until={plan?.until ?? null} today={today} />
@@ -226,7 +229,7 @@ export function Today({
               Nothing logged yet. Tap the plus button to add one.
             </p>
           )}
-          {todays.length > 0 && !isCounted(today, incomes) && (
+          {todays.length > 0 && !isCounted(today, data) && (
             <p className="flex gap-2 px-2 pb-2 text-sm text-soft">
               <InfoIcon size={18} className="mt-0.5 shrink-0" /> You haven't
               added any money yet, so these are kept but not counted.
@@ -249,7 +252,7 @@ function Numbers({
     ? {
         label: {
           money: "Over the money you got by",
-          held: "Into your bills and savings by",
+          held: "Into money you set aside by",
           today: "Over today's limit by",
         }[over.kind],
         value: over.amount,
@@ -327,6 +330,22 @@ function Numbers({
         </p>
       )}
     </>
+  );
+}
+
+function UtangNote({ data }: { data: AppData }) {
+  const { owe, owed } = utangTotals(data.plan);
+  const notes = [
+    owe > 0 && `You owe ${formatMoney(owe)}.`,
+    owed > 0 &&
+      `${formatMoney(owed)} is owed to you. Not counted until you get it back.`,
+  ].filter(Boolean);
+  if (notes.length === 0) return null;
+  return (
+    <p className="flex gap-2 px-2 text-sm text-soft">
+      <UtangIcon size={18} className="mt-0.5 shrink-0" />
+      {notes.join(" ")}
+    </p>
   );
 }
 

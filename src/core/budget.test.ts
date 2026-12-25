@@ -193,8 +193,8 @@ describe("overspend", () => {
 });
 
 it("isCounted starts at the first money received", () => {
-  const incomes = [got("2026-01-08", 1), got("2026-01-05", 1)];
-  expect(isCounted("2026-01-04", incomes)).toBe(false);
-  expect(isCounted("2026-01-05", incomes)).toBe(true);
-  expect(isCounted("2026-01-05", [])).toBe(false);
+  const d = data({ incomes: [got("2026-01-08", 1), got("2026-01-05", 1)] });
+  expect(isCounted("2026-01-04", d)).toBe(false);
+  expect(isCounted("2026-01-05", d)).toBe(true);
+  expect(isCounted("2026-01-05", data({ incomes: [] }))).toBe(false);
 });

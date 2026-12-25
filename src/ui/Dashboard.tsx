@@ -5,6 +5,7 @@ import { formatDay } from "../core/dates";
 import { spendingReport, streak, type SpendingReport } from "../core/insights";
 import { formatMoney } from "../core/money";
 import { WALLETS, type AppData, type Wallet } from "../core/types";
+import { heldForUtang } from "../core/utang";
 import { walletBalances } from "../core/wallets";
 import { CATEGORY_STYLE } from "./categories";
 import {
@@ -59,6 +60,10 @@ export function Dashboard({ data, today, onWallet }: Props) {
           <Split
             budget={budget}
             savings={data.plan ? totalSaved(data.plan) : 0}
+            utang={[...heldForUtang(data, today).values()].reduce(
+              (t, held) => t + held,
+              0,
+            )}
           />
         )}
         <div className="mt-4 grid grid-cols-2 gap-2">
@@ -216,8 +221,16 @@ export function Dashboard({ data, today, onWallet }: Props) {
 
 type ActiveMoney = Exclude<Budget, { status: "no-money" }>;
 
-/** How the money you hold divides between spending, bills and savings. */
-function Split({ budget, savings }: { budget: ActiveMoney; savings: number }) {
+/** How the money you hold divides between spending, bills, savings and paying back utang. */
+function Split({
+  budget,
+  savings,
+  utang,
+}: {
+  budget: ActiveMoney;
+  savings: number;
+  utang: number;
+}) {
   const parts = [
     {
       label: "To spend",
@@ -226,7 +239,7 @@ function Split({ budget, savings }: { budget: ActiveMoney; savings: number }) {
     },
     {
       label: "Bills",
-      amount: budget.held - savings,
+      amount: budget.held - savings - utang,
       color: "bg-[#2a78d6] dark:bg-[#3987e5]",
     },
     {
@@ -234,6 +247,15 @@ function Split({ budget, savings }: { budget: ActiveMoney; savings: number }) {
       amount: savings,
       color: "bg-[#1baf7a] dark:bg-[#199e70]",
     },
+    ...(utang > 0
+      ? [
+          {
+            label: "Utang",
+            amount: utang,
+            color: "bg-[#9b51c9] dark:bg-[#a865d3]",
+          },
+        ]
+      : []),
   ];
   return (
     <div className="mt-3">
@@ -256,7 +278,9 @@ function Split({ budget, savings }: { budget: ActiveMoney; savings: number }) {
             ))}
         </div>
       )}
-      <dl className="mt-3 grid grid-cols-3 gap-2">
+      <dl
+        className={`mt-3 grid gap-2 ${utang > 0 ? "grid-cols-2" : "grid-cols-3"}`}
+      >
         {parts.map((p) => (
           <div key={p.label} className="min-w-0">
             <dt className="flex items-center gap-1.5 text-sm text-soft">

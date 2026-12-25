@@ -17,6 +17,7 @@ import {
   type Goal,
   type Income,
   type Reserve,
+  type Utang,
   type Wallet,
 } from "../core/types";
 import { walletBalances } from "../core/wallets";
@@ -45,6 +46,7 @@ import { PopIcon } from "./PopIcon";
 import { Section } from "./Section";
 import { UntilPicker } from "./UntilPicker";
 import { useOnce } from "./useOnce";
+import { UtangSection } from "./Utang";
 import { WalletBadge } from "./wallets";
 
 interface Props {
@@ -57,6 +59,8 @@ interface Props {
   onWallet: (wallet: Wallet) => void;
   onTransfer: () => void;
   onGoal: (goal?: Goal) => void;
+  onNewUtang: (kind: Utang["kind"]) => void;
+  onUtang: (utang: Utang) => void;
 }
 
 const wideButton =
@@ -73,6 +77,8 @@ export function MoneyScreen({
   onWallet,
   onTransfer,
   onGoal,
+  onNewUtang,
+  onUtang,
 }: Props) {
   const plan = data.plan ?? EMPTY_PLAN;
   const [all, setAll] = useState(false);
@@ -164,6 +170,13 @@ export function MoneyScreen({
         so it's never counted twice.
       </Reserves>
 
+      <UtangSection
+        data={data}
+        today={today}
+        onAdd={onNewUtang}
+        onOpen={onUtang}
+      />
+
       <Goals goals={plan.goals ?? []} onOpen={onGoal} onBuy={onPay} />
       <Savings saved={plan.savings} />
     </div>
@@ -183,8 +196,8 @@ function Wallets({
     <Section icon={WalletIcon} title="Your wallets">
       <p className="font-display text-3xl font-bold">{formatMoney(total)}</p>
       <p className="text-sm text-soft">
-        Total, including bills and savings. Tap a wallet to enter what it really
-        has.
+        Total, including money you set aside. Tap a wallet to enter what it
+        really has.
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         {WALLETS.map((wallet) => (

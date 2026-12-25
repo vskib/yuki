@@ -1,6 +1,6 @@
 import { computeBudget, overspend, sum, type Budget } from "./budget";
 import { addDays, formatDay } from "./dates";
-import { MAX_NOTE } from "./forms";
+import { MAX_NAME, MAX_NOTE } from "./forms";
 import { catSays } from "./message";
 import { formatMoney, MAX_CENTAVOS } from "./money";
 import { almost, normalize, takeDate } from "./phrases";
@@ -11,9 +11,23 @@ import {
   type Expense,
   type ExpenseFields,
   type Reserve,
+  type Utang,
   type Wallet,
 } from "./types";
+import { findUtang } from "./utang";
 import { lastWallet, walletBalances } from "./wallets";
+
+/** What was understood about money that changed hands, to fill in a form with. */
+export interface PaymentStart {
+  amount: number;
+  date: string;
+  wallet?: Wallet;
+}
+export interface UtangStart extends PaymentStart {
+  kind: Utang["kind"];
+  /** Empty when no one was named. */
+  name: string;
+}
 
 /** What a message to Yuki means. Anything uncertain is `unclear`, so a guess is never saved. */
 export type Reading =
@@ -24,6 +38,17 @@ export type Reading =
   | { kind: "left"; wallet?: Wallet }
   | ({ kind: "spent" } & Range)
   | { kind: "income" }
+  /** Borrowing or lending. Always checked in the form before it is saved. */
+  | { kind: "utang"; start: UtangStart }
+  /** Paying back. `instead` is what it could be if it is not about that utang. */
+  | {
+      kind: "payback";
+      utang: Utang;
+      start: PaymentStart;
+      instead?: ExpenseFields | "income";
+    }
+  /** Asking how much is owed. */
+  | { kind: "owed" }
   | { kind: "move" }
   /** Only a length of time, like "2 weeks": how long the money should last, not something bought. */
   | { kind: "length" }
@@ -94,9 +119,28 @@ const LEFT =
 const SPENT =
   /\b(?:how much|magkano|what|total)\b.*\b(?:spen[dt]|gastos|nagastos|ginastos)\b/;
 const INCOME =
-  /\b(?:received?|gave me|allowance|baon|salary|sweldo|sahod|refund(?:ed)?|borrowed|umutang|natanggap|nakatanggap|binigyan ako|bigay (?:ni|ng|galing)|padala (?:ni|galing))\b|\bgot\b.*\bfrom\b|^(?:i )?got (?:₱|php|p)? ?[\d.,]+k?(?: ?(?:php|pesos?|p))?$/;
+  /\b(?:received?|gave me|allowance|baon|salary|sweldo|sahod|refund(?:ed)?|natanggap|nakatanggap|binigyan ako|bigay (?:ni|ng|galing)|padala (?:ni|galing))\b|\bgot\b.*\bfrom\b|^(?:i )?got (?:₱|php|p)? ?[\d.,]+k?(?: ?(?:php|pesos?|p))?$/;
 const MOVE =
   /\b(?:move|moved|transfer|transferred|lipat|nilipat|inilipat|cash ?in|cash ?out|withdraw|withdrew)\b/;
+const LENT =
+  /\b(?:lent|lend|loaned|pinahiram|nagpahiram|pinautang|nagpautang|pautang)\b|\bowes? me\b|\butang (?:ni|si)\b/;
+const LENT_TO_ME =
+  /\b(?:lent|lend|loaned) me\b|\b(?:pinahiram|pinautang)(?: \w+)? ako\b/;
+const BORROWED =
+  /\b(?:borrow|borrowed|umutang|nangutang|inutang|hiniram|nanghiram|humiram|utang)\b|\bi owe\b/;
+/** Someone else did the borrowing: "Ben borrowed 200", "umutang si Ben". */
+const BY_OTHERS =
+  /\bfrom me\b|\b(?:si|ni)\b|^(?!(?:i|we|just|already|have|had)\b)[^\s\d]+(?: \w+)? borrow(?:ed)?\b/;
+const PAID_BACK =
+  /\b(?:paid|pays?|gave|returned)\b.*\bback\b|\bpaid me\b|\bi?binalik\b|\bsinauli\b|\b(?:paid|pay|\w*bayad\w*)\b.*\butang\b|\butang\b.*\b(?:paid|\w*bayad\w*)\b|\bbinayaran (?:na )?(?:ako|ni)\b|\bnagbayad (?:na )?si\b/;
+const PAID = /\b(?:paid|pay|gave|\w*bayad\w*|binayaran|bigay|binigay)\b/;
+const OWED = /\b(?:owe[sd]?|utang|debts?)\b/;
+/** Words around the person in a message about utang. */
+const NOT_A_NAME = new Set(
+  "lent lend loaned borrow borrowed owe owes pinahiram nagpahiram pinautang nagpautang pautang umutang nangutang inutang hiniram nanghiram humiram utang me him her them kay si siya money pera cash back just have already by".split(
+    " ",
+  ),
+);
 const SAVING = /\b(?:save|saved|saving|ipon|inipon)\b/;
 const LENGTH =
   /^(?:(?:for|about|make it|it should|last) )*(?:\d{1,3}_|(?:an?|one|two|three|four|five|six|seven|eight|nine|isang|dalawang|tatlong) )(?:days?|weeks?|months?|araw|linggo|buwan)[.!]*$/;
@@ -205,6 +249,72 @@ function readParts(text: string, known: (name: string) => boolean): Part[] {
   return [readPart(text)];
 }
 
+/** Who the money was borrowed from or lent to. Anything after "for" is the reason, not the person. */
+function personIn(text: string): string {
+  const name = text
+    .split(/\b(?:for|para)\b/i)[0]!
+    .replace(WALLET_WORDS, " ")
+    .split(/\s+/)
+    .map((raw) => raw.replace(/^[("“₱]+|[)"”.,!?;:]+$/g, ""))
+    .filter((word) => {
+      const low = word.toLowerCase();
+      return (
+        word &&
+        centavos(word) === null &&
+        !FILLER.has(low) &&
+        !NOT_A_NAME.has(low)
+      );
+    })
+    .join(" ")
+    .slice(0, MAX_NAME)
+    .trim();
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** Money borrowed, lent or paid back. Null when the message is about something else. */
+function readUtang(
+  text: string,
+  date: string | null,
+  parts: Part[],
+  { plan }: AppData,
+): Reading | null {
+  const low = text.toLowerCase();
+  const paidBack = PAID_BACK.test(low);
+  const lent = LENT.test(low);
+  if (!paidBack && !lent && !BORROWED.test(low)) return null;
+  const [amount, another] = parts.flatMap((p) => p.amounts);
+  if (another !== undefined)
+    return unclear(
+      "Send utang in its own message, with one amount, like “lent Ana 200”.",
+    );
+  if (!amount) return unclear("The amount needs to be above zero.");
+  if (amount > MAX_CENTAVOS)
+    return unclear(`The most you can enter is ${formatMoney(MAX_CENTAVOS)}.`);
+  if (date === null)
+    return unclear(
+      "That day hasn't come yet, so I didn't write it down. Tell me once the money has moved.",
+    );
+  const wallet = parts[0]!.wallets[0];
+  const start = { amount, date, ...(wallet && { wallet }) };
+  if (paidBack) {
+    const toMe =
+      !/\b(?:kay|ko)\b/.test(low) && /\b(?:me|ako|ni|si|by)\b/.test(low);
+    const utang =
+      findUtang(plan, text, toMe ? "lent" : "borrowed") ??
+      findUtang(plan, text);
+    return utang
+      ? { kind: "payback", utang, start }
+      : unclear(
+          "That sounds like utang being paid back, but I can't tell which one. Open it under Utang in the Money tab.",
+        );
+  }
+  const kind =
+    !LENT_TO_ME.test(low) && (lent || BY_OTHERS.test(low))
+      ? "lent"
+      : "borrowed";
+  return { kind: "utang", start: { kind, name: personIn(text), ...start } };
+}
+
 /** A bill or goal that shares a real word with what was typed. */
 export function findHeld(
   { plan }: AppData,
@@ -250,6 +360,7 @@ export function readMessage(
   const question = QUESTION.test(low);
 
   if (amounts.length === 0) {
+    if (OWED.test(low)) return { kind: "owed" };
     if (SPENT.test(low) && !/\b(?:can|could|pwede|left)\b/.test(low)) {
       const category = findCategory(low);
       const from = /\b(?:week|linggo)\b/.test(low)
@@ -275,9 +386,25 @@ export function readMessage(
     );
   }
   if (!question) {
+    const utang = readUtang(text, date, parts, data);
+    if (utang) return utang;
     if (MOVE.test(low) || parts.some((p) => new Set(p.wallets).size > 1))
       return { kind: "move" };
-    if (INCOME.test(low)) return { kind: "income" };
+    if (INCOME.test(low)) {
+      const from = findUtang(data.plan, text, "lent");
+      return from && date && amounts.length === 1 && amounts[0]! > 0
+        ? {
+            kind: "payback",
+            utang: from,
+            start: {
+              amount: amounts[0]!,
+              date,
+              ...(wallets[0] && { wallet: wallets[0] }),
+            },
+            instead: "income",
+          }
+        : { kind: "income" };
+    }
     if (SAVING.test(low))
       return unclear(
         "Savings aren't spending, so I didn't log that. You can put money in savings or a goal in the Money tab.",
@@ -320,6 +447,17 @@ export function readMessage(
   );
   if (question) return { kind: "ask", expense: expenses[0]! };
 
+  const to = PAID.test(low) && findUtang(data.plan, text, "borrowed");
+  if (to && expenses.length === 1) {
+    const [expense] = expenses as [ExpenseFields];
+    const { amount, date, wallet } = expense;
+    return {
+      kind: "payback",
+      utang: to,
+      start: { amount, date, wallet },
+      instead: expense,
+    };
+  }
   for (const expense of expenses) {
     const held = findHeld(data, expense);
     if (held)

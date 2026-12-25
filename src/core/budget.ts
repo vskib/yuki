@@ -1,12 +1,13 @@
 import { daysBetween } from "./dates";
-import { EMPTY_PLAN, type AppData, type Income, type Plan } from "./types";
+import { EMPTY_PLAN, type AppData, type Plan } from "./types";
+import { heldForUtang, utangMoves } from "./utang";
 
 interface Totals {
-  /** Money that has arrived, up to today. */
+  /** Money that has arrived, up to today. Utang adds what came in and takes off what went out. */
   received: number;
   /** Everything spent since the first money arrived, later days included. */
   spent: number;
-  /** Bills set aside plus savings and goals. */
+  /** Bills set aside, savings, goals, and what is held to pay back utang. */
   held: number;
   /** Expected money that has not arrived. Shown, never counted. */
   waiting: number;
@@ -32,29 +33,33 @@ export const sum = (items: readonly { amount: number }[]): number =>
 export const totalSaved = ({ savings, goals = [] }: Plan): number =>
   goals.reduce((t, g) => t + g.saved, savings);
 
-export const firstDay = (incomes: readonly Income[]): string | null =>
-  incomes.reduce<string | null>(
-    (first, i) => (first === null || i.date < first ? i.date : first),
+type Money = Pick<AppData, "incomes" | "plan">;
+
+/** The first day money came in, whether received, borrowed or paid back. */
+export const firstDay = ({ incomes, plan }: Money): string | null =>
+  [...incomes, ...utangMoves(plan)].reduce<string | null>(
+    (first, { date }) => (first === null || date < first ? date : first),
     null,
   );
 
 /** Expenses from before the first money are kept but not counted. */
-export function isCounted(date: string, incomes: readonly Income[]): boolean {
-  const first = firstDay(incomes);
+export function isCounted(date: string, data: Money): boolean {
+  const first = firstDay(data);
   return first !== null && date >= first;
 }
 
-export function computeBudget(
-  { plan, incomes, expenses }: AppData,
-  today: string,
-): Budget {
-  const arrived = incomes.filter((i) => i.date <= today);
-  const first = firstDay(arrived);
-  if (first === null) return { status: "no-money" };
+export function computeBudget(data: AppData, today: string): Budget {
+  const { plan, expenses } = data;
+  const arrived = data.incomes.filter((i) => i.date <= today);
+  const first = firstDay({ incomes: arrived, plan });
+  if (first === null || first > today) return { status: "no-money" };
 
   const { until, setAside, waiting } = plan ?? EMPTY_PLAN;
-  const received = sum(arrived);
-  const held = sum(setAside) + totalSaved(plan ?? EMPTY_PLAN);
+  const received = sum(arrived) + sum(utangMoves(plan, first, today));
+  const held =
+    sum(setAside) +
+    totalSaved(plan ?? EMPTY_PLAN) +
+    [...heldForUtang(data, today).values()].reduce((t, h) => t + h, 0);
   const counted = expenses.filter((e) => e.date >= first);
   const spent = sum(counted);
   const totals: Totals = {

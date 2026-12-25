@@ -17,7 +17,10 @@ import {
   type Plan,
   type Reserve,
   type Transfer,
+  type Utang,
+  type UtangPayment,
 } from "./types";
+import { MAX_PAYMENTS, MAX_UTANG, owedOn } from "./utang";
 
 const APP = "self-daily-budget-planner";
 const VERSION = 4;
@@ -169,6 +172,45 @@ function readGoals(raw: unknown): Goal[] | null {
   return goals;
 }
 
+function readPayments(raw: unknown): UtangPayment[] | null {
+  if (!Array.isArray(raw) || raw.length > MAX_PAYMENTS) return null;
+  const payments: UtangPayment[] = [];
+  for (const item of raw) {
+    const entry = readEntry(item);
+    if (typeof entry === "string") return null;
+    const { wallet } = item as Raw;
+    if (!isWallet(wallet) || payments.some((p) => p.id === entry.id))
+      return null;
+    payments.push({ ...entry, wallet });
+  }
+  return payments;
+}
+
+function readUtang(raw: unknown): Utang[] | null {
+  if (!Array.isArray(raw) || raw.length > MAX_UTANG) return null;
+  const list: Utang[] = [];
+  for (const item of raw) {
+    const entry = readEntry(item);
+    if (typeof entry === "string") return null;
+    const { kind, name, wallet } = item as Raw;
+    const payments = readPayments((item as Raw).payments);
+    if (
+      (kind !== "borrowed" && kind !== "lent") ||
+      typeof name !== "string" ||
+      !name.trim() ||
+      name.length > MAX_NAME ||
+      (wallet !== null && !isWallet(wallet)) ||
+      !payments ||
+      list.some((u) => u.id === entry.id)
+    )
+      return null;
+    const utang: Utang = { ...entry, kind, name, wallet, payments };
+    if (owedOn(utang) < 0) return null;
+    list.push(utang);
+  }
+  return list;
+}
+
 function readPlan(raw: unknown, errors: string[]): Plan | null {
   if (raw === null) return null;
   const fail = (message: string) => {
@@ -184,10 +226,19 @@ function readPlan(raw: unknown, errors: string[]): Plan | null {
   if (!isMoney(savings)) return fail("has invalid savings");
   if (!setAside) return fail("has an invalid bill");
   if (!waiting) return fail("has an invalid entry for money still to come");
-  if (raw.goals === undefined) return { until, setAside, savings, waiting };
-  const goals = readGoals(raw.goals);
-  if (!goals) return fail("has an invalid savings goal");
-  return { until, setAside, savings, waiting, goals };
+  // Backups made before goals or utang existed have none.
+  const goals = raw.goals === undefined ? undefined : readGoals(raw.goals);
+  if (goals === null) return fail("has an invalid savings goal");
+  const utang = raw.utang === undefined ? undefined : readUtang(raw.utang);
+  if (utang === null) return fail("has an invalid utang");
+  return {
+    until,
+    setAside,
+    savings,
+    waiting,
+    ...(goals && { goals }),
+    ...(utang && { utang }),
+  };
 }
 
 /** Version 2 had one fixed allowance. Its bills and savings still make sense; the schedule does not. */

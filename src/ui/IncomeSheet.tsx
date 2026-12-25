@@ -1,10 +1,11 @@
 import { motion } from "motion/react";
 import { useState, type FormEvent } from "react";
-import { computeBudget } from "../core/budget";
+import { computeBudget, sum } from "../core/budget";
 import { formatDay } from "../core/dates";
 import { MAX_NOTE, validateIncome, type Errors } from "../core/forms";
 import { centavosToInput, formatMoney } from "../core/money";
 import type { AppData, Income, Reserve, Wallet } from "../core/types";
+import { heldForUtang } from "../core/utang";
 import { addIncome, deleteIncome, updateIncome } from "../db";
 import { AmountInput, Keypad } from "./AmountPad";
 import { Confirm } from "./Confirm";
@@ -45,19 +46,30 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
   };
 
   const fields = validateIncome({ amount, note, date, wallet }, today);
-  const preview =
+  const after: AppData | null =
     !income && fields.ok
-      ? computeBudget(
-          {
-            ...data,
-            incomes: [
-              ...data.incomes,
-              { ...fields.value, id: "preview", createdAt: 0 },
-            ],
-          },
-          today,
-        )
+      ? {
+          ...data,
+          incomes: [
+            ...data.incomes,
+            // Newer than everything else, as it will be once it is added.
+            {
+              ...fields.value,
+              id: "preview",
+              createdAt: Number.MAX_SAFE_INTEGER,
+            },
+          ],
+        }
       : null;
+  const preview = after && computeBudget(after, today);
+  const held = heldForUtang(data, today);
+  const nowHeld = after && heldForUtang(after, today);
+  const keptFor = (data.plan?.utang ?? [])
+    .map(({ id, name }) => ({
+      name,
+      amount: (nowHeld?.get(id) ?? 0) - (held.get(id) ?? 0),
+    }))
+    .filter((u) => u.amount > 0);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -127,6 +139,13 @@ export function IncomeForm({ income, waiting, data, today, onClose }: Props) {
           {preview?.status === "active" &&
             preview.dailyLimit > 0 &&
             `About ${formatMoney(preview.dailyLimit)} ${preview.daysLeft === 1 ? "for today, the last day" : `a day until ${formatDay(preview.until, "short")}`}`}
+        </p>
+      )}
+
+      {keptFor.length > 0 && (
+        <p className="text-center text-sm text-soft">
+          {formatMoney(sum(keptFor))} of this is held to pay back{" "}
+          {keptFor.map((u) => u.name).join(", ")}.
         </p>
       )}
 
