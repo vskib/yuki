@@ -46,6 +46,8 @@ async function open(server, name, { date, width = 390, height = 844, init, ...op
 
 const tab = (page, name) => page.getByRole('navigation').getByRole('button', { name }).click()
 const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/${name}.png` }) }
+/** Not innerWidth: a phone browser widens that to match whatever sticks out. */
+const fitsAcross = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)
 const main = (page, text) => page.getByTestId('main-number').filter({ hasText: new RegExp(`^${text.replace(/[.$]/g, '\\$&')}$`) }).waitFor()
 const type = async (page, digits) => { for (const d of digits) await page.getByRole('group', { name: 'Keypad' }).getByRole('button', { name: d === '.' ? 'Decimal point' : d, exact: true }).click() }
 async function add(page, digits, category, { note, date } = {}) {
@@ -368,17 +370,18 @@ const scenarios = {
     await page.getByRole('button', { name: /^Jeep/ }).click()
     await page.getByRole('listitem').filter({ hasText: 'Jeep' }).waitFor()
     await shot(page, '18-add-again')
-    await tab(page, 'Insights')
-    await page.getByText('₱264.00').waitFor()
-    await page.getByText('₱44.00').waitFor() // over the 6 days since the first expense
-    await page.getByText('3 days', { exact: true }).waitFor()
+    await tab(page, 'Dashboard')
+    const fact = (name, value) => page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true }) }).getByText(value, { exact: true }).waitFor()
+    await fact('Spent in the last 7 days', '₱264.00')
+    await fact('Average a day', '₱44.00') // over the 6 days since the first expense
+    await fact('Logging streak', '3 days')
     await page.getByRole('button', { name: 'Friday, January 9: ₱78.00' }).click()
     await page.getByText('on Friday, January 9').waitFor()
     await page.waitForFunction(() => !document.querySelector('.z-\\[60\\] > div'))
-    await page.screenshot({ path: `${OUT}/19-insights.png`, fullPage: true })
+    await page.screenshot({ path: `${OUT}/19-dashboard.png`, fullPage: true })
     await page.getByRole('button', { name: 'Last 30 days' }).click()
     await page.getByText('Dec 12, 2025').waitFor()
-    await shot(page, '20-insights-30')
+    await shot(page, '20-dashboard-30')
     await tab(page, 'History')
     await page.getByLabel('Search expenses').fill('jee')
     await page.getByText('3 found, ₱39.00 in total').waitFor()
@@ -410,7 +413,7 @@ const scenarios = {
     await load(small.page, plan, [...week, expense('d', '2026-01-11', 987_654_321, 'Load/Data')])
     await small.page.getByRole('heading', { name: 'Your week so far' }).scrollIntoViewIfNeeded()
     await shot(small.page, '37-recap-small')
-    assert.ok(await small.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the recap scrolls sideways at 320px')
+    assert.ok(await fitsAcross(small.page), 'the recap scrolls sideways at 320px')
     await small.context.close()
     await server.stop()
   },
@@ -461,9 +464,9 @@ const scenarios = {
     const gaps = []
     for (let i = 0; i < 12; i++) {
       gaps.push(await page.evaluate(() => {
-        const paws = ['.cat-arm', '.cat-tail'].map((s) => document.querySelector(s).getBoundingClientRect())
+        const parts = ['.yk-forearm', '.yk-tail', '.yk-head', '.yk-coin'].map((s) => document.querySelector(s).getBoundingClientRect())
         const bubble = document.querySelector('[aria-label="Budget status"] [role=status]').parentElement.getBoundingClientRect()
-        return Math.min(Math.min(...paws.map((p) => p.left)), bubble.left - Math.max(...paws.map((p) => p.right)))
+        return Math.min(Math.min(...parts.map((p) => p.left)), bubble.left - Math.max(...parts.map((p) => p.right)))
       }))
       await page.waitForTimeout(280)
     }
@@ -562,12 +565,13 @@ const scenarios = {
     const now = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)
     await load(page, { ...plan, until: now }, [], [money('i', now, 10000)])
     const frames = []
-    for (let i = 0; i < 4; i++) {
-      frames.push(await page.locator('.cat-float').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f))
-      await page.screenshot({ path: `${OUT}/15-float-${i}.png`, clip: { x: 0, y: 0, width: 390, height: 300 } })
-      await page.waitForTimeout(700)
+    // The coin's own movement, in the drawing's units. One toss takes 2.2 seconds.
+    for (let i = 0; i < 8; i++) {
+      frames.push(await page.locator('.yk-happy .yk-coin').evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).f))
+      await page.screenshot({ path: `${OUT}/15-toss-${i}.png`, clip: { x: 0, y: 0, width: 390, height: 300 } })
+      await page.waitForTimeout(300)
     }
-    assert.ok(Math.max(...frames) - Math.min(...frames) > 3, `the happy cat floats, got ${frames}`)
+    assert.ok(Math.max(...frames) - Math.min(...frames) > 50, `happy Yuki tosses the coin, got ${frames}`)
     await add(page, '125', 'Personal')
     await page.getByText('more than the money you got').waitFor()
     await page.waitForTimeout(1500)
@@ -586,16 +590,16 @@ const scenarios = {
     const { page, context } = await open(server, 'layout', { date: '2026-01-07T10:00:00', width: 320, height: 640, colorScheme: 'dark', reducedMotion: 'reduce' })
     const big = { ...plan, until: '2026-01-07', setAside: [{ id: 'f', name: 'Boarding house rent and utilities', amount: 10_000 }] }
     await load(page, big, [expense('a', '2026-01-07', 123456789, 'Load/Data', 'A very long note about load that should not break the layout at all'), expense('b', '2026-01-07', 4500, 'Food', 'Lunch')], [money('i', '2026-01-07', 1_000_000_000)])
-    const fits = async (where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways at 320px`)
+    const fits = async (where) => assert.ok(await fitsAcross(page), `${where} scrolls sideways at 320px`)
     await fits('Today')
     const numberFits = () => page.getByTestId('main-number').evaluate((e) => e.scrollWidth <= e.clientWidth)
     assert.ok(await numberFits(), 'a huge amount fits its card')
     await shot(page, '11-dark-today')
     await tab(page, 'History')
     await fits('History')
-    await tab(page, 'Insights')
-    await fits('Insights')
-    await shot(page, '23-dark-insights')
+    await tab(page, 'Dashboard')
+    await fits('Dashboard')
+    await shot(page, '23-dark-dashboard')
     await tab(page, 'Money')
     await fits('Money')
     await page.screenshot({ path: `${OUT}/12-dark-money.png`, fullPage: true })
