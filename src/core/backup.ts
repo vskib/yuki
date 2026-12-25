@@ -1,5 +1,5 @@
 import { isValidDate } from './dates'
-import { MAX_GOALS, MAX_NAME, MAX_NOTE, MAX_RESERVES } from './forms'
+import { MAX_GOALS, MAX_NAME, MAX_NOTE, MAX_RESERVES, validateNickname } from './forms'
 import { isMoney } from './money'
 import { isCategory, isWallet, type AppData, type Expense, type Goal, type Income, type Plan, type Reserve, type Transfer } from './types'
 
@@ -10,8 +10,8 @@ const MAX_RECORDS = 50_000
 
 export type BackupResult = { ok: true; data: AppData } | { ok: false; errors: string[] }
 
-export const createBackup = ({ plan, incomes, expenses, transfers }: AppData, now: Date): string =>
-  JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), plan, incomes, expenses, transfers }, null, 2)
+export const createBackup = ({ nickname, plan, incomes, expenses, transfers }: AppData, now: Date): string =>
+  JSON.stringify({ app: APP, version: VERSION, exportedAt: now.toISOString(), nickname, plan, incomes, expenses, transfers }, null, 2)
 
 type Raw = Record<string, unknown>
 const isObject = (v: unknown): v is Raw => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -150,5 +150,8 @@ export function parseBackup(text: string): BackupResult {
   const incomes = beforeMoney ? [] : readRecords(raw.incomes, 'Money', (item) => readIncome(placed(item)), errors)
   const expenses = readRecords(raw.expenses, 'Expense', (item) => readExpense(placed(item)), errors)
   const transfers = beforeWallets ? [] : readRecords(raw.transfers, 'Transfer', readTransfer, errors)
-  return errors.length ? { ok: false, errors } : { ok: true, data: { plan, incomes, expenses, transfers } }
+  // Backups made before nicknames existed have none.
+  const name = raw.nickname === undefined ? null : validateNickname(typeof raw.nickname === 'string' ? raw.nickname : '')
+  if (name && !name.ok) errors.push('The nickname is not valid.')
+  return errors.length ? { ok: false, errors } : { ok: true, data: { ...(name?.ok && { nickname: name.value }), plan, incomes, expenses, transfers } }
 }

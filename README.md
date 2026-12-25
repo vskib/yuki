@@ -27,5 +27,5 @@ Open the installed app once while online, wait for "Ready to use offline", and a
 On iPhone the installed app and Safari keep separate records, so install first.
 
 ## Look after your records
-Clearing browser data or removing the app erases everything. Export a backup from the Money tab often
+Clearing browser data or removing the app erases everything. Export a backup from Settings often
 and keep the file somewhere other than the phone. Backup files are not encrypted.

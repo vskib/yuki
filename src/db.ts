@@ -8,7 +8,8 @@ export const db = new Dexie('self-daily-budget-planner') as Dexie & {
   expenses: EntityTable<Expense, 'id'>
   incomes: EntityTable<Income, 'id'>
   transfers: EntityTable<Transfer, 'id'>
-  settings: EntityTable<{ key: string; plan: Plan }, 'key'>
+  /** Two records: 'plan' and 'nickname'. */
+  settings: EntityTable<{ key: string; plan?: Plan; nickname?: string }, 'key'>
 }
 db.version(1).stores({ expenses: 'id, date', settings: 'key' })
 // Version 1 plans covered a whole semester, so their amounts mean something else now. Expenses stay.
@@ -39,6 +40,11 @@ const editPlan = (edit: (plan: Plan) => Partial<Plan>): Promise<void> =>
 
 export const setPlan = (change: Partial<Pick<Plan, 'until' | 'savings'>>): Promise<void> => editPlan(() => change)
 
+/** Kept apart from the plan, because having a plan means the app has been used. */
+export const setNickname = async (nickname: string): Promise<void> => {
+  await db.settings.put({ key: 'nickname', nickname })
+}
+
 export const addReserve = (list: ReserveList, fields: ReserveFields): Promise<void> =>
   editPlan((plan) => ({ [list]: [...plan[list], { ...fields, id: crypto.randomUUID() }] }))
 
@@ -67,7 +73,7 @@ export const addExpense = (fields: ExpenseFields, heldId?: string): Promise<stri
     const expense = { ...fields, ...stamp() }
     await db.expenses.add(expense)
     if (heldId) {
-      const goals = (await db.settings.get('plan'))?.plan.goals ?? []
+      const goals = (await db.settings.get('plan'))?.plan?.goals ?? []
       await (goals.some((g) => g.id === heldId) ? removeGoal(heldId) : removeReserve('setAside', heldId))
     }
     return expense.id
@@ -138,8 +144,9 @@ const newestFirst = (a: Transfer | Income, b: Transfer | Income) => b.date.local
 /** Newest day first, and newest entry first within a day. */
 export const getSnapshot = (): Promise<AppData> =>
   db.transaction('r', db.expenses, db.incomes, db.transfers, db.settings, async () => {
-    const [expenses, incomes, transfers, record] = await Promise.all([db.expenses.toArray(), db.incomes.toArray(), db.transfers.toArray(), db.settings.get('plan')])
+    const [expenses, incomes, transfers, record, name] = await Promise.all([db.expenses.toArray(), db.incomes.toArray(), db.transfers.toArray(), db.settings.get('plan'), db.settings.get('nickname')])
     return {
+      ...(name?.nickname && { nickname: name.nickname }),
       plan: record?.plan ?? null,
       incomes: incomes.sort(newestFirst),
       expenses: expenses.sort(newestFirst),
@@ -147,12 +154,15 @@ export const getSnapshot = (): Promise<AppData> =>
     }
   })
 
-/** Replaces everything in one transaction. If any write fails, the old data stays. */
-export const replaceAll = ({ plan, incomes, expenses, transfers }: AppData): Promise<void> =>
+/** Replaces everything in one transaction. If any write fails, the old data stays.
+ *  The nickname is kept when the new data has none, as in older backups. */
+export const replaceAll = ({ nickname, plan, incomes, expenses, transfers }: AppData): Promise<void> =>
   db.transaction('rw', db.expenses, db.incomes, db.transfers, db.settings, async () => {
+    const name = nickname ?? (await db.settings.get('nickname'))?.nickname
     await Promise.all([db.expenses.clear(), db.incomes.clear(), db.transfers.clear(), db.settings.clear()])
     await db.incomes.bulkAdd(incomes)
     await db.transfers.bulkAdd(transfers)
     await db.expenses.bulkAdd(expenses)
     if (plan) await db.settings.put({ key: 'plan', plan })
+    if (name) await setNickname(name)
   })

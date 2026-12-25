@@ -45,8 +45,14 @@
 - A round chat button floats above the add button on every tab once money has been added.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.
+- Settings opens from a button at the top of every tab. It holds the nickname, app lock, backup and tour, so the Money tab
+  is only about money. Changing the PIN asks for the current one and keeps Face ID, Touch ID or fingerprint set up.
+- Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
+  It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves
+  the phone. It is stored apart from the plan, is part of backups, and is kept when an imported backup has none.
+- On Today, Yuki's bubble greets by nickname and time of day, above the budget message.
 - A six-step tour led by Yuki opens on its own only when there are no records and it has not been seen.
-  It can be replayed from the bottom of the Money tab.
+  It can be replayed from Settings.
 - A backup reminder shows on Today when there are new records and the last backup is a week old. The
   backup date is kept in localStorage because it belongs to the phone, not the records.
 

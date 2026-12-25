@@ -42,9 +42,11 @@ async function hashPin(pin: string, salt: string): Promise<string> {
   return toText(new Uint8Array(bits))
 }
 
-export async function turnOnLock(pin: string): Promise<void> {
+/** Turns the lock on, or changes its PIN. Changing it keeps Face ID, Touch ID or fingerprint set up. */
+export async function setPin(pin: string): Promise<void> {
   const salt = toText(random(16))
-  store({ salt, hash: await hashPin(pin, salt) })
+  const hash = await hashPin(pin, salt)
+  store({ ...load(), salt, hash })
   localStorage.removeItem(TRIES_KEY)
 }
 

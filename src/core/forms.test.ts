@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { validateExpense, validateIncome, validateReserve, validateSavings, validateUntil } from './forms'
+import { validateExpense, validateIncome, validateNickname, validateReserve, validateSavings, validateUntil } from './forms'
 
 const expense = { date: '2026-01-05', amount: '45.50', category: 'Food', note: '  lunch ', wallet: 'GCash' }
 const income = { date: '2026-01-05', amount: '1,000', note: ' 1st give ', wallet: 'Maya' }
@@ -12,6 +12,12 @@ describe('validateExpense', () => {
     ['amount', { amount: '0' }], ['amount', { amount: 'x' }], ['date', { date: '' }], ['date', { date: '2026-02-30' }],
     ['category', { category: '' }], ['wallet', { wallet: 'PayPal' }], ['category', { category: 'toString' }], ['note', { note: 'x'.repeat(201) }],
   ])('flags a bad %s in %j', (field, over) => expect(fields(validateExpense({ ...expense, ...over }))).toEqual([field]))
+})
+
+describe('validateNickname', () => {
+  it.each([['  Kai ', 'Kai'], ['Kai  Dela\n Cruz', 'Kai Dela Cruz'], ['ñ', 'ñ'], ['🐱', '🐱'], ['x'.repeat(20), 'x'.repeat(20)], ['🐱'.repeat(20), '🐱'.repeat(20)]])(
+    'accepts %j', (text, value) => expect(validateNickname(text)).toEqual({ ok: true, value }))
+  it.each(['', '   ', '\u200b', 'x'.repeat(21), '🐱'.repeat(21)])('refuses %j', (text) => expect(fields(validateNickname(text))).toEqual(['nickname']))
 })
 
 describe('validateIncome', () => {

@@ -9,13 +9,13 @@ const ToastContext = createContext<Show>(() => {})
 
 export const useToast = () => useContext(ToastContext)
 
-/** Runs a save, and says so plainly if the phone refuses it. Resolves true when it worked. */
+/** Runs a save, says `done` if given, and says so plainly if the phone refuses it. Resolves true when it worked. */
 export function useSave() {
   const toast = useToast()
-  return useCallback(async (work: () => Promise<unknown>, done: string) => {
+  return useCallback(async (work: () => Promise<unknown>, done?: string) => {
     try {
       await work()
-      toast(done)
+      if (done) toast(done)
       return true
     } catch (error) {
       console.error(error)

@@ -75,6 +75,8 @@ export interface Transfer extends TransferFields {
 }
 
 export interface AppData {
+  /** What Yuki calls the user. Missing until chosen. */
+  nickname?: string
   plan: Plan | null
   incomes: Income[]
   expenses: Expense[]

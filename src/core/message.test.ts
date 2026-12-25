@@ -1,13 +1,15 @@
 import { expect, it } from 'vitest'
 import { computeBudget } from './budget'
 import { pressKey } from './keypad'
-import { catSays, recapSays } from './message'
+import { catSays, greeting, recapSays } from './message'
 import type { AppData, Expense } from './types'
 
 const spend = (amount: number): Expense[] => [{ id: 'e', date: '2026-01-05', amount, category: 'Food', note: '', wallet: 'Cash', createdAt: 1 }]
 const base: AppData = { plan: { until: '2026-01-14', setAside: [], savings: 0, waiting: [] }, incomes: [{ id: 'i', date: '2026-01-05', amount: 100000, note: '', wallet: 'Cash', createdAt: 1 }], expenses: [], transfers: [] }
 const says = (over: Partial<AppData> = {}, today = '2026-01-05') => catSays(computeBudget({ ...base, ...over }, today))
 
+it.each([[0, 'evening'], [4, 'evening'], [5, 'morning'], [11, 'morning'], [12, 'afternoon'], [17, 'afternoon'], [18, 'evening'], [23, 'evening']])(
+  'at %i:00 says good %s', (hour, part) => expect(greeting(new Date(2026, 0, 5, hour))).toBe(`Good ${part}`))
 it('invites money first', () => expect(says({ incomes: [] })).toMatchObject({ mood: 'happy', text: expect.stringMatching(/add the money/i) }))
 it('asks for a new day when the last one passed', () =>
   expect(says({}, '2026-01-20')).toMatchObject({ mood: 'alert', text: expect.stringMatching(/₱1,000.00.*how long/) }))

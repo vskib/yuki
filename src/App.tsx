@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { History as HistoryIcon, House, LayoutDashboard, MessageCircle, Plus, Wallet, type LucideIcon } from 'lucide-react'
+import { History as HistoryIcon, House, LayoutDashboard, MessageCircle, Plus, Settings as SettingsIcon, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
@@ -12,7 +12,9 @@ import { GoalForm, NewGoalForm } from './ui/Goals'
 import { History } from './ui/History'
 import { IncomeForm } from './ui/IncomeSheet'
 import { MoneyScreen } from './ui/MoneyScreen'
+import { NicknameScreen } from './ui/Nickname'
 import { PopIcon } from './ui/PopIcon'
+import { Settings } from './ui/Settings'
 import { Sheet } from './ui/Sheet'
 import { Today } from './ui/Today'
 import { useToast } from './ui/Toast'
@@ -37,6 +39,7 @@ export function App() {
   // The form outlives `open` so it can stay visible while the sheet slides away.
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<Form>({ kind: 'expense' })
+  const [settings, setSettings] = useState(false)
   const [chat, setChat] = useState<ChatMessage[]>([])
   // Null until the tour is opened or closed by hand; before that, only a new user sees it.
   const [tour, setTour] = useState<boolean | null>(null)
@@ -68,6 +71,7 @@ export function App() {
   }
 
   if (!data) return null
+  if (!data.nickname) return <NicknameScreen />
   const isNew = !seen && !data.plan && data.incomes.length === 0 && data.expenses.length === 0
   // Money comes first: with none added yet there is nothing to log against.
   const canChat = data.incomes.length > 0
@@ -80,7 +84,16 @@ export function App() {
           <button type="button" onClick={() => void updateServiceWorker()} className="h-11 rounded-full bg-collar px-5 font-bold text-collar-ink">Update</button>
         </div>
       )}
-      <main>
+      <main className="relative">
+        <motion.button
+          type="button"
+          aria-label="Settings"
+          whileTap={{ scale: 0.88 }}
+          onClick={() => setSettings(true)}
+          className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full bg-card text-accent shadow-soft"
+        >
+          <PopIcon icon={SettingsIcon} size={22} />
+        </motion.button>
         {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} />}
         {tab === 'dashboard' && <Dashboard data={data} today={today} onWallet={(wallet) => show({ kind: 'wallet', wallet })} />}
         {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
@@ -93,7 +106,6 @@ export function App() {
             onEditMoney={(income) => show({ kind: 'income', income })}
             onArrived={(waiting) => show({ kind: 'income', waiting })}
             onWallet={(wallet) => show({ kind: 'wallet', wallet })}
-            onTour={() => setTour(true)}
             onTransfer={() => show({ kind: 'transfer' })}
             onGoal={(goal?: Goal) => show({ kind: 'goal', id: goal?.id })}
             onPay={(bill) => show({ kind: 'expense', bill })}
@@ -166,6 +178,7 @@ export function App() {
         {goal && <GoalForm goal={goal} data={data} today={today} onClose={close} />}
         {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}
       </Sheet>
+      <Settings open={settings} data={data} onClose={() => setSettings(false)} onTour={() => { setSettings(false); setTour(true) }} />
       <Tour open={tour ?? isNew} onClose={endTour} onStart={() => { endTour(); addMoney() }} />
     </div>
   )

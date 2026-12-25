@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { computeBudget, isCounted, overspend, sum, type Budget } from '../core/budget'
 import { formatDay } from '../core/dates'
 import { quickPicks, streak, weeklyRecap } from '../core/insights'
-import { catSays, recapSays } from '../core/message'
+import { catSays, greeting, recapSays } from '../core/message'
 import { formatMoney } from '../core/money'
 import type { AppData, Expense } from '../core/types'
 import { addExpense } from '../db'
@@ -17,6 +17,7 @@ import { UntilEditor } from './MoneyScreen'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
 import { useOnce } from './useOnce'
+import { useClock } from './useToday'
 
 interface Props {
   data: AppData
@@ -32,13 +33,15 @@ export function Today({ data, today, onEdit, onAddMoney }: Props) {
   const days = useMemo(() => streak(expenses, today), [expenses, today])
   const recap = useMemo(() => weeklyRecap(expenses, today), [expenses, today])
   const once = useOnce()
+  const hello = useClock(greeting)
   const todays = expenses.filter((e) => e.date === today)
   const message = catSays(budget)
   const worried = message.mood === 'worried'
 
   return (
     <>
-      <header className="flex items-start justify-between gap-2 px-5">
+      {/* Room on the right for the settings button. */}
+      <header className="flex items-start justify-between gap-2 pr-[68px] pl-5">
         <div>
           <h1 className="text-[28px] leading-tight font-bold">{formatDay(today)}</h1>
           {budget.status === 'active' && (
@@ -62,10 +65,11 @@ export function Today({ data, today, onEdit, onAddMoney }: Props) {
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.08 }}
           style={{ originX: 0 }}
-          className="relative mr-4 mb-4 ml-3 flex-1 rounded-[22px] bg-card px-4 py-3 shadow-soft"
+          className="relative mr-4 mb-4 ml-3 min-w-0 flex-1 rounded-[22px] bg-card px-4 py-3 shadow-soft"
         >
           <span aria-hidden className="absolute bottom-7 -left-1.5 size-4 rotate-45 rounded-[3px] bg-card" />
           <p className="relative font-display font-bold text-accent">{CAT_NAME}</p>
+          {data.nickname && <p className="relative leading-snug font-semibold break-words">{hello}, {data.nickname}!</p>}
           <p role="status" className={`relative leading-snug font-semibold ${worried ? 'text-bad' : ''}`}>{message.text}</p>
         </motion.div>
       </section>

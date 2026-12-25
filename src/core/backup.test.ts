@@ -19,6 +19,12 @@ it('round-trips an empty app', () => {
   const empty: AppData = { plan: null, incomes: [], expenses: [], transfers: [] }
   expect(parseBackup(createBackup(empty, new Date(0)))).toEqual({ ok: true, data: empty })
 })
+it('round-trips a nickname', () => {
+  const named = { ...data, nickname: 'Kai 🐱' }
+  expect(parseBackup(createBackup(named, new Date(0)))).toEqual({ ok: true, data: named })
+})
+it.each([[''], ['x'.repeat(21)], [5], [null]])('rejects the nickname %j', (nickname) =>
+  expect(parse({ ...good(), nickname })).toEqual({ ok: false, errors: ['The nickname is not valid.'] }))
 it('drops unknown fields', () => {
   const b = good()
   b.expenses[0].evil = 1

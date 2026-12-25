@@ -30,9 +30,9 @@ await mkdir(OUT, { recursive: true })
 const browser = await chromium.launch({ channel: 'msedge' })
 const problems = []
 
-async function open(server, name, { date, width = 390, height = 844, init, ...options } = {}) {
+async function open(server, name, { date, width = 390, height = 844, init, firstOpen = false, nickname = 'Kai', ...options } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'Asia/Manila', isMobile: true, hasTouch: true, deviceScaleFactor: 2, ...options })
-  await context.addInitScript(() => localStorage.setItem('yuki-tour-seen', '1')) // the tour would cover the app
+  if (!firstOpen) await context.addInitScript(() => localStorage.setItem('yuki-tour-seen', '1')) // the tour would cover the app
   if (init) await context.addInitScript(init)
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
@@ -41,10 +41,24 @@ async function open(server, name, { date, width = 390, height = 844, init, ...op
   page.on('request', (r) => !r.url().startsWith(server.url) && !/^(blob|data):/.test(r.url()) && problems.push(`${name}: outside request ${r.url()}`))
   if (date) await page.clock.install({ time: new Date(`${date}+08:00`) })
   await page.goto(server.url)
+  if (firstOpen) return { page, context }
+  await giveNickname(page, nickname)
   await page.getByRole('navigation').waitFor()
   return { page, context }
 }
 
+async function giveNickname(page, nickname) {
+  await page.getByLabel('What should I call you?').fill(nickname)
+  await page.getByRole('button', { name: "That's me" }).click()
+}
+const settings = async (page) => {
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('dialog', { name: 'Settings' }).waitFor()
+}
+const closeSettings = async (page) => {
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('dialog').waitFor({ state: 'detached' })
+}
 const tab = (page, name) => page.getByRole('navigation').getByRole('button', { name }).click()
 const shot = async (page, name) => { await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/${name}.png` }) }
 /** Not innerWidth: a phone browser widens that to match whatever sticks out. */
@@ -67,10 +81,11 @@ const money = (id, date, amount, note = '') => ({ id, date, amount, note, create
 const oneGive = [money('i', '2026-01-05', 100000, '1st give')]
 const expense = (id, date, amount, category = 'Food', note = '') => ({ id, date, amount, category, note, createdAt: 1 })
 async function load(page, p, expenses, incomes = oneGive) {
-  await tab(page, 'Money')
+  await settings(page)
   await page.getByLabel('Backup file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ app: 'self-daily-budget-planner', version: 3, exportedAt: '', plan: p, incomes, expenses })) })
   await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
   await page.getByText('Backup imported').last().waitFor()
+  await closeSettings(page)
   await tab(page, 'Today')
 }
 async function addMoney(page, digits, days, note) {
@@ -87,6 +102,177 @@ async function finishMoney(page, digits, days, note) {
 }
 
 const scenarios = {
+  async firstOpen() {
+    const server = await serve()
+    const { page, context } = await open(server, 'firstOpen', { date: '2026-01-05T09:00:00', firstOpen: true })
+    const ask = page.getByLabel('What should I call you?')
+    await ask.waitFor()
+    assert.equal(await page.getByRole('navigation').count(), 0, 'nothing else is there until a nickname is chosen')
+    await shot(page, '24-nickname')
+    await page.getByRole('button', { name: "That's me" }).click()
+    await page.getByText('Enter a nickname.').waitFor()
+    await ask.fill('x'.repeat(21))
+    await ask.press('Enter')
+    await page.getByText('Keep it to 20 characters or fewer.').waitFor()
+    await ask.fill('  Kai ')
+    await ask.press('Enter')
+    const tour = page.getByRole('dialog', { name: 'Let me show you around' })
+    await tour.waitFor()
+    await shot(page, '25-tour')
+    await tour.getByRole('button', { name: 'Skip' }).click()
+    await page.getByText('Good morning, Kai!', { exact: true }).waitFor()
+    await page.reload()
+    await page.getByText('Good morning, Kai!', { exact: true }).waitFor()
+    assert.equal(await ask.count() + await page.getByRole('dialog').count(), 0, 'neither the question nor the tour comes back')
+    await page.clock.fastForward('04:00:00')
+    await page.getByText('Good afternoon, Kai!', { exact: true }).waitFor()
+    await context.close()
+    await server.stop()
+  },
+
+  async nickname() {
+    const server = await serve()
+    const { page, context } = await open(server, 'nickname', { date: '2026-01-05T19:00:00', firstOpen: true })
+    await giveNickname(page, 'Kai')
+    await page.getByRole('button', { name: 'Skip' }).click()
+    await load(page, plan, [expense('e', '2026-01-05', 4500, 'Food', 'Lunch')]) // this backup has no nickname
+    await page.getByText('Good evening, Kai!', { exact: true }).waitFor()
+
+    // Someone who used the app before nicknames existed.
+    await page.evaluate(() => new Promise((done, fail) => {
+      localStorage.removeItem('yuki-tour-seen')
+      const request = indexedDB.open('self-daily-budget-planner')
+      request.onerror = fail
+      request.onsuccess = () => {
+        const change = request.result.transaction('settings', 'readwrite')
+        change.objectStore('settings').delete('nickname')
+        change.oncomplete = () => { request.result.close(); done() }
+      }
+    }))
+    await page.reload()
+    await giveNickname(page, 'Yan')
+    await page.getByText('Good evening, Yan!', { exact: true }).waitFor()
+    assert.equal(await page.getByRole('dialog').count(), 0, 'the tour does not open for someone with records')
+    await page.getByText('Lunch').first().waitFor()
+    await main(page, '₱55.00')
+
+    await settings(page)
+    const box = page.getByLabel('Your nickname')
+    assert.equal(await box.inputValue(), 'Yan')
+    await box.fill('')
+    await page.getByRole('button', { name: 'Change', exact: true }).click()
+    await page.getByText('Enter a nickname.').waitFor()
+    await box.fill('Miguel 🐱')
+    await page.getByRole('button', { name: 'Change', exact: true }).click()
+    await page.getByText('Yuki will call you Miguel 🐱').waitFor()
+    await shot(page, '26-settings')
+    await closeSettings(page)
+    await page.getByText('Good evening, Miguel 🐱!', { exact: true }).waitFor()
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity === '1')
+    await shot(page, '27-greeting')
+    await context.close()
+    await server.stop()
+  },
+
+  // Settings from every tab, the PIN, and the tour.
+  async settings() {
+    const server = await serve()
+    const { page, context } = await open(server, 'settings', { width: 320, height: 640, colorScheme: 'dark' })
+    for (const name of ['Dashboard', 'History', 'Money', 'Today']) {
+      await tab(page, name)
+      await settings(page)
+      assert.ok(await fitsAcross(page), 'Settings scrolls sideways at 320px')
+      await closeSettings(page)
+    }
+    const pin = async (title, digits) => {
+      const pad = page.getByRole('dialog', { name: title, exact: true })
+      await pad.waitFor()
+      for (const d of digits) await pad.getByRole('button', { name: d, exact: true }).click()
+    }
+    const lock = () => page.evaluate(() => JSON.parse(localStorage.getItem('yuki-lock')))
+    await settings(page)
+    await page.getByRole('button', { name: 'Turn on' }).click()
+    await pin('Choose a 6-digit PIN', '111111')
+    await pin('Enter it again', '111111')
+    await page.getByText('App lock is on').waitFor()
+    if (await page.getByRole('button', { name: 'Just use my PIN' }).count()) await page.getByRole('button', { name: 'Just use my PIN' }).click()
+    // Stands in for a passkey, which this browser cannot make.
+    await page.evaluate(() => localStorage.setItem('yuki-lock', JSON.stringify({ ...JSON.parse(localStorage.getItem('yuki-lock')), credentialId: 'AAAA' })))
+    const before = await lock()
+
+    await page.getByRole('button', { name: 'Change PIN' }).click()
+    await pin('Enter your current PIN', '999999')
+    await page.getByText('Wrong PIN. Try again.').waitFor()
+    await pin('Enter your current PIN', '111111')
+    await pin('Choose a new 6-digit PIN', '222222')
+    await pin('Enter it again', '333333')
+    await page.getByText("Those didn't match. Start again.").waitFor()
+    assert.deepEqual(await lock(), before, 'nothing changes until the new PIN is repeated')
+    await pin('Choose a new 6-digit PIN', '222222')
+    await pin('Enter it again', '222222')
+    await page.getByText('PIN changed').waitFor()
+    const after = await lock()
+    assert.notEqual(after.hash, before.hash)
+    assert.equal(after.credentialId, 'AAAA', 'the phone unlock stays set up')
+    await page.evaluate(() => { const { salt, hash } = JSON.parse(localStorage.getItem('yuki-lock')); localStorage.setItem('yuki-lock', JSON.stringify({ salt, hash })) })
+    await page.getByRole('button', { name: 'Change PIN' }).scrollIntoViewIfNeeded()
+    await shot(page, '37-lock-on')
+
+    await page.reload()
+    const unlock = async (digits) => { for (const d of digits) await page.getByRole('button', { name: d, exact: true }).click() }
+    await unlock('111111')
+    await page.getByText('Wrong PIN. Try again.').waitFor()
+    await unlock('222222')
+    await page.getByRole('navigation').waitFor()
+
+    await settings(page)
+    await page.getByRole('button', { name: "Watch Yuki's tour again" }).click()
+    await page.getByRole('dialog', { name: 'Let me show you around' }).getByRole('button', { name: 'Skip' }).click()
+    await page.getByRole('dialog').waitFor({ state: 'detached' })
+    await tab(page, 'Money') // the app still takes taps afterwards
+    await page.getByRole('heading', { name: 'Money', exact: true }).waitFor()
+    await context.close()
+    await server.stop()
+  },
+
+  /** The longest date, the streak and the settings button share one row. */
+  async longDate() {
+    const server = await serve()
+    const { page, context } = await open(server, 'longDate', { date: '2026-09-30T09:00:00', width: 320, height: 640 })
+    await load(page, { ...plan, until: '2026-10-09' }, ['28', '29', '30'].map((d) => expense(d, `2026-09-${d}`, 1000)), [money('i', '2026-09-28', 100000)])
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 640 })
+      const heading = await page.getByRole('heading', { name: 'Wednesday, September 30' }).boundingBox()
+      const streak = await page.getByText('days in a row logged').locator('..').boundingBox()
+      const button = await page.getByRole('button', { name: 'Settings' }).boundingBox()
+      assert.ok(heading.x + heading.width <= streak.x && streak.x + streak.width <= button.x, `Today's header overlaps at ${width}px`)
+      assert.ok(await fitsAcross(page), `Today scrolls sideways at ${width}px`)
+      await shot(page, `38-long-date-${width}`)
+    }
+    await context.close()
+    await server.stop()
+  },
+
+  async longNickname() {
+    const server = await serve()
+    const { page, context } = await open(server, 'longNickname', { date: '2026-01-05T14:00:00', width: 320, height: 480, colorScheme: 'dark', firstOpen: true })
+    await page.getByRole('button', { name: "That's me" }).scrollIntoViewIfNeeded()
+    assert.ok(await fitsAcross(page), 'the question scrolls sideways at 320px')
+    await shot(page, '28-small-nickname')
+    await giveNickname(page, 'W'.repeat(20))
+    await page.getByRole('button', { name: 'Skip' }).click()
+    await page.getByText('Good afternoon, WWW').waitFor()
+    await shot(page, '29-long-nickname')
+    assert.ok(await fitsAcross(page), 'a long nickname scrolls Today sideways at 320px')
+    const inside = await page.evaluate(() => {
+      const bubble = document.querySelector('[aria-label="Budget status"] [role=status]').parentElement
+      return bubble.scrollWidth <= bubble.clientWidth && bubble.getBoundingClientRect().right <= document.documentElement.clientWidth
+    })
+    assert.ok(inside, 'a long nickname wraps inside the bubble')
+    await context.close()
+    await server.stop()
+  },
+
   async records() {
     const server = await serve()
     const { page, context } = await open(server, 'records', { date: '2026-01-05T09:00:00' })
@@ -140,12 +326,13 @@ const scenarios = {
     await page.reload()
     await main(page, '₱154.50')
 
-    await tab(page, 'Money')
+    await settings(page)
     const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export' }).click()])
     assert.equal(file.suggestedFilename(), 'budget-backup-2026-01-05.json')
     const text = await readFile(await file.path(), 'utf8')
     const exported = JSON.parse(text)
     assert.equal(exported.expenses.length, 1)
+    assert.equal(exported.nickname, 'Kai')
     assert.equal(exported.expenses[0].amount, 4550)
     assert.equal(exported.incomes[0].amount, 140000)
     assert.equal(exported.plan.until, '2026-01-11')
@@ -155,21 +342,22 @@ const scenarios = {
       await page.getByText('Nothing was imported').waitFor()
       assert.equal(await page.getByRole('alertdialog').count(), 0)
     }
-    await tab(page, 'Today')
+    await closeSettings(page)
     await main(page, '₱154.50')
     await add(page, '99', 'School')
     await main(page, '₱55.50')
-    await tab(page, 'Money')
+    await settings(page)
     const good = { name: 'good.json', mimeType: 'application/json', buffer: Buffer.from(text) }
     await page.getByLabel('Backup file').setInputFiles(good)
     await shot(page, '6-confirm-import')
     await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
-    await tab(page, 'Today')
+    await closeSettings(page)
     await main(page, '₱55.50')
-    await tab(page, 'Money')
+    await settings(page)
     await page.getByLabel('Backup file').setInputFiles(good)
     await page.getByRole('alertdialog').getByRole('button', { name: 'Replace' }).click()
-    await tab(page, 'Today')
+    await page.getByText('Backup imported').last().waitFor()
+    await closeSettings(page)
     await main(page, '₱154.50')
     await page.reload()
     await main(page, '₱154.50')

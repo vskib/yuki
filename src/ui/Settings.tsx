@@ -1,0 +1,38 @@
+import { PawPrint, X } from 'lucide-react'
+import { Dialog } from 'radix-ui'
+import type { AppData } from '../core/types'
+import { BackupSection } from './BackupSection'
+import { LockSection } from './LockSection'
+import { NicknameSection } from './Nickname'
+import { PopIcon } from './PopIcon'
+
+interface Props {
+  open: boolean
+  data: AppData
+  onClose: () => void
+  onTour: () => void
+}
+
+/** Everything about the user and this phone, away from the money itself. */
+export function Settings({ open, data, onClose, onTour }: Props) {
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Content aria-describedby={undefined} className="fixed inset-0 z-40 overflow-y-auto bg-page outline-none data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in">
+          <div className="mx-auto max-w-md space-y-4 px-4 pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
+            <div className="flex items-center justify-between">
+              <Dialog.Title className="px-1 text-[28px] font-bold">Settings</Dialog.Title>
+              <Dialog.Close aria-label="Close" className="grid size-11 place-items-center rounded-full bg-card shadow-soft"><X size={20} /></Dialog.Close>
+            </div>
+            <NicknameSection nickname={data.nickname ?? ''} />
+            <LockSection />
+            <BackupSection data={data} />
+            <button type="button" onClick={onTour} className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-card font-bold text-accent shadow-soft">
+              <PopIcon icon={PawPrint} size={20} /> Watch Yuki's tour again
+            </button>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  )
+}

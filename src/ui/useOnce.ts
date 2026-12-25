@@ -5,7 +5,7 @@ import { useSave } from './Toast'
 export function useOnce() {
   const save = useSave()
   const busy = useRef(false)
-  return useCallback(async (work: () => Promise<unknown>, done: string, then?: () => void) => {
+  return useCallback(async (work: () => Promise<unknown>, done?: string, then?: () => void) => {
     if (busy.current) return
     busy.current = true
     const saved = await save(work, done)

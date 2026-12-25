@@ -29,6 +29,13 @@ export function recapSays({ top, change }: WeeklyRecap): string {
   return `${most} You spent ${formatMoney(change)} more than last week. Let's go easier next week.`
 }
 
+/** How the cat says hello. The small hours still count as the evening. */
+export function greeting(now: Date): string {
+  const hour = now.getHours()
+  if (hour >= 5 && hour < 12) return 'Good morning'
+  return hour >= 12 && hour < 18 ? 'Good afternoon' : 'Good evening'
+}
+
 /** What the cat says about the budget right now. */
 export function catSays(budget: Budget): CatMessage {
   if (budget.status === 'no-money') {

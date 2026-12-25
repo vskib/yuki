@@ -4,6 +4,7 @@ import { isCategory, isWallet, type ExpenseFields, type IncomeFields, type Reser
 
 export const MAX_NOTE = 200
 export const MAX_NAME = 60
+export const MAX_NICKNAME = 20
 export const MAX_RESERVES = 50
 export const MAX_GOALS = 20
 const MAX_DAYS_AHEAD = 731
@@ -63,6 +64,15 @@ export function validateReserve(draft: { name: string; amount: string }): Result
   if (!name) errors.name = 'Enter a name.'
   else if (name.length > MAX_NAME) errors.name = `Keep the name under ${MAX_NAME} characters.`
   return finish(errors, { name, amount: money(draft.amount, 'amount', errors) })
+}
+
+/** Counts whole characters, so an emoji is one and not two. */
+export function validateNickname(text: string): Result<string> {
+  const nickname = text.trim().replace(/\s+/g, ' ')
+  // Characters that show nothing, such as a zero-width space, are not a name on their own.
+  if (!/[^\p{C}\p{Z}]/u.test(nickname)) return { ok: false, errors: { nickname: 'Enter a nickname.' } }
+  if ([...nickname].length > MAX_NICKNAME) return { ok: false, errors: { nickname: `Keep it to ${MAX_NICKNAME} characters or fewer.` } }
+  return { ok: true, value: nickname }
 }
 
 export function validateSavings(text: string): Result<number> {

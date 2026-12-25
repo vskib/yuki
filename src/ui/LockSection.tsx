@@ -1,15 +1,16 @@
-import { LockKeyhole, ScanFace, X } from 'lucide-react'
+import { KeyRound, LockKeyhole, ScanFace, X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useEffect, useState } from 'react'
-import { addBiometrics, biometricsAreOn, biometricsArePossible, biometricsName, checkPin, lockIsOn, lockIsPossible, removeBiometrics, turnOffLock, turnOnLock, waitSeconds } from './lock'
+import { addBiometrics, biometricsAreOn, biometricsArePossible, biometricsName, checkPin, lockIsOn, lockIsPossible, removeBiometrics, setPin, turnOffLock, waitSeconds } from './lock'
 import { PinPad } from './PinPad'
 import { PopIcon } from './PopIcon'
 import { Section } from './Section'
 import { useToast } from './Toast'
 
-type Stage = 'new' | 'repeat' | 'biometrics' | 'off'
+type Stage = 'current' | 'new' | 'repeat' | 'biometrics' | 'off'
 
 const TITLES: Record<Stage, string> = {
+  current: 'Enter your current PIN',
   new: 'Choose a 6-digit PIN',
   repeat: 'Enter it again',
   biometrics: 'Unlock faster?',
@@ -42,12 +43,16 @@ export function LockSection() {
     if (stage === 'repeat') {
       if (pin !== first) return show('new', "Those didn't match. Start again.")
       try {
-        await turnOnLock(pin)
+        await setPin(pin)
       } catch {
-        toast('The lock could not be saved on this phone.', 'bad')
+        toast(on ? 'The new PIN could not be saved. Your old one still works.' : 'The lock could not be saved on this phone.', 'bad')
         return show(null)
       }
       setFirst('')
+      if (on) {
+        toast('PIN changed')
+        return show(null)
+      }
       setOn(true)
       setScan(false)
       toast('App lock is on')
@@ -57,6 +62,7 @@ export function LockSection() {
       const wait = waitSeconds()
       return setMessage(wait > 0 ? `Too many wrong tries. Wait ${wait} seconds.` : 'Wrong PIN. Try again.')
     }
+    if (stage === 'current') return show('new')
     turnOffLock()
     setOn(false)
     setScan(false)
@@ -75,7 +81,7 @@ export function LockSection() {
     show(null)
   }
 
-  const button = 'mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint font-bold text-accent'
+  const button = 'mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-tint px-4 py-2 leading-tight font-bold text-accent'
   return (
     <Section icon={LockKeyhole} title="App lock">
       {!lockIsPossible() ? (
@@ -85,11 +91,12 @@ export function LockSection() {
           <p className="text-sm text-soft">On. The app locks when you open it and after 2 minutes away.</p>
           {canScan && !scan && <button type="button" onClick={() => void allowScan()} className={button}><PopIcon icon={ScanFace} size={20} /> Use {biometricsName}</button>}
           {scan && <button type="button" onClick={() => { removeBiometrics(); setScan(false); toast('Only your PIN unlocks the app now') }} className={button}>Stop using {biometricsName}</button>}
+          <button type="button" onClick={() => show('current')} className={button}><PopIcon icon={KeyRound} size={20} /> Change PIN</button>
           <button type="button" onClick={() => show('off')} className="mt-2 h-11 w-full font-bold text-bad">Turn off</button>
         </>
       ) : (
         <>
-          <p className="text-sm text-soft">Ask for a PIN{canScan && `, ${biometricsName}`} before showing your money. The PIN can't be reset, so make a backup first.</p>
+          <p className="text-sm text-soft">Ask for a PIN{canScan && `, ${biometricsName}`} before showing your money. A forgotten PIN can't be reset, so make a backup first.</p>
           <button type="button" onClick={() => show('new')} className={button}><PopIcon icon={LockKeyhole} size={20} /> Turn on</button>
         </>
       )}
@@ -100,7 +107,7 @@ export function LockSection() {
             <div className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)]">
               <Dialog.Close aria-label="Close" className="grid size-11 place-items-center rounded-full bg-card"><X size={20} /></Dialog.Close>
               <div className="flex flex-1 flex-col items-center justify-center text-center">
-                <Dialog.Title className="text-2xl font-bold">{TITLES[stage ?? 'new']}</Dialog.Title>
+                <Dialog.Title className="text-2xl font-bold">{on && stage === 'new' ? 'Choose a new 6-digit PIN' : TITLES[stage ?? 'new']}</Dialog.Title>
                 {stage === 'biometrics' ? (
                   <>
                     <span className="mt-6 grid size-28 place-items-center rounded-[32px] bg-tint text-accent"><PopIcon icon={ScanFace} size={60} /></span>

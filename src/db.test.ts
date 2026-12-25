@@ -2,14 +2,17 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
 import { walletBalances } from './core/wallets'
 import type { AppData, Expense } from './core/types'
-import { addExpense, addIncome, addReserve, addTransfer, correctWallet, deleteExpense, deleteIncome, deleteTransfer, getSnapshot, removeReserve, replaceAll, setPlan, updateExpense, updateIncome } from './db'
+import { db, addExpense, addIncome, addReserve, addTransfer, correctWallet, deleteExpense, deleteIncome, deleteTransfer, getSnapshot, removeReserve, replaceAll, setNickname, setPlan, updateExpense, updateIncome } from './db'
 
 const empty: AppData = { plan: null, incomes: [], expenses: [], transfers: [] }
 const fields = { date: '2026-01-05', amount: 100, category: 'Food' as const, note: '', wallet: 'Cash' as const }
 const money = { date: '2026-01-05', amount: 50000, note: '1st give', wallet: 'GCash' as const }
 const other: Expense = { id: 'new', ...fields, createdAt: 1 }
 
-beforeEach(() => replaceAll(empty))
+beforeEach(async () => {
+  await db.settings.clear() // an import keeps the nickname, so it needs clearing by hand
+  await replaceAll(empty)
+})
 
 it('starts empty', async () => expect(await getSnapshot()).toEqual(empty))
 
@@ -56,6 +59,20 @@ it('removes a reserve', async () => {
   await addReserve('waiting', { name: 'x', amount: 1 })
   await removeReserve('waiting', (await getSnapshot()).plan!.waiting[0]!.id)
   expect((await getSnapshot()).plan!.waiting).toEqual([])
+})
+it('saves a nickname without making a plan, and lets it change', async () => {
+  await setNickname('Kai')
+  expect(await getSnapshot()).toEqual({ ...empty, nickname: 'Kai' })
+  await setPlan({ savings: 500 })
+  await setNickname('Yan')
+  expect(await getSnapshot()).toMatchObject({ nickname: 'Yan', plan: { savings: 500 } })
+})
+it('an import brings its nickname, or keeps the one here when it has none', async () => {
+  await setNickname('Kai')
+  await replaceAll(empty)
+  expect((await getSnapshot()).nickname).toBe('Kai')
+  await replaceAll({ ...empty, nickname: 'Yan' })
+  expect((await getSnapshot()).nickname).toBe('Yan')
 })
 it('replaces everything on import', async () => {
   await addExpense(fields)

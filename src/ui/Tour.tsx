@@ -4,7 +4,7 @@ import { Dialog } from 'radix-ui'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { WALLETS } from '../core/types'
 import { CATEGORY_STYLE } from './categories'
-import { CAT_NAME, type Mood } from './catArt'
+import type { Mood } from './catArt'
 import { Mascot } from './Mascot'
 import { PopIcon } from './PopIcon'
 import { WalletBadge } from './wallets'
@@ -17,7 +17,7 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { mood: 'wave', title: `Hi, I'm ${CAT_NAME}!`, text: "I'll help you make your money last. Let me show you around. It takes less than a minute.", Demo: TabsDemo },
+  { mood: 'wave', title: 'Let me show you around', text: "I'll help you make your money last. This takes less than a minute.", Demo: TabsDemo },
   { mood: 'happy', title: 'Add money when you get it', text: "Any amount, any day. Choose the wallet it went into and how long it should last.", Demo: MoneyDemo },
   { mood: 'think', title: 'I do the math', text: 'I split what you have across the days left. Anything you don\'t spend carries over.', Demo: DailyDemo },
   { mood: 'happy', title: 'Tap plus when you spend', text: "Log it right away and I'll tell you what's still safe to spend today.", Demo: SpendDemo },
