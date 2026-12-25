@@ -11,7 +11,9 @@ import { PopIcon } from "./PopIcon";
 const RANGES = [7, 30];
 const card = "min-w-0 rounded-[20px] bg-card shadow-card p-3.5";
 
-/** Checked to be told apart by color-blind people too, in light and dark. Other is grey, because it is no one thing. */
+/** In this order, each color and the next were checked to be told apart by color-blind people, in light and dark. When a category is
+ *  missing, others touch, so color is never the only sign: there is a gap between parts, and the biggest three have an icon and a share.
+ *  Other is grey, because it is no one thing. */
 const RING_COLOR: Record<Category, string> = {
   Food: "stroke-[#eb6834] bg-[#eb6834] dark:stroke-[#d95926] dark:bg-[#d95926]",
   Transport:
@@ -141,7 +143,7 @@ const RADIUS = (SIZE - WIDTH) / 2;
 const AROUND = 2 * Math.PI * RADIUS;
 const GAP = 2;
 
-/** The parts keep the app's own order, so neighbors stay the pairs that were checked. The biggest one's share is in the middle. */
+/** The parts keep the app's own order, whatever their size. The biggest one's share is in the middle. */
 function Ring({ categories }: { categories: SpendingReport["categories"] }) {
   const total = sum(categories);
   const gap = categories.length > 1 ? GAP : 0;

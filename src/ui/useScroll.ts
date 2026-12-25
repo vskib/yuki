@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 
-const height = () => Math.max(0, window.scrollY);
+/** How far down the page is. An iPhone goes past both ends and springs back, which is not scrolling. */
+const height = () => {
+  const end = document.documentElement.scrollHeight - window.innerHeight;
+  return Math.max(0, Math.min(window.scrollY, end));
+};
 
 /** Whether the page has moved from its top. */
 export function useScrolled(): boolean {

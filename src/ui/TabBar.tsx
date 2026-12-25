@@ -81,9 +81,14 @@ export function TabBar({
                 type="button"
                 aria-current={on ? "page" : undefined}
                 onClick={() => onTab(id)}
-                className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] leading-none font-semibold ${on ? "text-accent" : "text-ink"}`}
+                className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[10px] leading-none font-semibold text-ink"
               >
-                <PopIcon icon={icon} size={22} />
+                {/* Only the icon is orange: small orange words are too hard to read on glass. */}
+                <PopIcon
+                  icon={icon}
+                  size={22}
+                  className={on ? "text-accent" : ""}
+                />
                 {label}
               </button>
             );

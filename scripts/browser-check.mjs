@@ -1916,67 +1916,73 @@ const scenarios = {
     await server.stop();
   },
 
-  /** The bar and the round buttons are glass. Their icons stay readable over the most colorful part of the app. */
+  /** The bar and the round buttons are glass. Their icons and names stay readable over the most colorful parts of the app. */
   async glass() {
     const server = await serve();
-    // Short enough for the wallet cards to pass under the bar.
-    const { page, context } = await open(server, "glass", {
-      date: "2026-01-05T09:00:00",
-      height: 460,
-    });
-    await load(page, plan, [expense("a", "2026-01-05", 5000)]);
-    await tab(page, "Money");
-    await page.waitForTimeout(3500); // the message about the backup is gone
-    assert.equal(
-      await page.evaluate(
-        () =>
-          [...document.querySelectorAll("*")].filter(
-            (e) =>
-              getComputedStyle(e).backdropFilter.includes("blur") &&
-              !e.parentElement.closest(".glass"),
-          ).length,
-      ),
-      3,
-      "the bar, the chat button and Settings are glass, and none is inside another",
-    );
-    // Everything on the glass: the tabs, the chat button and Settings.
-    const buttons = page.locator(
-      '[data-bar] nav button, [data-bar] button[aria-label^="Tell Yuki"], [aria-label="Settings"]',
-    );
     const light = ([r, g, b]) => {
       const [x, y, z] = [r, g, b]
         .map((c) => c / 255)
         .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
       return 0.2126 * x + 0.7152 * y + 0.0722 * z;
     };
-    for (const scheme of ["light", "dark"]) {
-      await page.emulateMedia({ colorScheme: scheme });
-      const worst = { ratio: 99 };
-      for (const [name, scroll] of [
-        ...[0, 40, 80, 120, 700].map((y) => ["Money", y]),
-        ...[0, 200, 420].map((y) => ["Dashboard", y]),
-      ]) {
-        await tab(page, name);
-        await page.evaluate((y) => window.scrollTo(0, y), scroll);
-        await page.waitForTimeout(150);
-        await showTabs(page);
-        await page.waitForTimeout(450); // the page and the highlight have stopped
-        const icons = await buttons.evaluateAll((list) =>
-          list.map((button) => {
-            const { x, y, width, height } = button
-              .querySelector("svg")
-              .getBoundingClientRect();
-            const color = getComputedStyle(button).color.match(/\d+/g);
-            return { x, y, width, height, color: color.map(Number) };
-          }),
-        );
-        // What is behind the icons, without the icons themselves.
+    const look = async (scheme) => {
+      // Short enough for the wallet cards to pass under the bar.
+      const { page, context } = await open(server, `glass-${scheme}`, {
+        date: "2026-01-05T09:00:00",
+        height: 460,
+        colorScheme: scheme,
+      });
+      await load(page, plan, [
+        expense("a", "2026-01-05", 5000),
+        expense("b", "2026-01-05", 4000, "Transport"),
+        expense("c", "2026-01-05", 3000, "Boarding"),
+      ]);
+      await tab(page, "Money");
+      await page.waitForTimeout(3500); // the message about the backup is gone
+      assert.equal(
+        await page.evaluate(
+          () =>
+            [...document.querySelectorAll("*")].filter(
+              (e) =>
+                getComputedStyle(e).backdropFilter.includes("blur") &&
+                !e.parentElement.closest(".glass"),
+            ).length,
+        ),
+        3,
+        "the bar, the chat button and Settings are glass, and none is inside another",
+      );
+      const worst = { icon: { ratio: 99 }, name: { ratio: 99 } };
+      /** Compares every icon and name on the glass with each point of what is behind it. */
+      const measure = async (where) => {
+        const parts = await page
+          .locator(
+            '[data-bar] nav:not([inert]) button, [data-bar] button[aria-label^="Tell Yuki"], [aria-label="Show the tabs"], [aria-label="Settings"]',
+          )
+          .evaluateAll((list) =>
+            list.flatMap((button) => {
+              const place = (what, of, wears = of) => {
+                const color = getComputedStyle(wears)
+                  .color.match(/\d+/g)
+                  .map(Number);
+                const { x, y, width, height } = of.getBoundingClientRect();
+                return { what, color, x, y, width, height };
+              };
+              const found = [place("icon", button.querySelector("svg"))];
+              const name = [...button.childNodes].find((n) => n.nodeType === 3);
+              if (name) {
+                const text = document.createRange();
+                text.selectNodeContents(name);
+                found.push(place("name", text, button));
+              }
+              return found;
+            }),
+          );
+        // What is behind them, without the icons and names themselves.
         const image = await page.screenshot({
           style:
-            "[data-bar] svg, [aria-label=Settings] svg { visibility: hidden }",
+            "[data-bar] button, [data-bar] button *, [aria-label=Settings] { color: transparent !important }",
         });
-        for (const { color, ...box } of icons) {
-          if (box.y < 0) continue; // Settings scrolls away with the page
+        for (const { what, color, ...box } of parts) {
           const { data, info } = await sharp(image)
             .extract({
               left: Math.round(box.x * 2),
@@ -1989,19 +1995,55 @@ const scenarios = {
           for (let i = 0; i < data.length; i += info.channels) {
             const [a, b] = [light(color), light(data.subarray(i, i + 3))];
             const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-            if (ratio < worst.ratio)
-              Object.assign(worst, { ratio, name, scroll });
+            if (ratio < worst[what].ratio) worst[what] = { ratio, where };
           }
         }
+        return parts.filter(({ what }) => what === "name").length;
+      };
+      for (const [name, scroll] of [
+        ...[0, 40, 80, 120, 700].map((y) => ["Money", y]),
+        ...[0, 200, 420].map((y) => ["Dashboard", y]),
+        ...[0, 60, 260, 340, 420].map((y) => ["Today", y]),
+      ]) {
+        await tab(page, name);
+        await page.evaluate((y) => window.scrollTo(0, y), scroll);
+        await page.waitForTimeout(150);
+        await showTabs(page);
+        await page.waitForTimeout(450); // the page and the highlight have stopped
+        assert.equal(await measure(`${name} at ${scroll}px`), 4, "four names");
         if (name === "Money" && scroll === 40)
           await shot(page, `71-glass-${scheme}`);
       }
-      console.log(
-        `      weakest icon on the glass, ${scheme}: ${worst.ratio.toFixed(2)} on ${worst.name} at ${worst.scroll}px`,
-      );
-      assert.ok(worst.ratio >= 3, `icons are readable in ${scheme}`);
-    }
-    await context.close();
+      // The small bar, over the wallet cards and over the ring.
+      for (const [name, from, to] of [
+        ["Money", 40, 200],
+        ["Today", 260, 460],
+      ]) {
+        await tab(page, name);
+        await page.evaluate((y) => window.scrollTo(0, y), from);
+        await page.waitForTimeout(600);
+        for (let y = from + 40; y <= to; y += 40) {
+          await page.evaluate((y) => window.scrollTo(0, y), y);
+          await page.getByRole("button", { name: "Show the tabs" }).waitFor();
+          await page.waitForTimeout(450);
+          assert.equal(await measure(`${name} at ${y}px, small bar`), 0);
+        }
+      }
+      await context.close();
+      return worst;
+    };
+    const schemes = ["light", "dark"];
+    const results = await Promise.all(schemes.map(look));
+    results.forEach((worst, i) => {
+      for (const what of ["icon", "name"])
+        console.log(
+          `      weakest ${what} on the glass, ${schemes[i]}: ${worst[what].ratio.toFixed(2)} on ${worst[what].where}`,
+        );
+    });
+    results.forEach((worst, i) => {
+      assert.ok(worst.icon.ratio >= 3, `icons are readable in ${schemes[i]}`);
+      assert.ok(worst.name.ratio >= 4.5, `names are readable in ${schemes[i]}`);
+    });
     await server.stop();
   },
 
@@ -2155,6 +2197,29 @@ const scenarios = {
       .getByRole("button", { name: "Close" })
       .click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await small.waitFor({ state: "detached" });
+
+    // An iPhone lets the page go past its end and springs back. That is not scrolling up. (Pretended: this browser never does it.)
+    await page.waitForTimeout(600);
+    await page.evaluate(() =>
+      window.scrollTo(0, document.documentElement.scrollHeight),
+    );
+    await small.waitFor();
+    await page.evaluate(async () => {
+      const end = window.scrollY;
+      for (const past of [40, 80, 40, 0]) {
+        Object.defineProperty(window, "scrollY", {
+          configurable: true,
+          value: end + past,
+        });
+        window.dispatchEvent(new Event("scroll"));
+        await new Promise((r) => setTimeout(r, 50));
+      }
+      delete window.scrollY;
+    });
+    await page.waitForTimeout(200);
+    assert.equal(await small.count(), 1, "the bounce leaves the bar small");
     await page.evaluate(() => window.scrollTo(0, 0));
     await small.waitFor({ state: "detached" });
 

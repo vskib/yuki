@@ -70,6 +70,7 @@
   forms and Yuki's bubble stay solid, because they are for reading. Glass turns solid where a phone cannot blur or asks for less
   transparency. In the bar it is a layer of its own, because glass inside glass cannot see the page.
   One highlight glides between the tabs, with a CSS transition so it stays smooth while the next tab renders.
+  Only the open tab's icon is orange. Its name is not, because small orange words are too hard to read on glass.
   The icons change color at once, without fading.
   The new page makes a short slide the same way, without fading.
 - Today says each number once: what is safe to spend, how much of today's limit is used, and what is left until the last day. Yuki only
@@ -108,8 +109,9 @@ bold black lines.
 The app is black, white and grey, in light and dark, with orange as its main color. Other colors are only for what matters: each wallet's
 own, green for money coming in, blue, green and purple for the bills, savings and utang in all your money, and red for warnings, being
 overspent, overdue bills and deleting. A bill due today or tomorrow is orange. Categories are grey and told apart by icon and name, except
-in the ring on Today, where each has a color because the parts touch. The colors next to each other were checked for color blindness, and
-the icon and share are always beside them. The page is almost white, so cards have a hairline and a faint shadow. Yuki,
+in the ring on Today, where each has a color because the parts touch. Each color and the next in the app's order were checked for color
+blindness. Others touch when a category is missing, so there is a gap between parts, the three biggest have an icon and a share, and
+the Dashboard has them all by name. The page is almost white, so cards have a hairline and a faint shadow. Yuki,
 the outfits and the badges keep their colors.
 Yuki has eight moods and always lounges the same way; the face, the front arm, the props and the motion change.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
