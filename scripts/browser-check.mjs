@@ -18,6 +18,30 @@ const TYPES = {
   ".webmanifest": "application/manifest+json",
 };
 
+/** How far to move the real clock so the checks start at noon in Manila. Otherwise midnight can pass during a scenario. */
+const TO_NOON =
+  Date.parse(
+    `${new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10)}T12:00:00+08:00`,
+  ) - Date.now();
+/** The day it is in the app for scenarios without a date of their own. */
+const appDay = (ago = 0) =>
+  new Date(Date.now() + TO_NOON + 8 * 3600_000 - ago * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+/** Only the time of day changes. Unlike with the pretend clock, animations and timers stay real. */
+const moveClock = (by) => {
+  const Real = Date;
+  globalThis.Date = class extends Real {
+    constructor(...args) {
+      if (args.length) super(...args);
+      else super(Real.now() + by);
+    }
+    static now() {
+      return Real.now() + by;
+    }
+  };
+};
+
 async function serve() {
   const site = { newVersion: false, looks: 0 }; // looks: how often the app was asked for its latest version
   const server = createServer(async (req, res) => {
@@ -81,6 +105,7 @@ async function open(
     await context.addInitScript(() =>
       localStorage.setItem("yuki-tour-seen", "1"),
     ); // the tour would cover the app
+  if (!date) await context.addInitScript(moveClock, TO_NOON);
   if (init) await context.addInitScript(init);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
@@ -948,14 +973,11 @@ const scenarios = {
   async outfits() {
     const server = await serve();
     const { page, context } = await open(server, "outfits");
-    const now = Date.now() + 8 * 3600_000;
-    const day = (ago) =>
-      new Date(now - ago * 86_400_000).toISOString().slice(0, 10);
     await load(
       page,
-      { ...plan, until: day(0) },
-      Array.from({ length: 100 }, (_, i) => expense(`s${i}`, day(i), 1000)),
-      [money("i", day(120), 1_000_000)],
+      { ...plan, until: appDay() },
+      Array.from({ length: 100 }, (_, i) => expense(`s${i}`, appDay(i), 1000)),
+      [money("i", appDay(120), 1_000_000)],
     );
     const card = page.getByRole("region", { name: "Streak badges" });
     await settings(page);
@@ -2270,7 +2292,7 @@ const scenarios = {
   async animation() {
     const server = await serve();
     const { page, context } = await open(server, "animation");
-    const now = new Date(Date.now() + 8 * 3600_000).toISOString().slice(0, 10);
+    const now = appDay();
     await load(page, { ...plan, until: now }, [], [money("i", now, 10000)]);
     const frames = [];
     // The coin's own movement, in the drawing's units. One toss takes 2.2 seconds.
