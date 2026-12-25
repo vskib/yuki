@@ -252,14 +252,14 @@ export function App() {
         </main>
 
         {/* Solid, so amounts never show through it. */}
-        <div className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),12px)] z-30 mx-auto flex h-16 max-w-[416px] items-center gap-2 rounded-full border border-float-line bg-float px-[5px] shadow-float">
+        <div className="fixed inset-x-4 bottom-[max(env(safe-area-inset-bottom),12px)] z-30 mx-auto flex h-16 max-w-[416px] items-center gap-2 rounded-full border border-line bg-card px-[5px] shadow-soft">
           {canChat && (
             <motion.button
               type="button"
               aria-label="Tell Yuki what you spent"
               whileTap={{ scale: 0.88 }}
               onClick={openChat}
-              className="absolute right-[5px] bottom-full mb-3 grid size-[52px] place-items-center rounded-full border border-float-line bg-float text-accent shadow-float"
+              className="absolute right-[5px] bottom-full mb-3 grid size-[52px] place-items-center rounded-full border border-line bg-card text-accent shadow-soft"
             >
               <PopIcon icon={ChatIcon} />
             </motion.button>

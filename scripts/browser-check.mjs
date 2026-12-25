@@ -2399,6 +2399,13 @@ const scenarios = {
           ).e,
       );
       assert.ok(x * side > 1, `${name} slides in from the wrong side: ${x}px`);
+      assert.equal(
+        await page.evaluate(
+          () => getComputedStyle(window.sliding.effect.target).opacity,
+        ),
+        "1",
+        `${name} slides in without fading`,
+      );
       assert.ok(
         await fitsAcross(page),
         `${name} scrolls sideways as it slides`,
