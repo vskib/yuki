@@ -1,5 +1,5 @@
 import {
-  add, archive, arrowDown, arrowUp, backspace, bus, calendar, cash, chatbubble, checkmark, checkmarkCircle, close, colorPalette, download, flag,
+  add, archive, arrowDown, arrowUp, backspace, bus, calendar, chatbubble, checkmark, checkmarkCircle, close, colorPalette, download, flag,
   flame, home, hourglass, informationCircle, key, keypad, lockClosed, mic, moon, paw, person, personCircle, phonePortrait, pieChart, push, receipt,
   restaurant, ribbon, scale, scan, school, search, server, settings, shapes, shareSocial, shieldCheckmark, shieldHalf, sparkles, speedometer,
   statsChart, stop, sunny, swapHorizontal, time, trash, wallet, warning,
@@ -28,6 +28,11 @@ function icon(source: string, turn = 0): Icon {
   )
 }
 
+/** Ionicons has no peso, so this coin is our own: a disc with the ₱ cut out of it. */
+const PESO = `<svg><path fill-rule="evenodd" d="M256 48a208 208 0 1 1 0 416 208 208 0 0 1 0-416Z
+  M189 140H273a71 71 0 0 1 0 142H227V372H189Z M227 173V248H273a37.5 37.5 0 0 0 0-75Z
+  M152 176H189V197H152Z M152 223H189V244H152Z M335 176H372V197H343Z M343 223H372V244H336Z"/></svg>`
+
 // Named for what they mean here.
 export const AddIcon = icon(add)
 export const AlertIcon = icon(warning)
@@ -38,7 +43,7 @@ export const BadgeIcon = icon(ribbon)
 export const BillIcon = icon(receipt)
 export const BusIcon = icon(bus)
 export const CalendarIcon = icon(calendar)
-export const CashIcon = icon(cash)
+export const CashIcon = icon(PESO)
 export const ChatIcon = icon(chatbubble)
 export const CheckIcon = icon(checkmark)
 export const CloseIcon = icon(close)
