@@ -54,10 +54,10 @@ export function Today({ data, today, onEdit, onAddMoney, badges, onBadges }: Pro
           )}
         </div>
         {days > 1 && (
-          <p className="flex h-10 shrink-0 items-center gap-1 rounded-full bg-tint px-3 font-display font-bold text-accent">
+          <button type="button" onClick={onBadges} className="flex h-11 shrink-0 items-center gap-1 rounded-full bg-tint px-3 font-display font-bold text-accent">
             <PopIcon icon={Flame} size={20} pop={days} /> {days}
-            <span className="sr-only">days in a row logged</span>
-          </p>
+            <span className="sr-only">days in a row logged. See badges</span>
+          </button>
         )}
       </header>
 

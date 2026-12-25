@@ -24,13 +24,13 @@ interface Props {
   onWear: (outfit: Outfit) => void
 }
 
-/** Every badge on the Dashboard. Tapping an earned one puts its outfit on. */
+/** Every badge, in Settings. Tapping an earned one puts its outfit on. */
 export function StreakBadges({ badges, best, current, onWear }: Props) {
   const wearing = useContext(OutfitContext)
   const earned = badges.filter((b) => b.earnedOn).length
   const next = badges.find((b) => !b.earnedOn)
   return (
-    <section id={BADGES_ID} aria-labelledby={`${BADGES_ID}-title`} className="scroll-mt-[calc(env(safe-area-inset-top)+16px)] rounded-[26px] bg-card p-5 shadow-soft">
+    <section id={BADGES_ID} tabIndex={-1} aria-labelledby={`${BADGES_ID}-title`} className="outline-none scroll-mt-[calc(env(safe-area-inset-top)+16px)] rounded-[26px] bg-card p-5 shadow-soft">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id={`${BADGES_ID}-title`} className="text-lg font-bold">Streak badges</h2>
         <p className="text-sm text-soft">{earned} of {badges.length}</p>

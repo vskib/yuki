@@ -18,7 +18,6 @@ import { loadOutfitChoice, noteWorn, OutfitContext, saveOutfitChoice } from './u
 import { PopIcon } from './ui/PopIcon'
 import { Settings } from './ui/Settings'
 import { Sheet } from './ui/Sheet'
-import { BADGES_ID } from './ui/StreakBadges'
 import { Today } from './ui/Today'
 import { useToast } from './ui/Toast'
 import { Tour } from './ui/Tour'
@@ -43,6 +42,7 @@ export function App() {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<Form>({ kind: 'expense' })
   const [settings, setSettings] = useState(false)
+  const [atBadges, setAtBadges] = useState(false)
   const [chat, setChat] = useState<ChatMessage[]>([])
   // Null until the tour is opened or closed by hand; before that, only a new user sees it.
   const [tour, setTour] = useState<boolean | null>(null)
@@ -73,9 +73,9 @@ export function App() {
     setTab(next)
     window.scrollTo(0, 0)
   }
-  const seeBadges = () => {
-    go('dashboard')
-    requestAnimationFrame(() => document.getElementById(BADGES_ID)?.scrollIntoView())
+  const openSettings = (badgesFirst: boolean) => {
+    setAtBadges(badgesFirst)
+    setSettings(true)
   }
   const show = (next: Form) => {
     setForm(next)
@@ -110,13 +110,13 @@ export function App() {
             type="button"
             aria-label="Settings"
             whileTap={{ scale: 0.88 }}
-            onClick={() => setSettings(true)}
+            onClick={() => openSettings(false)}
             className="absolute top-0 right-4 z-10 grid size-11 place-items-center rounded-full bg-card text-accent shadow-soft"
           >
             <PopIcon icon={SettingsIcon} size={22} />
           </motion.button>
-          {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} badges={badges} onBadges={seeBadges} />}
-          {tab === 'dashboard' && <Dashboard data={data} today={today} onWallet={(wallet) => show({ kind: 'wallet', wallet })} badges={badges} bestStreak={best} onWear={wear} />}
+          {tab === 'today' && <Today data={data} today={today} onEdit={edit} onAddMoney={addMoney} badges={badges} onBadges={() => openSettings(true)} />}
+          {tab === 'dashboard' && <Dashboard data={data} today={today} onWallet={(wallet) => show({ kind: 'wallet', wallet })} />}
           {tab === 'history' && <History data={data} today={today} onEdit={edit} />}
           {/* Stays mounted so half-typed entries survive switching tabs. */}
           <div hidden={tab !== 'money'}>
@@ -199,7 +199,7 @@ export function App() {
           {goal && <GoalForm goal={goal} data={data} today={today} onClose={close} />}
           {form.kind === 'transfer' && <TransferForm data={data} today={today} onClose={close} />}
         </Sheet>
-        <Settings open={settings} data={data} onClose={() => setSettings(false)} onTour={() => { setSettings(false); setTour(true) }} />
+        <Settings open={settings} atBadges={atBadges} data={data} today={today} badges={badges} bestStreak={best} onWear={wear} onClose={() => setSettings(false)} onTour={() => { setSettings(false); setTour(true) }} />
         <Tour open={tour ?? isNew} onClose={endTour} onStart={() => { endTour(); addMoney() }} />
       </div>
     </OutfitContext>

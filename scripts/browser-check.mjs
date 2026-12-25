@@ -351,9 +351,12 @@ const scenarios = {
     await load(page, plan, days('2026-01-12', 3))
     assert.equal(await news.count(), 0)
     await tab(page, 'Dashboard')
+    assert.equal(await card.count(), 0, 'the badges are in Settings, not on the Dashboard')
+    await settings(page)
     await card.getByText('0 of 6').waitFor()
     await card.getByText('1 more day in a row for the next badge.').waitFor()
     assert.equal(await card.getByRole('button').count(), 0, 'there is nothing to choose yet')
+    await closeSettings(page)
 
     // Seven days in a row, reached today.
     await load(page, plan, days('2026-01-11', 7))
@@ -371,6 +374,16 @@ const scenarios = {
     assert.ok(await fitsAcross(page), 'the badges scroll sideways at 320px')
     await worn('Street')
     await shot(page, '43-badges-dark')
+    await closeSettings(page)
+
+    // The streak on Today opens them too, while the settings button still opens Settings from the top.
+    await page.getByRole('button', { name: /days in a row logged/ }).click()
+    await page.waitForTimeout(300)
+    assert.ok((await card.boundingBox()).y < 200, 'the streak opens Settings at the badges')
+    await closeSettings(page)
+    await settings(page)
+    await page.waitForTimeout(300)
+    assert.ok((await page.getByRole('heading', { name: 'Settings' }).boundingBox()).y >= 0, 'Settings opens from the top')
 
     // A choice lasts, also after reopening and on the lock screen.
     await outfit('Cozy').click()
@@ -391,8 +404,7 @@ const scenarios = {
     await page.reload()
     await yukiHas('#12a594')
     assert.equal(await news.count(), 0, 'the card is gone after its day')
-    await tab(page, 'Dashboard')
-    await page.getByText('No spending in the last 7 days').waitFor()
+    await settings(page)
     await card.getByText('Best streak: 7 days.').waitFor()
     await card.getByText('14 days in a row for the next badge.').waitFor()
     await worn('Cozy')
@@ -408,18 +420,19 @@ const scenarios = {
     const day = (ago) => new Date(now - ago * 86_400_000).toISOString().slice(0, 10)
     await load(page, { ...plan, until: day(0) }, Array.from({ length: 100 }, (_, i) => expense(`s${i}`, day(i), 1000)), [money('i', day(120), 1_000_000)])
     const card = page.getByRole('region', { name: 'Streak badges' })
-    await tab(page, 'Dashboard')
+    await settings(page)
     await card.getByText('You earned every badge!').waitFor()
     assert.equal(await card.getByRole('button', { name: /wear the Royal outfit/ }).getAttribute('aria-pressed'), 'true', 'the newest outfit is worn')
     await card.scrollIntoViewIfNeeded()
     await shot(page, '45-badges-all')
+    await closeSettings(page)
     await page.setViewportSize({ width: 320, height: 640 })
     for (const name of ['Cozy', 'Street', 'DJ', 'Graduate', 'Astronaut', 'Royal', 'cap']) {
-      await tab(page, 'Dashboard')
+      await settings(page)
       const button = card.getByRole('button', { name: name === 'cap' ? 'Orange cap' : new RegExp(`wear the ${name} outfit`) })
       await button.click()
       assert.equal(await button.getAttribute('aria-pressed'), 'true')
-      await tab(page, 'Today')
+      await closeSettings(page)
       await page.waitForFunction(() => getComputedStyle(document.querySelector('[aria-label="Budget status"] [role=status]').parentElement).opacity === '1')
       await page.waitForTimeout(500) // Yuki springs into place
       const gaps = []

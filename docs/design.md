@@ -47,12 +47,13 @@
 - A round chat button floats above the add button on every tab once money has been added.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.
-- Settings opens from a button at the top of every tab. It holds the nickname, light or dark, app lock, backup and tour, so the Money tab
+- Settings opens from a button at the top of every tab. It holds the nickname, light or dark, streak badges, app lock, backup and tour, so the Money tab
   is only about money. Changing the PIN asks for the current one and keeps Face ID, Touch ID or fingerprint set up.
 - The app is light, dark or, unless chosen otherwise, whatever the phone uses. The choice is kept in localStorage because it
   belongs to the phone. A tiny script, `public/theme.js`, sets it before the first paint so opening never flashes.
 - Streaks of 3, 7, 14, 30, 60 and 100 days each earn a badge and an outfit for Yuki, kept after the streak breaks. They are worked
   out from the expenses in `src/core/badges.ts`, so nothing extra is stored or backed up; editing the past can earn or remove one.
+  They are in Settings, which Today's streak count opens at the badges, so the Dashboard is only about money.
   A new badge puts its outfit on; tapping an earned badge changes it, and that choice is kept in localStorage.
 - Yuki asks for a nickname before anything else until there is one, so people who used the app before are asked once too.
   It comes before the tour because the tour can be skipped. It is only a name to be greeted by: no login, and nothing leaves

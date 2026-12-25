@@ -1,6 +1,6 @@
 # Streak badges and outfits: design
 
-**Status:** approved and built.
+**Status:** approved and built. The badges first went on the Dashboard, and were then moved to Settings at the user's request.
 
 **Why:** make logging every day feel rewarding, and leave something to show for it after a streak breaks.
 Today only the current run is shown, so one missed day erases it.
@@ -31,15 +31,15 @@ Notifications, sharing, badges for anything but the streak, and changing the app
   motion and the eyes that follow a finger; pictures would need one for each of 7 looks in 8 moods.
 
 ## What the user sees
-- **Dashboard:** a "Streak badges" card with all six, how many are earned, the best streak, and the days left to the next
-  badge counted from the current streak. It shows even when nothing was spent lately.
+- **Settings:** a "Streak badges" card with all six, how many are earned, the best streak, and the days left to the next
+  badge counted from the current streak. Tapping the streak count on Today opens Settings at this card.
 - **Badges:** Yuki's face in the outfit, a different frame for each, and a ribbon with the days, larger than in the mockup so
   it reads on a phone. Locked ones are a grey shadow with a lock.
 - **Choosing:** tapping an earned badge puts its outfit on, and the worn one is outlined. An "Orange cap" button under the
   badges goes back to the usual look. Tapping a locked badge does nothing.
-- **Today:** on the day a badge is first earned, a card with the badge says so, with a button to the Dashboard. It is gone the
+- **Today:** on the day a badge is first earned, a card with the badge says so, with a button to the badges. It is gone the
   next day, like the Sunday recap. A badge dated to an earlier day gets no card: one finished by logging yesterday's expense
-  today, or already earned when this update arrives. It still shows on the Dashboard and Yuki still wears it.
+  today, or already earned when this update arrives. It still shows in Settings and Yuki still wears it.
 - **Yuki:** wears the outfit everywhere in the app.
 
 ## Rules
