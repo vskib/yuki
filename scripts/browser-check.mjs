@@ -96,7 +96,19 @@ async function open(
       !/^(blob|data):/.test(r.url()) &&
       problems.push(`${name}: outside request ${r.url()}`),
   );
-  if (date) await page.clock.install({ time: new Date(`${date}+08:00`) });
+  if (date) {
+    await page.clock.install({ time: new Date(`${date}+08:00`) });
+    // The pretend clock runs on when the page is reloaded, but the browser's animations start from zero again. Without this,
+    // the app would start its own that many seconds late.
+    await page.addInitScript(() => {
+      const started = performance.now();
+      const now = performance.now.bind(performance);
+      const frame = window.requestAnimationFrame.bind(window);
+      performance.now = () => now() - started;
+      window.requestAnimationFrame = (draw) =>
+        frame((time) => draw(time - started));
+    });
+  }
   await page.goto(server.url);
   if (watchOpening) return { page, context };
   await openingOver(page);
@@ -1858,9 +1870,21 @@ const scenarios = {
 
   async offline() {
     const server = await serve();
-    const { page, context } = await open(server, "offline");
+    const { page, context } = await open(server, "offline", {
+      // The message is short, so the page itself notes whether it could be seen.
+      init: () =>
+        new MutationObserver((_, watcher) => {
+          if (!document.body?.textContent.includes("Ready to use offline"))
+            return;
+          watcher.disconnect();
+          window.offlineMessage = document.querySelector("#opening:not(.out)")
+            ? "hidden behind the opening animation"
+            : "seen";
+        }).observe(document, { subtree: true, childList: true }),
+    });
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.getByText("Ready to use offline").waitFor();
+    await page.waitForFunction(() => window.offlineMessage);
+    assert.equal(await page.evaluate(() => window.offlineMessage), "seen");
     const icons = await page.evaluate(async () => {
       const link = document.querySelector("link[rel=manifest]").href;
       const manifest = await (await fetch(link)).json();

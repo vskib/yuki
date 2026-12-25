@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { NewIcon } from "./icons";
+import { opened } from "./opening";
 import { PopIcon } from "./PopIcon";
 import { useToast } from "./Toast";
 
@@ -16,7 +17,8 @@ export function UpdatePopup() {
     needRefresh: [ready, setReady],
     updateServiceWorker,
   } = useRegisterSW({
-    onOfflineReady: () => toast("Ready to use offline"),
+    // It shows only briefly, so not while the opening animation covers it.
+    onOfflineReady: () => void opened.then(() => toast("Ready to use offline")),
     onRegisteredSW: (_, found) => {
       registration.current = found;
     },
