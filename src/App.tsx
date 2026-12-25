@@ -92,6 +92,8 @@ export function App() {
   }, [loaded]);
   const today = useToday();
   const [tab, setTab] = useState<Tab>("today");
+  // Pages slide the same way as the highlight in the bar. Empty until the first switch, so opening the app stays still.
+  const [slide, setSlide] = useState("");
   // The form outlives `open` so it can stay visible while the sheet slides away.
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<Form>({ kind: "expense" });
@@ -123,6 +125,14 @@ export function App() {
     setChoice(next);
   };
   const go = (next: Tab) => {
+    if (next !== tab) {
+      const place = (id: Tab) => TABS.findIndex((t) => t.id === id);
+      setSlide(
+        place(next) > place(tab)
+          ? "animate-page-in [--from:32px]"
+          : "animate-page-in [--from:-32px]",
+      );
+    }
     setTab(next);
     window.scrollTo(0, 0);
   };
@@ -178,7 +188,7 @@ export function App() {
       <div
         className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? "pb-[calc(env(safe-area-inset-bottom)+156px)]" : "pb-[calc(env(safe-area-inset-bottom)+104px)]"}`}
       >
-        <main className="relative">
+        <main className="relative overflow-x-clip">
           <motion.button
             type="button"
             aria-label="Settings"
@@ -199,28 +209,32 @@ export function App() {
               <PopIcon icon={UpdateIcon} size={24} />
             </motion.button>
           )}
-          {tab === "today" && (
-            <Today
-              data={data}
-              today={today}
-              onEdit={edit}
-              onAddMoney={addMoney}
-              badges={badges}
-              onBadges={() => openSettings(true)}
-            />
-          )}
-          {tab === "dashboard" && (
-            <Dashboard
-              data={data}
-              today={today}
-              onWallet={(wallet) => show({ kind: "wallet", wallet })}
-            />
-          )}
-          {tab === "history" && (
-            <History data={data} today={today} onEdit={edit} />
+          {tab !== "money" && (
+            <div key={tab} data-page className={slide}>
+              {tab === "today" && (
+                <Today
+                  data={data}
+                  today={today}
+                  onEdit={edit}
+                  onAddMoney={addMoney}
+                  badges={badges}
+                  onBadges={() => openSettings(true)}
+                />
+              )}
+              {tab === "dashboard" && (
+                <Dashboard
+                  data={data}
+                  today={today}
+                  onWallet={(wallet) => show({ kind: "wallet", wallet })}
+                />
+              )}
+              {tab === "history" && (
+                <History data={data} today={today} onEdit={edit} />
+              )}
+            </div>
           )}
           {/* Stays mounted so half-typed entries survive switching tabs. */}
-          <div hidden={tab !== "money"}>
+          <div hidden={tab !== "money"} data-page className={slide}>
             <MoneyScreen
               data={data}
               today={today}

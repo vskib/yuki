@@ -2370,6 +2370,47 @@ const scenarios = {
         (await middle(nav.getByRole("button", { name })));
       assert.ok(Math.abs(off) < 1, `the highlight misses ${name} by ${off}px`);
     }
+    // The page slides in the same way as the highlight, and never makes the screen scroll sideways.
+    for (const [name, side] of [
+      ["Money", 1],
+      ["History", -1],
+      ["Dashboard", -1],
+      ["History", 1],
+    ]) {
+      await page.evaluate(() => {
+        window.sliding = null;
+        const hold = (event) => {
+          if (event.animationName !== "page-in") return;
+          document.removeEventListener("animationstart", hold);
+          window.sliding = event.target
+            .getAnimations()
+            .find((a) => a.animationName === "page-in");
+          window.sliding.pause();
+          window.sliding.currentTime = 60;
+        };
+        document.addEventListener("animationstart", hold);
+      });
+      await tab(page, name);
+      await page.waitForFunction(() => window.sliding);
+      const x = await page.evaluate(
+        () =>
+          new DOMMatrix(
+            getComputedStyle(window.sliding.effect.target).transform,
+          ).e,
+      );
+      assert.ok(x * side > 1, `${name} slides in from the wrong side: ${x}px`);
+      assert.ok(
+        await fitsAcross(page),
+        `${name} scrolls sideways as it slides`,
+      );
+      if (name === "Money")
+        await page.screenshot({ path: `${OUT}/15-page-slide.png` });
+      await page.evaluate(() => window.sliding.finish());
+      const settled = await page
+        .locator("[data-page]:visible")
+        .evaluate((e) => getComputedStyle(e).transform);
+      assert.equal(settled, "none", `${name} stays where it belongs`);
+    }
     await page.screenshot({ path: `${OUT}/14-over-real-clock.png` });
     await context.close();
     await server.stop();
