@@ -15,6 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,6 +25,16 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Uses the Microsoft Edge that comes with the runner. A failure stops the app from being published.
+      - id: browser
+        run: npm run check:browser
+      - if: failure() && steps.browser.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-check-screenshots
+          path: .browser-check
+          include-hidden-files: true
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

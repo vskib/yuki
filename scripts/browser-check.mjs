@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
+import { availableParallelism } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -620,12 +621,21 @@ const scenarios = {
 // Name scenarios to run only those: npm run check:browser -- chat records
 const only = process.argv.slice(2)
 const chosen = Object.entries(scenarios).filter(([name]) => !only.length || only.includes(name))
-const results = await Promise.allSettled(chosen.map(async ([name, run]) => {
-  const start = Date.now()
-  await run()
-  console.log(`ok    ${name} (${((Date.now() - start) / 1000).toFixed(1)}s)`)
+// Each one draws a whole phone screen, so too many at once on a small machine time out.
+const atOnce = Math.max(1, Math.floor(availableParallelism() * 0.75))
+const waiting = [...chosen], failures = []
+await Promise.all(Array.from({ length: atOnce }, async () => {
+  for (let next = waiting.shift(); next; next = waiting.shift()) {
+    const [name, run] = next, start = Date.now()
+    try {
+      await run()
+      console.log(`ok    ${name} (${((Date.now() - start) / 1000).toFixed(1)}s)`)
+    } catch (error) {
+      failures.push(`FAIL  ${name}\n${String(error?.stack).slice(0, 900)}`)
+    }
+  }
 }))
-results.forEach((r, i) => r.status === 'rejected' && console.log(`FAIL  ${chosen[i][0]}\n${String(r.reason?.stack).slice(0, 900)}`))
+failures.forEach((failure) => console.log(failure))
 if (problems.length) console.log('Problems:\n' + [...new Set(problems)].join('\n'))
 await browser.close()
-process.exit(results.some((r) => r.status === 'rejected') || problems.length ? 1 : 0)
+process.exit(failures.length || problems.length ? 1 : 0)
