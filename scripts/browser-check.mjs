@@ -64,6 +64,7 @@ async function open(
     height = 844,
     init,
     firstOpen = false,
+    watchOpening = false,
     nickname = "Kai",
     ...options
   } = {},
@@ -97,10 +98,20 @@ async function open(
   );
   if (date) await page.clock.install({ time: new Date(`${date}+08:00`) });
   await page.goto(server.url);
+  if (watchOpening) return { page, context };
+  await openingOver(page);
   if (firstOpen) return { page, context };
   await giveNickname(page, nickname);
   await page.getByRole("navigation").waitFor();
   return { page, context };
+}
+
+/** The opening animation covers the app until it is gone. */
+const openingOver = (page) =>
+  page.locator("#opening").waitFor({ state: "detached" });
+async function reopen(page) {
+  await page.reload();
+  await openingOver(page);
 }
 
 async function giveNickname(page, nickname) {
@@ -262,7 +273,7 @@ const scenarios = {
     await shot(page, "25-tour");
     await tour.getByRole("button", { name: "Skip" }).click();
     await page.getByText("Good morning, Kai!", { exact: true }).waitFor();
-    await page.reload();
+    await reopen(page);
     await page.getByText("Good morning, Kai!", { exact: true }).waitFor();
     assert.equal(
       (await ask.count()) + (await page.getByRole("dialog").count()),
@@ -303,7 +314,7 @@ const scenarios = {
           };
         }),
     );
-    await page.reload();
+    await reopen(page);
     await giveNickname(page, "Yan");
     await page.getByText("Good evening, Yan!", { exact: true }).waitFor();
     assert.equal(
@@ -513,7 +524,7 @@ const scenarios = {
       .scrollIntoViewIfNeeded();
     await shot(page, "37-lock-on");
 
-    await page.reload();
+    await reopen(page);
     const unlock = async (digits) => {
       for (const d of digits)
         await page.getByRole("button", { name: d, exact: true }).click();
@@ -533,6 +544,183 @@ const scenarios = {
     await tab(page, "Money"); // the app still takes taps afterwards
     await page.getByRole("heading", { name: "Money", exact: true }).waitFor();
     await context.close();
+    await server.stop();
+  },
+
+  /** Yuki pops up from the wallet while the app opens, and never keeps anyone waiting behind it. */
+  async opening() {
+    const server = await serve();
+    const { page, context } = await open(server, "opening", {
+      firstOpen: true,
+      watchOpening: true,
+      serviceWorkers: "block",
+    });
+    const splash = page.locator("#opening");
+    // Holds back the app's code. A file the page stopped asking for meanwhile no longer matters.
+    const late = (until) => async (route) => {
+      await until();
+      await route.continue().catch(() => {});
+    };
+    const bars = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('meta[name="theme-color"]')].map(
+          (meta) => meta.content,
+        ),
+      );
+    // Noted by the page itself, so a slow machine cannot change the answer.
+    await context.addInitScript(() => {
+      let drawn;
+      new MutationObserver((_, watcher) => {
+        if (document.querySelector("#root main")) drawn ??= performance.now();
+        const el = document.querySelector("#opening.out");
+        if (!el) return;
+        watcher.disconnect();
+        const land = el
+          .getAnimations({ subtree: true })
+          .find((a) => a.animationName === "opening-land");
+        window.playedFor = document.timeline.currentTime - land.startTime;
+        window.keptWaiting = performance.now() - drawn;
+      }).observe(document, {
+        subtree: true,
+        childList: true,
+        attributeFilter: ["class"],
+      });
+      // Only for the tap: the animation stands still, so it cannot end by itself.
+      if (!sessionStorage.getItem("hold-opening")) return;
+      const later = window.setTimeout;
+      window.setTimeout = (run, ms, ...rest) =>
+        ms === 2000 ? 0 : later(run, ms, ...rest);
+      const still = new CSSStyleSheet();
+      still.replaceSync(
+        "#opening * { animation-play-state: paused !important }",
+      );
+      document.adoptedStyleSheets = [still];
+    });
+
+    await reopen(page);
+    const time = await page.evaluate(() => window.playedFor);
+    assert.ok(time >= 1080, `it is seen to the end, but left at ${time}ms`);
+    assert.deepEqual(await bars(), ["#e2e6ee", "#e2e6ee"]);
+    await page.getByLabel("What should I call you?").waitFor();
+
+    // A slow start: Yuki waits as long as the app needs.
+    let release;
+    const held = new Promise((r) => (release = r));
+    await page.route(
+      "**/assets/*.js",
+      late(() => held),
+    );
+    await page.reload({ waitUntil: "commit" });
+    await splash.waitFor();
+    await page.waitForTimeout(2300);
+    assert.equal(await page.locator("#opening:not(.out)").count(), 1);
+    assert.deepEqual(
+      await bars(),
+      ["#23252c", "#23252c"],
+      "the phone's status bar matches the animation",
+    );
+    await page.screenshot({ path: `${OUT}/50-opening.png` });
+    release();
+    await openingOver(page);
+    const kept = await page.evaluate(() => window.keptWaiting);
+    assert.ok(kept < 400, `it leaves once the app is there, not ${kept}ms on`);
+    await page.unroute("**/assets/*.js");
+
+    // A tap skips it, and does not reach the tour that has opened underneath.
+    await giveNickname(page, "Kai");
+    const tour = page.getByRole("dialog", { name: "Let me show you around" });
+    await tour.waitFor();
+    await page.evaluate(() => sessionStorage.setItem("hold-opening", "1"));
+    await page.reload();
+    await tour.waitFor();
+    assert.equal(
+      await page.locator("#opening:not(.out)").count(),
+      1,
+      "still playing when it is tapped",
+    );
+    await page.touchscreen.tap(195, 20);
+    assert.equal(
+      await page.locator("#opening:not(.out)").count(),
+      0,
+      "a tap skips it",
+    );
+    await openingOver(page);
+    assert.ok(await tour.isVisible(), "the tap did not close the tour");
+    await tour.getByRole("button", { name: "Skip" }).click();
+    await page.evaluate(() => sessionStorage.removeItem("hold-opening"));
+
+    // With the app lock, the phone's own prompt waits for the animation. The passkey is a stand-in.
+    await context.addInitScript(() => {
+      window.asked = [];
+      CredentialsContainer.prototype.get = async () => {
+        window.asked.push(!!document.querySelector("#opening:not(.out)"));
+        return null;
+      };
+    });
+    await page.evaluate(() =>
+      localStorage.setItem(
+        "yuki-lock",
+        JSON.stringify({ salt: "AAAA", hash: "AAAA", credentialId: "AAAA" }),
+      ),
+    );
+    await page.reload();
+    await openingOver(page);
+    await page.getByText("Yuki is keeping this locked").waitFor();
+    await page.waitForFunction(() => window.asked.length > 0);
+    assert.deepEqual(
+      await page.evaluate(() => window.asked),
+      [false],
+      "asked once, after the animation",
+    );
+    await context.close();
+
+    // Reduced motion: the still logo, briefly.
+    const calm = await open(server, "opening", {
+      watchOpening: true,
+      reducedMotion: "reduce",
+      serviceWorkers: "block",
+    });
+    let start;
+    const calmHeld = new Promise((r) => (start = r));
+    await calm.page.route(
+      "**/assets/*.js",
+      late(() => calmHeld),
+    );
+    await calm.page.reload({ waitUntil: "commit" });
+    await calm.page.locator("#opening svg").waitFor();
+    assert.equal(
+      await calm.page.evaluate(
+        () =>
+          document.getElementById("opening").getAnimations({ subtree: true })
+            .length,
+      ),
+      0,
+      "nothing moves",
+    );
+    start();
+    await openingOver(calm.page);
+    await calm.context.close();
+
+    // When the records cannot be read, the message must not stay hidden behind it.
+    const broken = await open(server, "opening-broken", {
+      watchOpening: true,
+      serviceWorkers: "block",
+      init: () => {
+        IDBFactory.prototype.open = () => {
+          throw new DOMException("blocked", "UnknownError");
+        };
+      },
+    });
+    await openingOver(broken.page);
+    await broken.page
+      .getByText("The app could not open your records")
+      .waitFor();
+    await broken.context.close();
+    problems.splice(
+      0,
+      problems.length,
+      ...problems.filter((p) => !p.startsWith("opening-broken:")),
+    );
     await server.stop();
   },
 
@@ -596,7 +784,7 @@ const scenarios = {
         (p) => !(p.startsWith("theme:") && p.includes("ERR_FAILED")),
       ),
     );
-    await page.reload();
+    await reopen(page);
     await page.getByRole("navigation").waitFor();
     await looks(LIGHT, "light", "light is kept");
 
@@ -709,7 +897,7 @@ const scenarios = {
     // A choice lasts, also after reopening and on the lock screen.
     await outfit("Cozy").click();
     await worn("Cozy");
-    await page.reload();
+    await reopen(page);
     await yukiHas("#12a594");
     assert.equal(
       await page.evaluate(() => localStorage.getItem("yuki-wearing")),
@@ -721,7 +909,7 @@ const scenarios = {
         JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
       ),
     );
-    await page.reload();
+    await reopen(page);
     await page.getByText("Yuki is keeping this locked").waitFor();
     assert.ok(
       (await page.locator(".yk-alert").innerHTML()).includes("#12a594"),
@@ -733,7 +921,7 @@ const scenarios = {
     // Ten days later nothing was logged: the badges stay, the card on Today does not.
     await page.clock.fastForward(10 * 86_400_000);
     await page.emulateMedia({ colorScheme: "light" });
-    await page.reload();
+    await reopen(page);
     await yukiHas("#12a594");
     assert.equal(await news.count(), 0, "the card is gone after its day");
     await settings(page);
@@ -991,7 +1179,7 @@ const scenarios = {
       .getByRole("button", { name: "Delete" })
       .click();
     await main(page, "₱154.50");
-    await page.reload();
+    await reopen(page);
     await main(page, "₱154.50");
 
     await settings(page);
@@ -1053,7 +1241,7 @@ const scenarios = {
     await page.getByText("Backup imported").last().waitFor();
     await closeSettings(page);
     await main(page, "₱154.50");
-    await page.reload();
+    await reopen(page);
     await main(page, "₱154.50");
     await context.close();
     await server.stop();
@@ -1559,7 +1747,7 @@ const scenarios = {
     const { page, context } = await open(server, "update");
     await page.evaluate(() => navigator.serviceWorker.ready);
     await add(page, "15", "Food", { note: "Siomai" });
-    await page.reload();
+    await reopen(page);
     await page.waitForFunction(() => navigator.serviceWorker.controller);
     await page.getByText("Siomai").waitFor();
     assert.equal(await page.getByText("A new version is ready").count(), 0);
@@ -1616,7 +1804,7 @@ const scenarios = {
         JSON.stringify({ salt: "AAAA", hash: "AAAA" }),
       ),
     );
-    await page.reload();
+    await reopen(page);
     await page.getByText("Yuki is keeping this locked").waitFor();
     await popup.waitFor();
     await shot(page, "36-update-locked");
@@ -1709,10 +1897,10 @@ const scenarios = {
 
     await server.stop();
     await assert.rejects(fetch(server.url), "the server is really off");
-    await page.reload();
+    await reopen(page);
     await page.getByText("Add the money you have").waitFor();
     await add(page, "12.34", "Load/Data");
-    await page.reload();
+    await reopen(page);
     await page.getByRole("button", { name: /Load\/Data/ }).waitFor();
     const iconScale = () =>
       page

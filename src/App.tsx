@@ -34,6 +34,7 @@ import {
 import { IncomeForm } from "./ui/IncomeSheet";
 import { MoneyScreen } from "./ui/MoneyScreen";
 import { NicknameScreen } from "./ui/Nickname";
+import { appReady } from "./ui/opening";
 import {
   loadOutfitChoice,
   noteWorn,
@@ -72,6 +73,10 @@ const TABS: { id: Tab; label: string; icon: Icon }[] = [
 
 export function App() {
   const data = useLiveQuery(getSnapshot);
+  const loaded = data !== undefined;
+  useEffect(() => {
+    if (loaded) appReady();
+  }, [loaded]);
   const today = useToday();
   const [tab, setTab] = useState<Tab>("today");
   // The form outlives `open` so it can stay visible while the sheet slides away.

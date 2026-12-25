@@ -16,6 +16,7 @@ import {
   waitSeconds,
 } from "./lock";
 import { Mascot } from "./Mascot";
+import { appReady, opened } from "./opening";
 import { lastWorn, OutfitContext } from "./outfit";
 import { PinPad } from "./PinPad";
 import { PopIcon } from "./PopIcon";
@@ -63,9 +64,18 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     [onUnlock],
   );
 
+  useEffect(appReady, []);
+
   // Some phones only allow this after a tap. If so, the button is still there.
   useEffect(() => {
-    if (biometrics) void scan(true);
+    if (!biometrics) return;
+    let gone = false;
+    void opened.then(() => {
+      if (!gone) void scan(true);
+    });
+    return () => {
+      gone = true;
+    };
   }, [biometrics, scan]);
 
   useEffect(() => {

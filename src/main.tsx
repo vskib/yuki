@@ -7,11 +7,12 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { LockGate } from "./ui/LockGate";
+import { opened } from "./ui/opening";
 import { startTheme } from "./ui/theme";
 import { ToastProvider } from "./ui/Toast";
 import { UpdatePopup } from "./ui/UpdatePopup";
 
-startTheme();
+startTheme(opened);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

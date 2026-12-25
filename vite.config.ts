@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { openingArt } from "./src/ui/openingArt";
 
 /** The built app may only load its own files and cannot contact any other site. */
 const contentSecurityPolicy = (): Plugin => ({
@@ -20,12 +22,31 @@ const contentSecurityPolicy = (): Plugin => ({
   ],
 });
 
+/** The opening animation is part of the page, so it plays while the app's code loads. src/ui/opening.ts ends it. */
+const opening = (): Plugin => ({
+  name: "opening-animation",
+  transformIndexHtml: () => [
+    {
+      tag: "style",
+      injectTo: "head",
+      children: readFileSync("src/opening.css", "utf8"),
+    },
+    {
+      tag: "div",
+      injectTo: "body-prepend",
+      attrs: { id: "opening", "aria-hidden": "true" },
+      children: openingArt(readFileSync("scripts/logo.svg", "utf8")),
+    },
+  ],
+});
+
 export default defineConfig({
   base: "./",
   plugins: [
     react(),
     tailwindcss(),
     contentSecurityPolicy(),
+    opening(),
     VitePWA({
       registerType: "prompt",
       injectRegister: null,
@@ -43,7 +64,7 @@ export default defineConfig({
         display: "standalone",
         orientation: "portrait",
         theme_color: "#f47a14",
-        background_color: "#f3eee6",
+        background_color: "#23252c", // the opening animation's, which comes next
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },

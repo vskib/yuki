@@ -21,13 +21,16 @@ function load(): ThemeChoice {
 let current: ThemeChoice = "system";
 export const themeChoice = () => current;
 
+let barIsOurs = false;
+
 function apply() {
   const dark = isDark(
     current,
     matchMedia("(prefers-color-scheme: dark)").matches,
   );
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  // The phone's status bar.
+  // The phone's status bar, which matches the opening animation until that is over.
+  if (!barIsOurs) return;
   document
     .querySelectorAll('meta[name="theme-color"]')
     .forEach((meta) =>
@@ -46,9 +49,13 @@ export function chooseTheme(choice: ThemeChoice) {
   apply();
 }
 
-/** Call once, before drawing anything. */
-export function startTheme() {
+/** Call once, before drawing anything. `opened` settles when the opening animation is over. */
+export function startTheme(opened: Promise<void>) {
   current = load();
   apply();
+  void opened.then(() => {
+    barIsOurs = true;
+    apply();
+  });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", apply);
 }

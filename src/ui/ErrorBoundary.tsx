@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { appReady } from "./opening";
 
 export class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -8,6 +9,10 @@ export class ErrorBoundary extends Component<
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch() {
+    appReady();
   }
 
   render() {
