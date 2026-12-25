@@ -73,6 +73,14 @@ export const addExpense = (fields: ExpenseFields, heldId?: string): Promise<stri
     return expense.id
   })
 
+/** Logs several expenses together. Either all of them are saved or none are. */
+export const addExpenses = (list: ExpenseFields[]): Promise<Expense[]> =>
+  db.transaction('rw', db.expenses, async () => {
+    const added = list.map((fields) => ({ ...fields, ...stamp() }))
+    await db.expenses.bulkAdd(added)
+    return added
+  })
+
 /** Records money that arrived, how long it should last, and that it is no longer being waited for. */
 export const addIncome = (fields: IncomeFields, { until, waitingId }: { until: string; waitingId?: string }): Promise<string> =>
   db.transaction('rw', db.incomes, db.settings, async () => {

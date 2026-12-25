@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { History as HistoryIcon, House, LayoutDashboard, Plus, Wallet, type LucideIcon } from 'lucide-react'
+import { History as HistoryIcon, House, LayoutDashboard, MessageCircle, Plus, Wallet, type LucideIcon } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import type { Expense, Goal, Income, Reserve, Wallet as WalletName } from './core/types'
+import type { Expense, ExpenseFields, Goal, Income, Reserve, Wallet as WalletName } from './core/types'
 import { getSnapshot } from './db'
 import { AffordForm } from './ui/AffordSheet'
+import { ChatForm, type ChatMessage } from './ui/ChatSheet'
 import { Dashboard } from './ui/Dashboard'
 import { ExpenseForm } from './ui/ExpenseSheet'
 import { GoalForm, NewGoalForm } from './ui/Goals'
@@ -22,7 +23,7 @@ import { BalanceForm, TransferForm } from './ui/WalletSheets'
 import { useToday } from './ui/useToday'
 
 type Tab = 'today' | 'dashboard' | 'history' | 'money'
-type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve; price?: number } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' } | { kind: 'afford' } | { kind: 'goal'; id?: string }
+type Form = { kind: 'expense'; expense?: Expense; bill?: Reserve; price?: number; start?: ExpenseFields; fromChat?: boolean } | { kind: 'chat' } | { kind: 'income'; income?: Income; waiting?: Reserve } | { kind: 'wallet'; wallet: WalletName } | { kind: 'transfer' } | { kind: 'afford' } | { kind: 'goal'; id?: string }
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: 'today', label: 'Today', icon: House },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -37,6 +38,7 @@ export function App() {
   // The form outlives `open` so it can stay visible while the sheet slides away.
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState<Form>({ kind: 'expense' })
+  const [chat, setChat] = useState<ChatMessage[]>([])
   // Null until the tour is opened or closed by hand; before that, only a new user sees it.
   const [tour, setTour] = useState<boolean | null>(null)
   const [seen] = useState(tourSeen)
@@ -60,6 +62,7 @@ export function App() {
   const edit = (expense: Expense) => show({ kind: 'expense', expense })
   const addMoney = () => show({ kind: 'income' })
   const close = () => setOpen(false)
+  const openChat = () => show({ kind: 'chat' })
   const endTour = () => {
     markTourSeen()
     setTour(false)
@@ -67,9 +70,11 @@ export function App() {
 
   if (!data) return null
   const isNew = !seen && !data.plan && data.incomes.length === 0 && data.expenses.length === 0
+  // Money comes first: with none added yet there is nothing to log against.
+  const canChat = data.incomes.length > 0
   const goal = form.kind === 'goal' && data.plan?.goals?.find((g) => g.id === form.id)
   return (
-    <div className="mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] pb-[calc(env(safe-area-inset-bottom)+120px)]">
+    <div className={`mx-auto min-h-dvh max-w-md pt-[calc(env(safe-area-inset-top)+20px)] ${canChat ? 'pb-[calc(env(safe-area-inset-bottom)+176px)]' : 'pb-[calc(env(safe-area-inset-bottom)+120px)]'}`}>
       {needRefresh && (
         <div role="status" className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-2xl bg-tint py-2 pr-2 pl-4 font-semibold">
           A new version is ready.
@@ -98,7 +103,18 @@ export function App() {
       </main>
 
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-page from-40% to-transparent pt-8 pb-[calc(env(safe-area-inset-bottom)+14px)]">
-        <div className="pointer-events-auto mx-auto flex max-w-md items-center gap-2.5 px-4">
+        <div className="pointer-events-auto relative mx-auto flex max-w-md items-center gap-2.5 px-4">
+          {canChat && (
+            <motion.button
+              type="button"
+              aria-label="Tell Yuki what you spent"
+              whileTap={{ scale: 0.88 }}
+              onClick={openChat}
+              className="absolute right-[22px] bottom-full mb-2.5 grid size-14 place-items-center rounded-full border border-line bg-card text-accent shadow-soft"
+            >
+              <PopIcon icon={MessageCircle} size={26} strokeWidth={2.4} />
+            </motion.button>
+          )}
           <nav aria-label="Main" className="flex h-[68px] flex-1 rounded-full border border-line bg-card p-1.5 shadow-soft">
             {TABS.map(({ id, label, icon }) => {
               const on = tab === id
@@ -131,7 +147,20 @@ export function App() {
       </div>
 
       <Sheet open={open} onClose={close}>
-        {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} price={form.price} data={data} today={today} onClose={close} />}
+        {form.kind === 'expense' && <ExpenseForm expense={form.expense} bill={form.bill} price={form.price} start={form.start} data={data} today={today} onClose={form.fromChat ? openChat : close} />}
+        {form.kind === 'chat' && (
+          <ChatForm
+            data={data}
+            today={today}
+            messages={chat}
+            onMessages={setChat}
+            onEdit={(expense) => show({ kind: 'expense', expense, fromChat: true })}
+            onPay={(bill, start) => show({ kind: 'expense', bill, start, fromChat: true })}
+            onAddMoney={addMoney}
+            onMove={() => show({ kind: 'transfer' })}
+            onKeypad={() => show({ kind: 'expense' })}
+          />
+        )}
         {form.kind === 'income' && <IncomeForm income={form.income} waiting={form.waiting} data={data} today={today} onClose={close} />}
         {form.kind === 'wallet' && <BalanceForm wallet={form.wallet} data={data} today={today} onClose={close} />}
         {form.kind === 'afford' && <AffordForm data={data} today={today} onBuy={(price) => show({ kind: 'expense', price })} />}

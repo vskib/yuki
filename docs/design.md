@@ -32,6 +32,14 @@
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
   goal in one transaction. Deleting it returns the money.
 - "Can I afford this?" only calculates. It saves nothing unless the user goes on to add the expense.
+- "Tell Yuki" logs and answers from typed text ("jeep 26, lunch 65 gcash", "can I buy shoes 450?"). The rules are plain
+  code in `src/core/chat.ts`, with no AI or network. Anything uncertain is asked about, never saved: two prices in one
+  expense, money coming in, moves between wallets, and bills or goals already set aside. The conversation is not stored.
+  `src/core/phrases.ts` first turns number words, spoken wallet names and dates (English and Tagalog) into plain text.
+- Voice typing uses the phone's own speech service, which may send audio to Apple or Google; the app itself never
+  does. The words wait in the box to be checked before sending. Where the service is missing or blocked, as it can be in
+  installed iPhone apps, Yuki points to the keyboard's microphone instead.
+- A round chat button floats above the add button on every tab once money has been added.
 - The app lock needs a PIN; Face ID, Touch ID or fingerprint is an optional extra through a local passkey. It is
   checked on the phone with no server. It hides the screens but does not encrypt the records or backups.
 - A six-step tour led by Yuki opens on its own only when there are no records and it has not been seen.

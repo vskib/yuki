@@ -32,6 +32,9 @@ export const addDays = (date: string, days: number): string => fromDayNumber(toD
 /** Days from `from` to `to`; 0 when equal, negative when `to` is earlier. */
 export const daysBetween = (from: string, to: string): number => toDayNumber(to) - toDayNumber(from)
 
+/** 0 for Sunday to 6 for Saturday. */
+export const weekday = (date: string): number => (((toDayNumber(date) + 4) % 7) + 7) % 7
+
 const LONG = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' })
 const SHORT = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' })
 

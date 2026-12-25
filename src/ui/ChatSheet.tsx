@@ -1,0 +1,265 @@
+import { ArrowUp, Grip, Mic, Square } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { canAfford } from '../core/afford'
+import { computeBudget, overspend } from '../core/budget'
+import { afterLogging, findHeld, readMessage, spentReply, statusReply, type Reply } from '../core/chat'
+import { formatDay } from '../core/dates'
+import { quickPicks } from '../core/insights'
+import { affordSays, catSays } from '../core/message'
+import { formatMoney } from '../core/money'
+import type { AppData, Expense, ExpenseFields, Reserve } from '../core/types'
+import { addExpenses, getSnapshot } from '../db'
+import { CATEGORY_STYLE } from './categories'
+import { Mascot } from './Mascot'
+import { PopIcon } from './PopIcon'
+import { SheetHeader } from './Sheet'
+import { useSpeech, type SpeechProblem } from './useSpeech'
+
+type Said = { from: 'me'; text: string } | {
+  from: 'yuki'
+  reply: Reply
+  title?: string
+  logged?: Expense[]
+  /** Something asked about that can be logged with one tap. */
+  offer?: ExpenseFields
+  held?: { held: Reserve; expense: ExpenseFields }
+  open?: 'income' | 'move'
+}
+const SPEECH_HELP: Record<SpeechProblem, string> = {
+  silent: "I didn't hear anything. Tap the microphone and try again.",
+  blocked: 'I can\'t use the microphone. Allow it in your phone\'s settings, or tap the microphone on your keyboard.',
+  unavailable: "Voice typing isn't available here. Tap the message box, then the microphone on your keyboard.",
+}
+export type ChatMessage = Said & { id: string }
+
+interface Props {
+  data: AppData
+  today: string
+  /** Kept by the app, so the conversation is still there after closing the sheet or editing an expense. */
+  messages: ChatMessage[]
+  onMessages: (change: (messages: ChatMessage[]) => ChatMessage[]) => void
+  onEdit: (expense: Expense) => void
+  onPay: (held: Reserve, expense: ExpenseFields) => void
+  onAddMoney: () => void
+  onMove: () => void
+  onKeypad: () => void
+}
+
+/** How much of the screen the on-screen keyboard covers, so the message box can sit above it. */
+function useKeyboardHeight(): number {
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    const view = window.visualViewport
+    if (!view) return
+    const measure = () => setHeight(Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop)))
+    measure()
+    view.addEventListener('resize', measure)
+    view.addEventListener('scroll', measure)
+    return () => {
+      view.removeEventListener('resize', measure)
+      view.removeEventListener('scroll', measure)
+    }
+  }, [])
+  return height
+}
+
+export function ChatForm({ data, today, messages, onMessages, onEdit, onPay, onAddMoney, onMove, onKeypad }: Props) {
+  const [draft, setDraft] = useState('')
+  // Entries can only be deleted from the edit form, which replaces this one. So anything missing on arrival is gone.
+  const [earlier] = useState(() => new Set(messages.flatMap((m) => (m.from === 'yuki' ? (m.logged ?? []).map((e) => e.id) : []))))
+  const busy = useRef(false)
+  const input = useRef<HTMLInputElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const keyboard = useKeyboardHeight()
+  const budget = computeBudget(data, today)
+  const over = overspend(budget)
+  const picks = quickPicks(data.expenses, today, 2)
+
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages, keyboard])
+
+  const say = (...said: Said[]) => onMessages((list) => [...list, ...said.map((s) => ({ ...s, id: crypto.randomUUID() }))])
+  // What was heard waits in the box, so a wrong number can be fixed before it is logged.
+  const speech = useSpeech(setDraft, (problem) => say({ from: 'yuki', reply: { text: SPEECH_HELP[problem] } }))
+  const used = (id: string) => onMessages((list) => list.map((m) => (m.id === id && m.from === 'yuki' ? { ...m, offer: undefined, held: undefined } : m)))
+
+  /** One message at a time, so a double tap can never log twice. True when it worked. */
+  const run = async (text: string, work: () => Promise<Said>): Promise<boolean> => {
+    if (busy.current) return false
+    busy.current = true
+    say({ from: 'me', text })
+    try {
+      say(await work())
+      return true
+    } catch (error) {
+      console.error(error)
+      say({ from: 'yuki', reply: { text: 'That was not saved. Your phone may be out of storage. Try again.', bad: true } })
+      return false
+    } finally {
+      busy.current = false
+    }
+  }
+
+  const log = async (expenses: ExpenseFields[]): Promise<Said> => {
+    const logged = await addExpenses(expenses)
+    return { from: 'yuki', logged, reply: afterLogging(computeBudget(await getSnapshot(), today), logged.length) }
+  }
+  const askHeld = (held: Reserve, expense: ExpenseFields): Said => ({ from: 'yuki', held: { held, expense }, reply: { text: `You already set money aside for ${held.name}. Pay it from there so it isn't counted twice.` } })
+
+  const answer = async (text: string): Promise<Said> => {
+    const now = await getSnapshot()
+    const reading = readMessage(text, now, today)
+    switch (reading.kind) {
+      case 'log': return log(reading.expenses)
+      case 'held': return askHeld(reading.held, reading.expense)
+      case 'left': return { from: 'yuki', reply: statusReply(now, today, reading.wallet) }
+      case 'spent': return { from: 'yuki', reply: spentReply(now.expenses, today, reading) }
+      case 'income': return { from: 'yuki', open: 'income', reply: { text: "That sounds like money you got, so I didn't log it as spending. Add it here." } }
+      case 'move': return { from: 'yuki', open: 'move', reply: { text: "Moving money between wallets isn't spending, so I didn't log it. Move it here." } }
+      case 'unclear': return { from: 'yuki', reply: { text: reading.text } }
+      case 'ask': {
+        const current = computeBudget(now, today)
+        if (current.status !== 'active') return { from: 'yuki', open: 'income', reply: { text: 'Add your money and choose how long it should last first.' } }
+        const verdict = canAfford(current, reading.expense.amount)
+        const { title, text: why } = affordSays(verdict)
+        return { from: 'yuki', title, reply: { text: why, bad: verdict.kind === 'no' }, offer: verdict.kind === 'no' ? undefined : reading.expense }
+      }
+    }
+  }
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault()
+    const text = draft.trim()
+    if (!text || busy.current) return
+    speech.stop()
+    setDraft('')
+    if (!(await run(text, () => answer(text)))) setDraft(text)
+  }
+  const buy = (id: string, expense: ExpenseFields) => run('I bought it', async () => {
+    const held = findHeld(await getSnapshot(), expense)
+    const said = held ? askHeld(held, expense) : await log([expense])
+    used(id)
+    return said
+  })
+  const logAnyway = (id: string, expense: ExpenseFields) => run('Just log it', async () => {
+    const said = await log([expense])
+    used(id)
+    return said
+  })
+
+  const isHeld = (id: string) => [...(data.plan?.setAside ?? []), ...(data.plan?.goals ?? [])].some((r) => r.id === id)
+
+  return (
+    <div className="flex h-[calc(92dvh-env(safe-area-inset-bottom)-32px)] flex-col" style={{ paddingBottom: keyboard }}>
+      <SheetHeader title="Tell Yuki" />
+      <div className="mt-3 flex shrink-0 items-center gap-3 rounded-[22px] bg-well px-3 py-2">
+        <Mascot mood={catSays(budget).mood} className="w-14 shrink-0 [&_svg]:block [&_svg]:overflow-visible" />
+        <div className="min-w-0">
+          <p className="text-sm text-soft">{over ? { money: 'Over the money you got by', held: 'Into your bills and savings by', today: "Over today's limit by" }[over.kind] : budget.status === 'active' ? 'Safe to spend today' : 'Money you have'}</p>
+          <p data-testid="chat-number" className={`font-display text-2xl leading-tight font-bold break-words ${over ? 'text-bad' : ''}`}>
+            {formatMoney(over ? over.amount : budget.status === 'active' ? budget.safeToday : budget.status === 'no-date' ? budget.moneyLeft : 0)}
+          </p>
+        </div>
+      </div>
+
+      <div role="log" aria-label="Chat with Yuki" className="-mx-5 mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-3">
+        <Bubble>Tell me what you spent, like “jeep 26” or “coffee 45 gcash”. You can also ask if you can buy something.</Bubble>
+        {messages.map((m) => {
+          if (m.from === 'me') return <p key={m.id} className="ml-auto w-fit max-w-[85%] rounded-[20px] rounded-br-md bg-collar px-4 py-2 font-semibold break-words text-collar-ink">{m.text}</p>
+          const { offer, held } = m
+          return (
+            <Bubble key={m.id}>
+              {m.logged?.map((saved) => {
+                const live = data.expenses.find((e) => e.id === saved.id)
+                return <Logged key={saved.id} expense={live ?? saved} today={today} gone={!live && earlier.has(saved.id)} onEdit={onEdit} />
+              })}
+              {m.title && <p className={`font-display text-lg leading-tight font-bold ${m.reply.bad ? 'text-bad' : ''}`}>{m.title}</p>}
+              <p className={m.reply.bad && !m.title ? 'font-semibold text-bad' : ''}>{m.reply.text}</p>
+              {offer && <Action onClick={() => void buy(m.id, offer)}>I bought it, log {formatMoney(offer.amount)}</Action>}
+              {held && isHeld(held.held.id) && (
+                <>
+                  <Action onClick={() => onPay(held.held, held.expense)}>Pay {held.held.name}</Action>
+                  <Action onClick={() => void logAnyway(m.id, held.expense)}>No, just log it</Action>
+                </>
+              )}
+              {m.open === 'income' && <Action onClick={onAddMoney}>Add money</Action>}
+              {m.open === 'move' && <Action onClick={onMove}>Move money</Action>}
+            </Bubble>
+          )
+        })}
+        <div ref={end} />
+      </div>
+
+      <div className="-mx-5 flex shrink-0 gap-2 overflow-x-auto px-5 pb-2">
+        {picks.map((pick) => (
+          <Chip key={`${pick.category}${pick.amount}${pick.note}`} onClick={() => void run(`${pick.note || pick.category} ${formatMoney(pick.amount)}`, () => log([{ ...pick, date: today }]))}>
+            {pick.note || pick.category} {formatMoney(pick.amount)}
+          </Chip>
+        ))}
+        <Chip onClick={() => { setDraft('can I buy '); input.current?.focus() }}>Can I buy…</Chip>
+        <Chip onClick={() => void run('How much is left?', () => answer('how much is left?'))}>How much is left?</Chip>
+      </div>
+      <form onSubmit={(event) => void send(event)} className="flex shrink-0 items-center gap-2">
+        <button type="button" aria-label="Use the keypad" onClick={onKeypad} className="grid size-12 shrink-0 place-items-center rounded-full bg-well">
+          <Grip size={22} />
+        </button>
+        <input
+          ref={input}
+          id="tell-yuki"
+          aria-label="Message to Yuki"
+          placeholder={speech.listening ? 'Listening…' : 'What did you spend?'}
+          value={draft}
+          maxLength={160}
+          autoComplete="off"
+          enterKeyHint="send"
+          onChange={(e) => setDraft(e.target.value)}
+          className="field min-w-0 flex-1"
+        />
+        {speech.listening ? (
+          <button type="button" aria-label="Stop listening" onClick={speech.stop} className="relative grid size-12 shrink-0 place-items-center rounded-full bg-bad text-page">
+            <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-bad opacity-30" />
+            <Square size={18} fill="currentColor" className="relative" />
+          </button>
+        ) : speech.supported && !draft.trim() ? (
+          <motion.button key="speak" whileTap={{ scale: 0.9 }} type="button" aria-label="Speak" onClick={speech.start} className="grid size-12 shrink-0 place-items-center rounded-full bg-collar text-collar-ink">
+            <Mic size={23} strokeWidth={2.4} />
+          </motion.button>
+        ) : (
+          <motion.button key="send" whileTap={{ scale: 0.9 }} type="submit" aria-label="Send" disabled={!draft.trim()} className="grid size-12 shrink-0 place-items-center rounded-full bg-collar text-collar-ink disabled:opacity-45">
+            <ArrowUp size={24} strokeWidth={2.6} />
+          </motion.button>
+        )}
+      </form>
+    </div>
+  )
+}
+
+const Bubble = ({ children }: { children: ReactNode }) => (
+  <div className="w-fit max-w-[88%] space-y-2 rounded-[20px] rounded-bl-md bg-well px-4 py-2.5 break-words">{children}</div>
+)
+
+const Action = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="block min-h-11 w-full rounded-2xl bg-card px-4 py-2 font-bold text-accent">{children}</button>
+)
+
+const Chip = ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="h-11 max-w-60 shrink-0 truncate rounded-full border border-line px-4 font-semibold text-accent">{children}</button>
+)
+
+function Logged({ expense, today, gone, onEdit }: { expense: Expense; today: string; gone: boolean; onEdit: (expense: Expense) => void }) {
+  const { icon, color } = CATEGORY_STYLE[expense.category]
+  return (
+    <button type="button" disabled={gone} onClick={() => onEdit(expense)} className="-mx-2 flex w-[calc(100%+1rem)] min-w-56 items-center gap-3 rounded-2xl bg-card p-2 pr-3 text-left disabled:opacity-60">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: color }}>
+        <PopIcon icon={icon} size={20} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate font-semibold ${gone ? 'line-through' : ''}`}>{expense.note || expense.category}</span>
+        <span className="block text-sm text-soft">{gone ? 'Deleted' : expense.note ? `${expense.category}, ${expense.wallet}` : expense.wallet}</span>
+        {!gone && expense.date !== today && <span className="block text-sm font-semibold text-accent">{formatDay(expense.date, 'short')}</span>}
+      </span>
+      <span className={`font-display text-lg font-bold ${gone ? 'line-through' : ''}`}>{formatMoney(expense.amount)}</span>
+      {!gone && <span className="sr-only">Edit</span>}
+    </button>
+  )
+}

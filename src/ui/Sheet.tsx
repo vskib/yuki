@@ -12,7 +12,7 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
           onInteractOutside={(e) => e.preventDefault()}
           onOpenAutoFocus={(e) => {
             e.preventDefault()
-            document.getElementById('amount')?.focus()
+            document.querySelector<HTMLElement>('#amount, #tell-yuki')?.focus()
           }}
           className="fixed inset-x-0 bottom-0 z-40 mx-auto max-h-[96dvh] max-w-md overflow-y-auto rounded-t-[32px] bg-card px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)] outline-none data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
         >

@@ -29,8 +29,10 @@ await mkdir(OUT, { recursive: true })
 const browser = await chromium.launch({ channel: 'msedge' })
 const problems = []
 
-async function open(server, name, { date, width = 390, height = 844, ...options } = {}) {
+async function open(server, name, { date, width = 390, height = 844, init, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'Asia/Manila', isMobile: true, hasTouch: true, deviceScaleFactor: 2, ...options })
+  await context.addInitScript(() => localStorage.setItem('yuki-tour-seen', '1')) // the tour would cover the app
+  if (init) await context.addInitScript(init)
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
   page.on('console', (m) => m.type() === 'error' && problems.push(`${name}: ${m.text()}`))
@@ -169,6 +171,129 @@ const scenarios = {
     await page.reload()
     await main(page, '₱154.50')
     await context.close()
+    await server.stop()
+  },
+
+  // Logging and asking by typing to Yuki.
+  async chat() {
+    const server = await serve()
+    const { page, context } = await open(server, 'chat', { date: '2026-01-05T09:00:00' })
+    assert.equal(await page.getByRole('button', { name: /Tell Yuki/ }).count(), 0, 'money comes first')
+    await load(page, { ...plan, setAside: [{ id: 'b', name: 'Boarding house', amount: 20000 }] }, [])
+    await main(page, '₱80.00')
+    await page.getByRole('button', { name: /Tell Yuki/ }).click()
+    const chat = page.getByRole('dialog'), log = chat.getByRole('log'), box = chat.getByLabel('Message to Yuki')
+    const number = (text) => chat.getByTestId('chat-number').filter({ hasText: text }).waitFor()
+    const say = async (text) => { await box.fill(text); await page.keyboard.press('Enter') }
+    await page.waitForFunction(() => document.activeElement?.id === 'tell-yuki')
+    await say('jeep 26, <b>lunch</b> 20 gcash')
+    await log.getByText('Logged both. ₱34.00 left today.').waitFor()
+    await log.getByRole('button', { name: /<b>lunch<\/b>/i }).waitFor()
+    await number('₱34.00')
+    await say('can I buy shoes 450?')
+    await log.getByText("You can, but it's over today's limit").waitFor()
+    await number('₱34.00')
+    await shot(page, '30-chat')
+    await log.getByRole('button', { name: 'I bought it, log ₱450.00' }).dblclick()
+    await log.getByText(/Logged\. You're ₱416\.00 over today's limit/).waitFor()
+    assert.equal(await log.getByRole('button', { name: /^Shoes/ }).count(), 1, 'a double tap logs once')
+    assert.equal(await log.getByRole('button', { name: /I bought it/ }).count(), 0)
+    await number('₱416.00')
+    await shot(page, '31-chat-over')
+
+    // Editing and deleting from the chat comes back to it.
+    await log.getByRole('button', { name: /^Shoes/ }).click()
+    await chat.getByRole('button', { name: 'Delete expense' }).click()
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+    await log.getByText('Deleted', { exact: true }).waitFor()
+    await number('₱34.00')
+
+    // Never logged as spending: money coming in, moves, unclear prices.
+    for (const [text, reply] of [['got 500 from papa', 'money you got'], ['transfer 50 cash to gcash', 'Moving money'], ['2 coffee 90', 'more than one number'], ['how much is left?', 'You have ₱34.00 left today']]) {
+      await say(text)
+      await log.getByText(reply).waitFor()
+    }
+    await number('₱34.00')
+
+    // A bill already set aside is paid from there, so the daily amount does not move.
+    await say('boarding 200 gcash')
+    await log.getByRole('button', { name: 'Pay Boarding house' }).click()
+    assert.equal(await chat.getByLabel('Amount in pesos').inputValue(), '200')
+    assert.ok(await chat.getByRole('radio', { name: 'Boarding' }).isChecked())
+    assert.ok(await chat.getByRole('radio', { name: 'GCash' }).isChecked())
+    await chat.getByRole('button', { name: 'Mark as paid' }).click()
+    await log.waitFor()
+    await log.getByRole('button', { name: 'Pay Boarding house' }).waitFor({ state: 'detached' })
+    await shot(page, '32-chat-bill')
+    await page.getByRole('button', { name: 'Close' }).click()
+    await chat.waitFor({ state: 'hidden' })
+    assert.equal(await page.getByRole('listitem').count(), 3)
+    await page.getByRole('button', { name: /Tell Yuki/ }).click()
+    await log.getByText('Logged both. ₱34.00 left today.').waitFor() // the conversation is still there
+    await say('yesterday snacks 5')
+    await log.getByRole('button', { name: /Snacks.*Jan 4, 2026/ }).waitFor()
+    await say('how much did I spend today')
+    await log.getByText('You spent ₱246.00 today.').waitFor()
+    await page.getByRole('button', { name: 'Close' }).click()
+    for (const name of ['Dashboard', 'History', 'Money']) {
+      await tab(page, name)
+      await page.getByRole('button', { name: /Tell Yuki/ }).waitFor()
+    }
+    await shot(page, '34-chat-bar')
+    // The end of the longest tab is not hidden behind the bar.
+    const clear = await page.evaluate(() => { scrollTo(0, document.body.scrollHeight); const bar = document.querySelector('[aria-label^="Tell Yuki"]').getBoundingClientRect(); const last = [...document.querySelectorAll('main button')].filter((b) => b.offsetParent).at(-1).getBoundingClientRect(); return bar.top - last.bottom })
+    assert.ok(clear >= 0, `the chat button covers the last button by ${-clear}px`)
+    await context.close()
+
+    // Voice typing, with a stand-in for the phone's speech service.
+    const voice = await open(server, 'chat-voice', { date: '2026-01-05T09:00:00', init: () => {
+      window.said = []
+      window.SpeechRecognition = window.webkitSpeechRecognition = class {
+        start() { window.said.push(this.lang); window.speech = this; setTimeout(() => this.onstart?.()) }
+        stop() { setTimeout(() => this.onend?.()) }
+        abort() { window.aborted = true; this.stop() }
+        hear(...texts) { this.onresult({ results: texts.map((transcript) => [{ transcript }]) }) }
+        fail(error) { this.onerror({ error }); this.onend() }
+      }
+    } })
+    await load(voice.page, plan, [])
+    await voice.page.getByRole('button', { name: /Tell Yuki/ }).click()
+    const heard = voice.page.getByRole('dialog'), speak = heard.getByRole('button', { name: 'Speak' }), typed = heard.getByLabel('Message to Yuki')
+    await speak.click()
+    await voice.page.evaluate(() => window.speech.fail('language-not-supported'))
+    assert.deepEqual(await voice.page.evaluate(() => window.said), ['en-PH', 'en-US'])
+    await voice.page.evaluate(() => window.speech.hear('jeep twenty'))
+    await voice.page.evaluate(() => window.speech.hear('jeep twenty six', 'lunch 30'))
+    await shot(voice.page, '35-chat-listening')
+    await heard.getByRole('button', { name: 'Stop listening' }).click()
+    assert.equal(await typed.inputValue(), 'jeep twenty six lunch 30')
+    assert.equal(await heard.getByText(/Logged/).count(), 0, 'nothing is logged until it is sent')
+    await heard.getByRole('button', { name: 'Send' }).click()
+    await heard.getByText('Logged both. ₱44.00 left today.').waitFor()
+    for (const [error, reply] of [['no-speech', "didn't hear"], ['not-allowed', 'Allow it in'], ['service-not-allowed', "isn't available here"]]) {
+      await speak.click()
+      await voice.page.evaluate((e) => window.speech.fail(e), error)
+      await heard.getByText(reply).waitFor()
+    }
+    await speak.click()
+    await voice.page.evaluate(() => { window.aborted = false })
+    await heard.getByRole('button', { name: 'Close' }).click()
+    await voice.page.waitForFunction(() => window.aborted) // closing turns the microphone off
+    await voice.context.close()
+
+    // Small phone, dark, largest text users pick: nothing wider than the screen, the box stays in view.
+    const small = await open(server, 'chat-small', { date: '2026-01-05T09:00:00', width: 320, height: 480, colorScheme: 'dark' })
+    await load(small.page, plan, [expense('a', '2026-01-04', 2600, 'Transport', 'Jeep'), expense('c', '2026-01-03', 2600, 'Transport', 'Jeep')], [money('i', '2026-01-01', 123456789)])
+    await small.page.getByRole('button', { name: /Tell Yuki/ }).click()
+    await small.page.getByRole('dialog').getByRole('button', { name: /^Jeep ₱26/ }).click()
+    await small.page.getByText(/^Logged\./).waitFor()
+    await small.page.getByLabel('Message to Yuki').fill('can I buy a very long thing with a name that keeps going on 1,234,567?')
+    await small.page.getByRole('button', { name: 'Send' }).click()
+    await small.page.getByText(/short, without touching/).waitFor()
+    await shot(small.page, '33-chat-small')
+    const fit = await small.page.evaluate(() => { const d = document.querySelector('[role=dialog]'), b = document.getElementById('tell-yuki').getBoundingClientRect(); return { wide: d.scrollWidth - d.clientWidth, bottom: innerHeight - b.bottom, tall: d.scrollHeight - d.clientHeight } })
+    assert.ok(fit.wide <= 0 && fit.bottom >= 0 && fit.tall <= 0, JSON.stringify(fit))
+    await small.context.close()
     await server.stop()
   },
 
@@ -461,12 +586,15 @@ const scenarios = {
   },
 }
 
-const results = await Promise.allSettled(Object.entries(scenarios).map(async ([name, run]) => {
+// Name scenarios to run only those: npm run check:browser -- chat records
+const only = process.argv.slice(2)
+const chosen = Object.entries(scenarios).filter(([name]) => !only.length || only.includes(name))
+const results = await Promise.allSettled(chosen.map(async ([name, run]) => {
   const start = Date.now()
   await run()
   console.log(`ok    ${name} (${((Date.now() - start) / 1000).toFixed(1)}s)`)
 }))
-results.forEach((r, i) => r.status === 'rejected' && console.log(`FAIL  ${Object.keys(scenarios)[i]}\n${String(r.reason?.stack).slice(0, 900)}`))
+results.forEach((r, i) => r.status === 'rejected' && console.log(`FAIL  ${chosen[i][0]}\n${String(r.reason?.stack).slice(0, 900)}`))
 if (problems.length) console.log('Problems:\n' + [...new Set(problems)].join('\n'))
 await browser.close()
 process.exit(results.some((r) => r.status === 'rejected') || problems.length ? 1 : 0)

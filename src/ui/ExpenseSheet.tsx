@@ -6,7 +6,7 @@ import { isCounted } from '../core/budget'
 import { isValidDate } from '../core/dates'
 import { MAX_NOTE, validateExpense, type Errors } from '../core/forms'
 import { centavosToInput, formatMoney } from '../core/money'
-import { CATEGORIES, type AppData, type Expense, type Reserve } from '../core/types'
+import { CATEGORIES, type AppData, type Expense, type ExpenseFields, type Reserve } from '../core/types'
 import { lastWallet } from '../core/wallets'
 import { addExpense, deleteExpense, updateExpense } from '../db'
 import { AmountInput, Keypad } from './AmountPad'
@@ -23,20 +23,22 @@ interface Props {
   bill?: Reserve
   /** A price to start with. */
   price?: number
+  /** What Yuki already understood from a chat message. */
+  start?: Pick<ExpenseFields, 'category' | 'wallet' | 'date'>
   data: AppData
   today: string
   onClose: () => void
 }
 
-export function ExpenseForm({ expense, bill, price, data: { incomes, expenses, plan }, today, onClose }: Props) {
+export function ExpenseForm({ expense, bill, price, start, data: { incomes, expenses, plan }, today, onClose }: Props) {
   const source = expense ?? bill ?? (price ? { amount: price } : null)
   const isGoal = Boolean(bill && plan?.goals?.some((g) => g.id === bill.id))
   const [amount, setAmount] = useState(source ? centavosToInput(source.amount) : '')
-  const [category, setCategory] = useState<string>(expense?.category ?? '')
+  const [category, setCategory] = useState<string>((expense ?? start)?.category ?? '')
   const [note, setNote] = useState(expense?.note ?? bill?.name ?? '')
-  const [wallet, setWallet] = useState(() => expense?.wallet ?? lastWallet(expenses))
+  const [wallet, setWallet] = useState(() => (expense ?? start)?.wallet ?? lastWallet(expenses))
   // Until a date is picked, a new expense follows "today", even across midnight.
-  const [pickedDate, setPickedDate] = useState<string | null>(expense?.date ?? null)
+  const [pickedDate, setPickedDate] = useState<string | null>(expense?.date ?? (start && start.date !== today ? start.date : null))
   const [errors, setErrors] = useState<Errors>({})
   const [confirming, setConfirming] = useState(false)
   const once = useOnce()
