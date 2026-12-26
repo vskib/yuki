@@ -3,7 +3,7 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /* Black, white and grey, with orange as the main color. Other colors only say something: green for money coming in, red for what is
-   wrong or cannot be undone, and each wallet's own. */
+   wrong or cannot be undone, and each wallet's logo. */
 :root {
   color-scheme: light;
   --c-page: #f7f7f7;

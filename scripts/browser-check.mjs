@@ -1897,7 +1897,7 @@ const scenarios = {
     await server.stop();
   },
 
-  /** Each wallet is a card in its own color, and any balance stays readable inside it. */
+  /** Each wallet is a white or black card with its logo, and any balance stays readable inside it. */
   async walletCards() {
     const server = await serve();
     const { page, context } = await open(server, "walletCards", {
@@ -1926,22 +1926,21 @@ const scenarios = {
     await page.locator("[data-wallet=Cash]").getByText("Below zero").waitFor();
     assert.equal(await page.getByText("Below zero").count(), 1);
 
-    const contrast = await cards.evaluateAll((list) =>
-      list.map((card) => {
-        const [r, g, b] = getComputedStyle(card)
-          .backgroundColor.match(/\d+/g)
-          .map((c) => c / 255)
-          .map((c) =>
-            c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
-          );
-        return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
-      }),
-    );
-    assert.equal(contrast.length, 4);
-    assert.ok(
-      contrast.every((c) => c >= 4.5),
-      `white is readable on every card: ${contrast}`,
-    );
+    for (const wallet of ["Cash", "GCash", "Maya", "GoTyme"])
+      await page
+        .locator(`[data-wallet=${wallet}]`)
+        .and(page.getByRole("button", { name: new RegExp(`^${wallet}\\b.*₱`) }))
+        .waitFor();
+    const colors = () =>
+      cards.evaluateAll((list) => [
+        ...new Set(
+          list.map((card) => {
+            const { backgroundColor, color } = getComputedStyle(card);
+            return `${color} on ${backgroundColor}`;
+          }),
+        ),
+      ]);
+    assert.deepEqual(await colors(), ["rgb(26, 26, 26) on rgb(255, 255, 255)"]);
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot(page, "65-wallet-cards");
     for (const [width, scheme] of [
@@ -1952,6 +1951,10 @@ const scenarios = {
       await page.emulateMedia({ colorScheme: scheme });
       await page.waitForTimeout(200);
       await shot(page, `66-wallet-cards-${width}`);
+      if (scheme === "dark")
+        assert.deepEqual(await colors(), [
+          "rgb(242, 242, 242) on rgb(0, 0, 0)",
+        ]);
       const outside = await cards.evaluateAll((list) =>
         list.flatMap((card) => {
           const box = card.getBoundingClientRect();

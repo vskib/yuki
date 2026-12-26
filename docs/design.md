@@ -40,8 +40,8 @@
   It waits for the opening animation.
 - Money sits in wallets (Cash, GCash, Maya, GoTyme). Moving it never changes the budget; a move's fee is
   logged as an expense and is removed if the move is undone.
-- On the Money tab each wallet is a card in a darker shade of its own color, so white text is readable on it in light and dark. The Dashboard
-  keeps plain rows, because it is for reading.
+- On the Money tab each wallet is a card with its logo, name and balance, white in light and black in dark. The Dashboard keeps plain
+  rows, because it is for reading.
 - Settings ends with Credits: what the app is made with, whose the GCash, Maya and GoTyme logos are, that it has no connection to those companies, and the license text of
   every package inside it. `scripts/licenses.ts` collects the texts while building, and the build stops if one is missing.
 - Money put in a savings goal is held back like bills. Buying the goal logs the expense and removes the
@@ -109,7 +109,7 @@ add button, and a large amount over a keypad. The identity is our own: the
 mascot, Yuki, is a cool light grey cat with sleepy blue eyes, an orange cap and big sneakers, drawn with
 bold black lines.
 The app is black, white and grey, in light and dark, with orange as its main color. Other colors are only for what matters: each wallet's
-own, green for money coming in, blue, green and purple for the bills, savings and utang in all your money, and red for warnings, being
+logo, green for money coming in, blue, green and purple for the bills, savings and utang in all your money, and red for warnings, being
 overspent, overdue bills and deleting. A bill due today or tomorrow is orange. Categories are grey and told apart by icon and name, except
 in the ring on Today, where each has a color because the parts touch. Each color and the next in the app's order were checked for color
 blindness. Others touch when a category is missing, so there is a gap between parts, the three biggest have an icon and a share, and

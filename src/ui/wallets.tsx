@@ -13,13 +13,8 @@ const LOGOS: Partial<Record<Wallet, string>> = {
   GoTyme: gotyme,
 };
 
-/** Close to each wallet's own color, but dark enough for white text. The same in light and dark. */
-export const WALLET_COLOR: Record<Wallet, string> = {
-  Cash: "#8a5a08",
-  GCash: "#0b5cd5",
-  Maya: "#0b6b45",
-  GoTyme: "#0b5f70",
-};
+/** Cash has no logo, so it gets an icon on this. Dark enough for white, and the same in light and dark. */
+const CASH_COLOR = "#8a5a08";
 
 export function WalletBadge({
   wallet,
@@ -38,7 +33,7 @@ export function WalletBadge({
     <span
       aria-hidden
       data-color
-      style={{ background: WALLET_COLOR.Cash }}
+      style={{ background: CASH_COLOR }}
       className={`grid shrink-0 place-items-center text-white ${shape}`}
     >
       <PopIcon icon={CashIcon} size={small ? 15 : 22} />
