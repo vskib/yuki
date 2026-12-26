@@ -357,7 +357,7 @@ export function ChatForm({
   const mood: Mood =
     listening || typing ? "listen" : (reaction?.mood ?? catSays(budget).mood);
   // The messages need the room more on a very short screen.
-  const size = !keyboard ? "w-22" : keyboard.height < SHORT ? "w-9" : "w-14";
+  const size = !keyboard ? "w-26" : keyboard.height < SHORT ? "w-9" : "w-16";
 
   return (
     <div
@@ -409,7 +409,7 @@ export function ChatForm({
         ref={list}
         role="log"
         aria-label="Chat with Yuki"
-        className="-mx-5 mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-3"
+        className="relative -mx-5 mt-2 min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 py-3"
       >
         <Bubble>
           Tell me what you spent, like “jeep 26” or “coffee 45 gcash”. You can

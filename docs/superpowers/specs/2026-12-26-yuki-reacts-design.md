@@ -24,7 +24,7 @@
 | Yuki did not understand or hear                                  | think                                                      |
 | Over the budget, a price that does not fit, or nothing was saved | worried                                                    |
 
-- Yuki is 88px wide instead of 56px, and 56px with the keyboard open instead of hidden (36px on very short screens, so the
+- Yuki is 104px wide instead of 56px, and 64px with the keyboard open instead of hidden (36px on very short screens, so the
   messages keep their room).
 - In the dark theme the marks beside Yuki (question mark, waves) are light.
 
