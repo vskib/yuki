@@ -328,6 +328,24 @@ async function finishMoney(page, digits, note) {
   await sheet.waitFor({ state: "hidden" });
 }
 
+// A phone keyboard covers the page without shrinking it, and the browser may also slide the view up to the message box.
+// This browser has no keyboard, so the view it leaves is faked.
+const fakeView = () => {
+  const view = Object.assign(new EventTarget(), {
+    width: innerWidth,
+    height: innerHeight,
+    offsetTop: 0,
+    offsetLeft: 0,
+    scale: 1,
+  });
+  Object.defineProperty(window, "visualViewport", { value: view });
+  window.keyboard = (height, slid = 0) => {
+    Object.assign(view, { height: innerHeight - height, offsetTop: slid });
+    view.dispatchEvent(new Event("resize"));
+    view.dispatchEvent(new Event("scroll"));
+  };
+};
+
 const scenarios = {
   async firstOpen() {
     const server = await serve();
@@ -425,25 +443,8 @@ const scenarios = {
     await server.stop();
   },
 
-  // A phone keyboard covers the page without shrinking it, and the browser may also slide the view up to the message box.
-  // This browser has no keyboard, so the view it leaves is faked.
   async chatKeyboard() {
     const server = await serve();
-    const fakeView = () => {
-      const view = Object.assign(new EventTarget(), {
-        width: innerWidth,
-        height: innerHeight,
-        offsetTop: 0,
-        offsetLeft: 0,
-        scale: 1,
-      });
-      Object.defineProperty(window, "visualViewport", { value: view });
-      window.keyboard = (height, slid = 0) => {
-        Object.assign(view, { height: innerHeight - height, offsetTop: slid });
-        view.dispatchEvent(new Event("resize"));
-        view.dispatchEvent(new Event("scroll"));
-      };
-    };
     const wrong = [];
     await Promise.all(
       [
@@ -1681,6 +1682,88 @@ const scenarios = {
     await server.stop();
   },
 
+  // Yuki's tip at the top of Dashboard, History and Money.
+  async tips() {
+    const server = await serve();
+    const sizes = [
+      [390, 844, 336],
+      [320, 568, 253],
+    ];
+    await Promise.all(
+      sizes.map(async ([width, height, keys]) => {
+        const { page, context } = await open(server, `tips-${width}`, {
+          date: "2026-01-05T09:00:00",
+          width,
+          height,
+          init: fakeView,
+        });
+        const tip = page.getByLabel("Yuki's tip");
+        await tab(page, "Dashboard");
+        await page.locator(".yk-asleep").waitFor();
+        assert.equal(await tip.count(), 0, "no tip without records");
+
+        await load(page, plan, []);
+        await tab(page, "Dashboard");
+        await tip.getByText("Log what you buy").waitFor();
+        assert.equal(await page.locator("main .yk").count(), 1, "one Yuki");
+        await load(
+          page,
+          {
+            ...plan,
+            setAside: [
+              {
+                id: "b",
+                name: "A bill with quite a long name",
+                amount: 20000,
+                due: "2026-01-06",
+              },
+            ],
+          },
+          [expense("a", "2026-01-05", 2600, "Transport", "Jeep")],
+        );
+        for (const [name, text] of [
+          ["Dashboard", "Transport takes the most"],
+          ["Money", "due tomorrow"],
+          ["History", "Biggest in 7 days: Jeep"],
+        ]) {
+          await tab(page, name);
+          await tip.getByText(text).waitFor();
+          await shot(page, `60-tip-${name.toLowerCase()}-${width}`);
+          const fit = await page.evaluate(() => {
+            const bubble = document
+              .querySelector('[aria-label="Yuki\'s tip"] p')
+              .parentElement.getBoundingClientRect();
+            const button = document
+              .querySelector('[aria-label="Settings"]')
+              .getBoundingClientRect();
+            return {
+              clear: bubble.top - button.bottom,
+              wide:
+                document.documentElement.scrollWidth -
+                document.documentElement.clientWidth,
+            };
+          });
+          assert.ok(
+            fit.clear >= 0 && fit.wide <= 0,
+            `${name} at ${width}px: ${JSON.stringify(fit)}`,
+          );
+        }
+        const search = page.getByLabel("Search expenses");
+        await search.fill("pizza");
+        await tip.getByText("I can't find that").waitFor();
+        await search.fill("jeep");
+        await tip.getByText("Found it!").waitFor();
+        await page.evaluate((k) => window.keyboard(k), keys);
+        if (height - keys < 420) await tip.waitFor({ state: "detached" });
+        else assert.equal(await tip.count(), 1);
+        await page.evaluate(() => window.keyboard(0));
+        await tip.waitFor();
+        await context.close();
+      }),
+    );
+    await server.stop();
+  },
+
   // Money that comes in two gives, on days nobody knows in advance.
   async gives() {
     const server = await serve();
@@ -1943,7 +2026,10 @@ const scenarios = {
     await fill("GCash", "850");
     await fill("Maya", "9999999.99");
     await page.locator("[data-wallet=Cash]").getByText("Below zero").waitFor();
-    assert.equal(await page.getByText("Below zero").count(), 1);
+    assert.equal(
+      await cards.getByText("Below zero", { exact: true }).count(),
+      1,
+    );
 
     for (const wallet of ["Cash", "GCash", "Maya", "GoTyme"])
       await page

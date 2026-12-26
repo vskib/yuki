@@ -220,6 +220,7 @@ export function App() {
           {/* Stays mounted so half-typed entries survive switching tabs. */}
           <div hidden={tab !== "money"} data-page className={slide}>
             <MoneyScreen
+              shown={tab === "money"}
               data={data}
               today={today}
               onAddMoney={addMoney}

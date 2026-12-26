@@ -1,4 +1,4 @@
-import { sum } from "./budget";
+import { sum, type Budget } from "./budget";
 import { addDays, daysBetween, weekday } from "./dates";
 import type { Category, Expense } from "./types";
 
@@ -59,6 +59,14 @@ export function spendingReport(
     ),
     hasPrevious: firstEver <= previousStart,
   };
+}
+
+/** How many days too early the money runs out at this daily average. Null when there is nothing to tell. */
+export function daysShort(budget: Budget, average: number): number | null {
+  if (budget.status !== "active" || budget.moneyLeft <= 0 || average <= 0)
+    return null;
+  // Money left already excludes today's spending, so this counts the days after today.
+  return budget.daysLeft - 1 - Math.floor(budget.moneyLeft / average);
 }
 
 export interface WeeklyRecap {

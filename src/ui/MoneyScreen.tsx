@@ -11,6 +11,7 @@ import {
   validateUntil,
   type Errors,
 } from "../core/forms";
+import { moneySays } from "../core/guide";
 import { centavosToInput, formatMoney } from "../core/money";
 import {
   EMPTY_PLAN,
@@ -32,6 +33,7 @@ import {
 } from "../db";
 import { FitText } from "./FitText";
 import { Goals } from "./Goals";
+import { Guide } from "./Guide";
 import {
   AddIcon,
   BillIcon,
@@ -53,6 +55,8 @@ import { UtangSection } from "./Utang";
 import { WalletBadge } from "./wallets";
 
 interface Props {
+  /** The page stays loaded behind the other tabs, but Yuki is only there when it is seen. */
+  shown: boolean;
   data: AppData;
   today: string;
   onAddMoney: () => void;
@@ -72,6 +76,7 @@ const wideButton =
 const SHORT_LIST = 5;
 
 export function MoneyScreen({
+  shown,
   data,
   today,
   onAddMoney,
@@ -91,6 +96,7 @@ export function MoneyScreen({
   return (
     <div className="space-y-4 px-4">
       <h1 className="px-1 text-[28px] font-bold">Money</h1>
+      {shown && <Guide tip={moneySays(data, today)} />}
 
       <Wallets
         data={data}

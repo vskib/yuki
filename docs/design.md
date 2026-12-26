@@ -117,7 +117,7 @@ the Dashboard has them all by name. The page is almost white, so cards have a ha
 the outfits and the badges keep their colors.
 Yuki has nine moods and always lounges the same way; the face, the front arm, the props and the motion change.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
-Empty screens use asleep. The tour also uses wave, love, think and cool.
+Empty screens use asleep. Dashboard, History and Money have Yuki on the first card with one tip (`core/guide.ts`). The tour also uses wave, love, think and cool.
 In the chat, Yuki listens (`listen`), reads along while typing, talks when a reply arrives and reacts to what was said (`useReaction.ts`).
 Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`.

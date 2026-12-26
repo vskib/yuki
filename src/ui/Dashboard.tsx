@@ -2,12 +2,18 @@ import { motion } from "motion/react";
 import { useMemo, useState, type PointerEvent } from "react";
 import { computeBudget, sum, totalSaved, type Budget } from "../core/budget";
 import { formatDay } from "../core/dates";
-import { spendingReport, type SpendingReport } from "../core/insights";
+import { dashboardSays } from "../core/guide";
+import {
+  daysShort,
+  spendingReport,
+  type SpendingReport,
+} from "../core/insights";
 import { formatMoney } from "../core/money";
 import { WALLETS, type AppData, type Wallet } from "../core/types";
 import { heldForUtang } from "../core/utang";
 import { walletBalances } from "../core/wallets";
 import { CATEGORY_STYLE } from "./categories";
+import { Guide } from "./Guide";
 import { WaitingIcon } from "./icons";
 import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
@@ -37,11 +43,13 @@ export function Dashboard({ data, today, onWallet }: Props) {
   const arrived = sum(
     incomes.filter((i) => i.date >= report.days[0]!.date && i.date <= today),
   );
+  const records = expenses.length > 0 || incomes.length > 0;
   const change = report.total - report.previousTotal;
 
   return (
     <div className="space-y-4 px-4">
       <h1 className="px-1 text-[28px] font-bold">Dashboard</h1>
+      {records && <Guide tip={dashboardSays(data, today, length)} />}
 
       <section className="rounded-[20px] bg-card shadow-card p-5">
         <h2 className="font-sans font-semibold text-soft">All your money</h2>
@@ -105,8 +113,8 @@ export function Dashboard({ data, today, onWallet }: Props) {
         </div>
         {report.total === 0 ? (
           <div className="py-6 text-center">
-            <Mascot mood="asleep" className="mx-auto w-40" />
-            <p className="mt-4 text-lg font-semibold">
+            {!records && <Mascot mood="asleep" className="mx-auto mb-4 w-40" />}
+            <p className="text-lg font-semibold">
               No spending in the last {length} days
             </p>
             <p className="text-soft">
@@ -252,11 +260,8 @@ function Split({
 
 /** Whether the money lasts at the pace of the past week. */
 function Forecast({ budget, average }: { budget: Budget; average: number }) {
-  if (budget.status !== "active" || budget.moneyLeft <= 0 || average <= 0)
-    return null;
-  // Money left already excludes today's spending, so this counts the days after today.
-  const lasts = Math.floor(budget.moneyLeft / average);
-  const short = budget.daysLeft - 1 - lasts;
+  const short = daysShort(budget, average);
+  if (budget.status !== "active" || short === null) return null;
   const plural = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
   return (
     <div className="mt-4 flex gap-2.5 border-t border-line pt-4">
