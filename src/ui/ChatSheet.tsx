@@ -32,12 +32,14 @@ import type {
 } from "../core/types";
 import { owedOn, owedReply } from "../core/utang";
 import { addExpenses, getSnapshot } from "../db";
+import type { Mood } from "./catArt";
 import { CATEGORY_STYLE } from "./categories";
 import { KeypadIcon, MicIcon, SendIcon, StopIcon } from "./icons";
 import { Mascot } from "./Mascot";
 import { PopIcon } from "./PopIcon";
 import { SheetHeader } from "./Sheet";
 import { useKeyboard } from "./useKeyboard";
+import { useReaction } from "./useReaction";
 import { useSpeech, type SpeechProblem } from "./useSpeech";
 
 type Said =
@@ -58,6 +60,8 @@ type Said =
         instead?: ExpenseFields | "income";
       };
       open?: "income" | "move" | "day";
+      /** How Yuki takes it, when that is not simply how the budget is doing. */
+      mood?: Mood;
     };
 const SPEECH_HELP: Record<SpeechProblem, string> = {
   silent: "I didn't hear anything. Tap the microphone and try again.",
@@ -71,6 +75,8 @@ export type ChatMessage = Said & { id: string };
 interface Props {
   data: AppData;
   today: string;
+  /** Just opened, and not back from a form. */
+  opened: boolean;
   /** Kept by the app, so the conversation is still there after closing the sheet or editing an expense. */
   messages: ChatMessage[];
   onMessages: (change: (messages: ChatMessage[]) => ChatMessage[]) => void;
@@ -88,12 +94,19 @@ interface Props {
 const asksForDay = (budget: Budget) =>
   budget.status === "no-date" && !overspend(budget) ? "day" : undefined;
 
+/** Less than this above the keyboard is a very small phone. */
+const SHORT = 340;
+
+/** How Yuki takes a price that was asked about. */
+const TAKES = { yes: "love", stretch: "alert", no: "worried" } as const;
+
 /** Keeps the message box focused when a button is tapped, so the keyboard does not close and reopen. */
 const keepKeyboard = (event: MouseEvent) => event.preventDefault();
 
 export function ChatForm({
   data,
   today,
+  opened,
   messages,
   onMessages,
   onEdit,
@@ -129,14 +142,18 @@ export function ChatForm({
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [messages, room]);
 
-  const say = (...said: Said[]) =>
-    onMessages((list) => [
-      ...list,
-      ...said.map((s) => ({ ...s, id: crypto.randomUUID() })),
-    ]);
+  const { reaction, react, settle } = useReaction(opened ? "wave" : undefined);
+  const say = (said: Said) => {
+    if (said.from === "yuki") react(said.mood);
+    onMessages((list) => [...list, { ...said, id: crypto.randomUUID() }]);
+  };
   // What was heard waits in the box, so a wrong number can be fixed before it is logged.
   const speech = useSpeech(setDraft, (problem) =>
-    say({ from: "yuki", reply: { text: SPEECH_HELP[problem] } }),
+    say({
+      from: "yuki",
+      mood: "think",
+      reply: { text: SPEECH_HELP[problem] },
+    }),
   );
   const used = (id: string) =>
     onMessages((list) =>
@@ -162,6 +179,7 @@ export function ChatForm({
       console.error(error);
       say({
         from: "yuki",
+        mood: "worried",
         reply: {
           text: "That was not saved. Your phone may be out of storage. Try again.",
           bad: true,
@@ -176,11 +194,13 @@ export function ChatForm({
   const log = async (expenses: ExpenseFields[]): Promise<Said> => {
     const logged = await addExpenses(expenses);
     const after = computeBudget(await getSnapshot(), today);
+    const reply = afterLogging(after, logged.length);
     return {
       from: "yuki",
       logged,
       open: asksForDay(after),
-      reply: afterLogging(after, logged.length),
+      mood: reply.bad ? "worried" : "happy",
+      reply,
     };
   };
   const askHeld = (held: Reserve, expense: ExpenseFields): Said => ({
@@ -267,7 +287,11 @@ export function ChatForm({
               },
             };
       case "unclear":
-        return { from: "yuki", reply: { text: reading.text } };
+        return {
+          from: "yuki",
+          mood: "think",
+          reply: { text: reading.text },
+        };
       case "ask": {
         const current = computeBudget(now, today);
         if (current.status === "no-money")
@@ -289,6 +313,7 @@ export function ChatForm({
         return {
           from: "yuki",
           title,
+          mood: TAKES[verdict.kind],
           reply: { text: why, bad: verdict.kind === "no" },
           offer: verdict.kind === "no" ? undefined : reading.expense,
         };
@@ -326,6 +351,14 @@ export function ChatForm({
   const openUtang = (id: string): Utang | undefined =>
     data.plan?.utang?.find((u) => u.id === id && owedOn(u) > 0);
 
+  // The microphone comes first, then what Yuki has to say, then what is being typed.
+  const { listening } = speech;
+  const typing = !listening && !reaction && draft.trim() !== "";
+  const mood: Mood =
+    listening || typing ? "listen" : (reaction?.mood ?? catSays(budget).mood);
+  // The messages need the room more on a very short screen.
+  const size = !keyboard ? "w-22" : keyboard.height < SHORT ? "w-9" : "w-14";
+
   return (
     <div
       className={`flex flex-col ${keyboard ? "h-full" : "h-[calc(92dvh-env(safe-area-inset-bottom)-32px)]"}`}
@@ -335,12 +368,12 @@ export function ChatForm({
       <div
         className={`flex shrink-0 items-center gap-3 bg-well px-3 ${keyboard ? "mt-1 rounded-2xl py-1" : "mt-3 rounded-[22px] py-2"}`}
       >
-        {!keyboard && (
-          <Mascot
-            mood={catSays(budget).mood}
-            className="w-14 shrink-0 [&_svg]:block [&_svg]:overflow-visible"
-          />
-        )}
+        <Mascot
+          mood={mood}
+          talking={!listening && reaction?.talking}
+          typing={typing}
+          className={`yk-on-card shrink-0 transition-[width] duration-200 [&_svg]:block [&_svg]:overflow-visible ${size}`}
+        />
         <div
           className={`min-w-0 ${keyboard ? "flex flex-1 flex-wrap items-baseline justify-between gap-x-3" : ""}`}
         >
@@ -494,6 +527,7 @@ export function ChatForm({
         ))}
         <Chip
           onClick={() => {
+            settle();
             setDraft("can I buy ");
             input.current?.focus();
           }}
@@ -529,7 +563,10 @@ export function ChatForm({
           maxLength={160}
           autoComplete="off"
           enterKeyHint="send"
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            settle();
+            setDraft(e.target.value);
+          }}
           className="field min-w-0 flex-1"
         />
         {speech.listening ? (

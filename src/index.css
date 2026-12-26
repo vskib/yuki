@@ -328,8 +328,16 @@
   transform-box: view-box;
 }
 .yk .yk-pleased,
-.yk .yk-hearts {
+.yk .yk-hearts,
+.yk .yk-say {
   opacity: 0;
+}
+/* The marks beside Yuki are black, which does not show on the dark theme's cards. */
+[data-theme="dark"] .yk-on-card .yk-extras > * > path:not([fill^="#"]) {
+  stroke: var(--c-ink);
+}
+[data-theme="dark"] .yk-on-card .yk-extras circle {
+  fill: var(--c-ink);
 }
 /* On a badge. */
 .yk-still g {
@@ -483,6 +491,47 @@
 }
 .yk-ask {
   animation: yk-ask 2.6s ease-in-out infinite;
+}
+/* Listen: leans in with both ears up, while the sound comes to the ear. */
+.yk-listen .yk-body {
+  animation: yk-lean 2.4s ease-in-out infinite;
+}
+.yk-listen .yk-ear-l {
+  animation: yk-perk-l 1.2s ease-in-out infinite;
+}
+.yk-listen .yk-ear-r {
+  animation: yk-perk-r 1.2s ease-in-out infinite;
+}
+.yk-sound {
+  opacity: 0.75;
+  animation: yk-sound 1.2s ease-out infinite;
+}
+.yk-s2 {
+  animation-delay: -0.2s;
+}
+.yk-s3 {
+  animation-delay: -0.4s;
+}
+.yk-typing .yk-listen .yk-extras {
+  opacity: 0;
+}
+.yk-typing .yk-listen .yk-gaze {
+  transform: translate(4px, 11px);
+}
+/* Talking, in any mood. */
+.yk-talking .yk .yk-mouth {
+  opacity: 0;
+}
+.yk-talking .yk .yk-say {
+  opacity: 1;
+  animation: yk-say 0.3s ease-in-out infinite;
+}
+.yk-talking .yk .yk-head {
+  animation: yk-chatter 0.6s ease-in-out infinite;
+}
+/* The chin rests on the paw, which would cover it. */
+.yk-talking .yk-think .yk-say {
+  opacity: 0;
 }
 
 /* A tap is a pet: smiling eyes, a nuzzle and hearts, whatever the mood was. */
@@ -972,6 +1021,62 @@
   }
   65% {
     transform: translateY(6px) rotate(-7deg);
+  }
+}
+
+@keyframes yk-lean {
+  0%,
+  100% {
+    transform: rotate(2deg);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.01, 0.99);
+  }
+}
+@keyframes yk-perk-l {
+  0%,
+  100% {
+    transform: rotate(-5deg) scale(1.08);
+  }
+  50% {
+    transform: rotate(-13deg) scale(1.14);
+  }
+}
+@keyframes yk-perk-r {
+  0%,
+  100% {
+    transform: rotate(4deg) scale(1.08);
+  }
+  50% {
+    transform: rotate(13deg) scale(1.16);
+  }
+}
+@keyframes yk-sound {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: translate(8px, -3px);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-6px, 2px);
+  }
+}
+@keyframes yk-say {
+  0%,
+  100% {
+    transform: scale(1, 0.3);
+  }
+  50% {
+    transform: scale(1.12, 1.15);
+  }
+}
+@keyframes yk-chatter {
+  30% {
+    transform: rotate(-3deg) translateY(-5px);
+  }
+  70% {
+    transform: rotate(2.5deg) translateY(3px);
   }
 }
 

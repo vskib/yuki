@@ -21,9 +21,14 @@ const PET_MS = 1500;
  *  The drawing is a fixed string from catArt.ts and never contains anything the user typed. */
 export function Mascot({
   mood,
+  talking = false,
+  typing = false,
   className = "",
 }: {
   mood: Mood;
+  talking?: boolean;
+  /** Reads along with what is being typed below, instead of listening. */
+  typing?: boolean;
   className?: string;
 }) {
   const outfit = useContext(OutfitContext);
@@ -75,7 +80,7 @@ export function Mascot({
       key={mood}
       ref={box}
       aria-hidden
-      className={`${className} ${petted ? "yk-petted" : ""}`}
+      className={`${className} ${petted ? "yk-petted" : ""} ${talking ? "yk-talking" : ""} ${typing ? "yk-typing" : ""}`}
       style={
         { originY: 1, WebkitTapHighlightColor: "transparent" } as CSSProperties
       }

@@ -488,6 +488,7 @@ const scenarios = {
               amount: sheet.querySelector("[data-testid=chat-number]"),
               log,
               last: log.lastElementChild,
+              yuki: sheet.querySelector(".yk-head"),
               box: document.getElementById("tell-yuki"),
             };
             const hidden = Object.entries(parts)
@@ -1444,15 +1445,21 @@ const scenarios = {
       await box.fill(text);
       await page.keyboard.press("Enter");
     };
+    const yuki = (look) => chat.locator(look).first().waitFor();
+    await yuki(".yk-talking .yk-wave");
     await page.waitForFunction(
       () => document.activeElement?.id === "tell-yuki",
     );
+    await box.fill("jeep");
+    await yuki(".yk-typing .yk-listen");
     await say("jeep 26, <b>lunch</b> 20 gcash");
+    await yuki(".yk-talking .yk-happy");
     await log.getByText("Logged both. ₱34.00 left today.").waitFor();
     await log.getByRole("button", { name: /<b>lunch<\/b>/i }).waitFor();
     await number("₱34.00");
     await say("can I buy shoes 450?");
     await log.getByText("You can, but it's over today's limit").waitFor();
+    await yuki(".yk-alert");
     await number("₱34.00");
     await shot(page, "30-chat");
     await log
@@ -1466,6 +1473,7 @@ const scenarios = {
       1,
       "a double tap logs once",
     );
+    await yuki(".yk-worried");
     assert.equal(
       await log.getByRole("button", { name: /I bought it/ }).count(),
       0,
@@ -1480,6 +1488,11 @@ const scenarios = {
       .getByRole("alertdialog")
       .getByRole("button", { name: "Delete" })
       .click();
+    assert.equal(
+      await chat.locator(".yk-wave").count(),
+      0,
+      "Yuki only waves when the chat is opened",
+    );
     await log.getByText("Deleted", { exact: true }).waitFor();
     await number("₱34.00");
 
@@ -1493,8 +1506,12 @@ const scenarios = {
     ]) {
       await say(text);
       await log.getByText(reply).waitFor();
+      if (reply === "more than one number") await yuki(".yk-think");
     }
     await number("₱34.00");
+    await say("can I buy gum 5?");
+    await yuki(".yk-love");
+    await chat.locator(".yk-love").waitFor({ state: "detached" }); // and then rests again
 
     // A bill already set aside is paid from there, so the daily amount does not move.
     await say("boarding 200 gcash");
@@ -1577,6 +1594,8 @@ const scenarios = {
       speak = heard.getByRole("button", { name: "Speak" }),
       typed = heard.getByLabel("Message to Yuki");
     await speak.click();
+    await heard.locator(".yk-listen").waitFor();
+    assert.equal(await heard.locator(".yk-typing").count(), 0);
     await voice.page.evaluate(() =>
       window.speech.fail("language-not-supported"),
     );

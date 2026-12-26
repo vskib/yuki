@@ -115,9 +115,10 @@ in the ring on Today, where each has a color because the parts touch. Each color
 blindness. Others touch when a category is missing, so there is a gap between parts, the three biggest have an icon and a share, and
 the Dashboard has them all by name. The page is almost white, so cards have a hairline and a faint shadow. Yuki,
 the outfits and the badges keep their colors.
-Yuki has eight moods and always lounges the same way; the face, the front arm, the props and the motion change.
+Yuki has nine moods and always lounges the same way; the face, the front arm, the props and the motion change.
 Today uses happy (flips a peso), alert (startles and looks around) and worried (an empty wallet with a moth).
 Empty screens use asleep. The tour also uses wave, love, think and cool.
+In the chat, Yuki listens (`listen`), reads along while typing, talks when a reply arrives and reacts to what was said (`useReaction.ts`).
 Open eyes follow a finger, and a tap is a pet.
 The parts are drawn as separate groups in `catArt.ts` and animated in `index.css`.
 The artwork is SVG in `src/ui/catArt.ts`, the clothes in `outfits.ts` and the badges in `badgeArt.ts`. An outfit works in every mood.

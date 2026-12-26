@@ -13,6 +13,7 @@ const MOODS: Mood[] = [
   "love",
   "think",
   "cool",
+  "listen",
 ];
 const OUTFITS: Outfit[] = ["cap", ...BADGES.map((b) => b.outfit)];
 const matches = (text: string, pattern: RegExp) =>
@@ -37,6 +38,18 @@ describe("Yuki", () => {
       const drawings = OUTFITS.map((outfit) => catArt(mood, outfit, "one"));
       drawings.forEach((drawing) => expectSound(drawing, "one"));
       expect(new Set(drawings).size).toBe(OUTFITS.length);
+    }
+  });
+});
+
+describe("talking", () => {
+  it("has one mouth to rest and one to talk with in every mood", () => {
+    for (const mood of MOODS) {
+      const drawing = catArt(mood, "cap", "one");
+      expect(matches(drawing, /class="(yk-mouth|yk-say)"/g).sort()).toEqual([
+        "yk-mouth",
+        "yk-say",
+      ]);
     }
   });
 });

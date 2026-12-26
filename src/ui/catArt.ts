@@ -20,7 +20,15 @@ import { DOME, WEAR, type Wear } from "./outfits";
 export const CAT_NAME = "Yuki";
 
 export type Mood =
-  "asleep" | "happy" | "alert" | "worried" | "wave" | "love" | "think" | "cool";
+  | "asleep"
+  | "happy"
+  | "alert"
+  | "worried"
+  | "wave"
+  | "love"
+  | "think"
+  | "cool"
+  | "listen";
 
 const B = "#3aa6ff",
   TEAR = "#bfe6ff",
@@ -293,6 +301,17 @@ const GRIN =
   f("M398 469L414 469L408 484Z", "#fff");
 const OH = `<ellipse cx="440" cy="479" rx="12" ry="15" fill="${K}"/>`;
 const WOBBLE = l("M404 494C412 476 424 478 430 486C438 496 448 478 462 470", 8);
+/** Takes the place of any other mouth while Yuki talks. */
+const SAY = turn(
+  "yk-say",
+  436,
+  462,
+  fl(
+    "M404 466C420 458 454 456 470 462C476 488 462 512 438 513C414 512 400 490 404 466Z",
+    "#5a1620",
+    8,
+  ) + f("M418 497C428 484 450 484 458 494C450 508 428 510 418 497Z", "#f0686c"),
+);
 
 const head = (w: Wear, eyes: string, mouth: string) =>
   g(
@@ -306,7 +325,8 @@ const head = (w: Wear, eyes: string, mouth: string) =>
       (w.hat ?? cap) +
       g("yk-eyes", eyes) +
       g("yk-pleased", SMILING) +
-      mouth +
+      g("yk-mouth", mouth) +
+      SAY +
       NOSE +
       whisk +
       (w.overFace ?? ""),
@@ -422,6 +442,15 @@ const moth = turn(
     7,
   ) + l("M574 698V722M570 692L562 680M578 692L586 680", 6),
 );
+/** A sound on its way to the ear. */
+const sound = (x: number, y: number, size: number, n: number) =>
+  g(
+    `yk-sound yk-s${n}`,
+    l(
+      `M${x} ${y - 22 - size}Q${x - 20 - size / 2} ${y + 6} ${x + 14} ${y + 28 + size}`,
+      15,
+    ),
+  );
 const tear = (x: number, y: number, n: number) =>
   turn(
     `yk-tear yk-n${n}`,
@@ -497,6 +526,13 @@ const POSES: Record<Mood, (id: string, w: Wear) => Pose> = {
     tilt: -3,
     arm: raised(w, id),
     extras: g("yk-swish", l("M700 380C722 404 728 434 720 462", 11)),
+  }),
+  listen: (id) => ({
+    eyes: wide(id, 1.08),
+    mouth: SMILE,
+    tilt: 7,
+    extras:
+      sound(590, 236, 12, 1) + sound(636, 218, 24, 2) + sound(682, 200, 36, 3),
   }),
   love: (id, w) => ({
     eyes: SMILING,

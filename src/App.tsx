@@ -54,7 +54,7 @@ type Form =
       start?: ExpenseFields;
       fromChat?: boolean;
     }
-  | { kind: "chat" }
+  | { kind: "chat"; opened?: boolean }
   | { kind: "income"; income?: Income; waiting?: Reserve }
   | { kind: "wallet"; wallet: WalletName }
   | { kind: "transfer" }
@@ -140,7 +140,7 @@ export function App() {
     );
   };
   const close = () => setOpen(false);
-  const openChat = () => show({ kind: "chat" });
+  const backToChat = () => show({ kind: "chat" });
   /** Back to the chat when that is where the form came from, with its buttons gone so it cannot be saved twice. */
   const utangSaved = (message?: string) => () => {
     if (!message) return close();
@@ -156,7 +156,7 @@ export function App() {
           : m,
       ),
     );
-    openChat();
+    backToChat();
   };
   const endTour = () => {
     markTourSeen();
@@ -240,7 +240,9 @@ export function App() {
           tab={tab}
           onTab={go}
           onAdd={() => show({ kind: "expense" })}
-          onChat={canChat ? openChat : undefined}
+          onChat={
+            canChat ? () => show({ kind: "chat", opened: true }) : undefined
+          }
         />
 
         <Sheet open={open} onClose={close} aboveKeyboard={form.kind === "chat"}>
@@ -251,13 +253,14 @@ export function App() {
               start={form.start}
               data={data}
               today={today}
-              onClose={form.fromChat ? openChat : close}
+              onClose={form.fromChat ? backToChat : close}
             />
           )}
           {form.kind === "chat" && (
             <ChatForm
               data={data}
               today={today}
+              opened={form.opened ?? false}
               messages={chat}
               onMessages={setChat}
               onEdit={(expense) =>
