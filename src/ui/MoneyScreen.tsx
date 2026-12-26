@@ -92,11 +92,12 @@ export function MoneyScreen({
 }: Props) {
   const plan = data.plan ?? EMPTY_PLAN;
   const [all, setAll] = useState(false);
+  const tip = shown ? moneySays(data, today) : null;
 
   return (
     <div className="space-y-4 px-4">
       <h1 className="px-1 text-[28px] font-bold">Money</h1>
-      {shown && <Guide tip={moneySays(data, today)} />}
+      {tip && <Guide tip={tip} />}
 
       <Wallets
         data={data}

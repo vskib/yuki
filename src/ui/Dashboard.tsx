@@ -43,13 +43,13 @@ export function Dashboard({ data, today, onWallet }: Props) {
   const arrived = sum(
     incomes.filter((i) => i.date >= report.days[0]!.date && i.date <= today),
   );
-  const records = expenses.length > 0 || incomes.length > 0;
+  const tip = dashboardSays(data, today);
   const change = report.total - report.previousTotal;
 
   return (
     <div className="space-y-4 px-4">
       <h1 className="px-1 text-[28px] font-bold">Dashboard</h1>
-      {records && <Guide tip={dashboardSays(data, today, length)} />}
+      {tip && <Guide tip={tip} />}
 
       <section className="rounded-[20px] bg-card shadow-card p-5">
         <h2 className="font-sans font-semibold text-soft">All your money</h2>
@@ -113,7 +113,7 @@ export function Dashboard({ data, today, onWallet }: Props) {
         </div>
         {report.total === 0 ? (
           <div className="py-6 text-center">
-            {!records && <Mascot mood="asleep" className="mx-auto mb-4 w-40" />}
+            {!tip && <Mascot mood="asleep" className="mx-auto mb-4 w-40" />}
             <p className="text-lg font-semibold">
               No spending in the last {length} days
             </p>

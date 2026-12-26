@@ -1682,20 +1682,19 @@ const scenarios = {
     await server.stop();
   },
 
-  // Yuki's tip at the top of Dashboard, History and Money.
+  // Yuki's tip on Dashboard, History and Money, only when there is something to say.
   async tips() {
     const server = await serve();
     const sizes = [
-      [390, 844, 336],
-      [320, 568, 253],
+      [390, 844],
+      [320, 568],
     ];
     await Promise.all(
-      sizes.map(async ([width, height, keys]) => {
+      sizes.map(async ([width, height]) => {
         const { page, context } = await open(server, `tips-${width}`, {
           date: "2026-01-05T09:00:00",
           width,
           height,
-          init: fakeView,
         });
         const tip = page.getByLabel("Yuki's tip");
         await tab(page, "Dashboard");
@@ -1719,12 +1718,14 @@ const scenarios = {
               },
             ],
           },
-          [expense("a", "2026-01-05", 2600, "Transport", "Jeep")],
+          [
+            expense("a", "2026-01-05", 2600, "Transport", "Jeep"),
+            expense("s", "2026-01-04", 60000, "Personal", "Shoes"),
+          ],
         );
         for (const [name, text] of [
-          ["Dashboard", "Transport takes the most"],
+          ["Dashboard", "Let's slow down"],
           ["Money", "due tomorrow"],
-          ["History", "Biggest in 7 days: Jeep"],
         ]) {
           await tab(page, name);
           await tip.getByText(text).waitFor();
@@ -1748,16 +1749,28 @@ const scenarios = {
             `${name} at ${width}px: ${JSON.stringify(fit)}`,
           );
         }
+        await tab(page, "History");
         const search = page.getByLabel("Search expenses");
+        const top = async () => (await search.boundingBox()).y;
+        const before = await top();
+        assert.equal(await tip.count(), 0, "nothing to say about a full list");
         await search.fill("pizza");
         await tip.getByText("I can't find that").waitFor();
+        assert.equal(await top(), before, "the search box stays in place");
+        await shot(page, `60-tip-history-${width}`);
         await search.fill("jeep");
-        await tip.getByText("Found it!").waitFor();
-        await page.evaluate((k) => window.keyboard(k), keys);
-        if (height - keys < 420) await tip.waitFor({ state: "detached" });
-        else assert.equal(await tip.count(), 1);
-        await page.evaluate(() => window.keyboard(0));
-        await tip.waitFor();
+        await tip.waitFor({ state: "detached" });
+
+        await load(page, plan, [expense("a", "2026-01-05", 2600)]);
+        for (const name of ["Dashboard", "Money", "History"]) {
+          await tab(page, name);
+          await page.getByRole("heading", { name, exact: true }).waitFor();
+          assert.equal(
+            await page.locator("main .yk").count(),
+            0,
+            `${name} is quiet when all is well`,
+          );
+        }
         await context.close();
       }),
     );

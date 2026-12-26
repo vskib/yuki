@@ -1,18 +1,14 @@
 import { useMemo, useState } from "react";
 import { firstDay, isCounted, sum } from "../core/budget";
 import { addDays, formatDay } from "../core/dates";
-import { historySays } from "../core/guide";
 import { centavosToInput, formatMoney } from "../core/money";
 import { CATEGORIES, WALLETS, type AppData, type Expense } from "../core/types";
 import { ExpenseList } from "./ExpenseList";
 import { Guide } from "./Guide";
 import { SearchIcon } from "./icons";
 import { Mascot } from "./Mascot";
-import { useKeyboard } from "./useKeyboard";
 
 const PAGE = 30;
-/** With less than this above the keyboard, the results need the room more than the tip does. */
-const ROOM = 420;
 
 const PERIODS: { label: string; from: (today: string) => string }[] = [
   { label: "Any time", from: () => "" },
@@ -67,15 +63,11 @@ export function History({
     setWallet("");
     setPeriod(0);
   };
-  const keyboard = useKeyboard();
   const groups = useMemo(() => groupByDate(matches), [matches]);
 
   return (
     <div className="px-4">
       <h1 className="px-1 text-[28px] font-bold">History</h1>
-      {expenses.length > 0 && (!keyboard || keyboard.height >= ROOM) && (
-        <Guide tip={historySays(expenses, today, filtering, matches.length)} />
-      )}
       {expenses.length > 0 && (
         <div className="mt-3 grid grid-cols-3 gap-2">
           <label className="relative col-span-3">
@@ -143,6 +135,17 @@ export function History({
           >
             Clear
           </button>
+        </div>
+      )}
+      {/* Below the filters, so the search box never moves while typing. */}
+      {expenses.length > 0 && matches.length === 0 && (
+        <div className="mt-6">
+          <Guide
+            tip={{
+              mood: "think",
+              text: "I can't find that. Try fewer words, or tap Clear.",
+            }}
+          />
         </div>
       )}
       {expenses.length === 0 && (

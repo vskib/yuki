@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dashboardSays, historySays, moneySays } from "./guide";
+import { dashboardSays, moneySays } from "./guide";
 import type { AppData, Category, Expense, Plan, Wallet } from "./types";
 
 const TODAY = "2026-01-12";
@@ -44,16 +44,12 @@ const data = (over: Partial<AppData> = {}): AppData => ({
 });
 
 describe("on the Dashboard", () => {
-  const says = (over: Partial<AppData>, length = 7) =>
-    dashboardSays(data(over), TODAY, length);
+  const says = (over: Partial<AppData>) => dashboardSays(data(over), TODAY);
 
-  it("names the biggest category", () =>
-    expect(
-      says({ expenses: [spent(11, 50), spent(12, 20, "Transport")] }),
-    ).toEqual({
-      mood: "cool",
-      text: "Food takes the most. Slide across the bars to see each day.",
-    }));
+  it("says nothing while all is well", () => {
+    expect(says({ expenses: [spent(11, 50), spent(12, 20)] })).toBeNull();
+    expect(says({ expenses: [spent(1, 5)] })).toBeNull();
+  });
   it("gives today's own limit when the money runs out early", () =>
     // 1000 - 500 = 500 left for 10 days, at 250 a day.
     expect(says({ expenses: [spent(11, 500)] })).toEqual({
@@ -71,57 +67,13 @@ describe("on the Dashboard", () => {
       mood: "worried",
       text: expect.stringContaining("₱200.00 short"),
     }));
-  it("does not praise spending more than before", () =>
-    expect(
-      says({ expenses: [spent(1, 5), spent(2, 200), spent(12, 10)] }, 5),
-    ).toMatchObject({ mood: "cool" }));
-  it("praises spending less than before", () =>
-    expect(
-      says({ expenses: [spent(1, 5), spent(6, 200), spent(12, 10)] }, 5),
-    ).toEqual({
-      mood: "love",
-      text: "Less than the 5 days before. Nice work! Food is still your biggest.",
-    }));
-  it("asks about days without spending", () =>
-    expect(says({ expenses: [spent(1, 5)] })).toEqual({
-      mood: "cool",
-      text: "Nothing spent in 7 days. Did you forget to log something?",
-    }));
-  it("explains itself before the first expense", () =>
+  it("explains itself between the first money and the first expense", () => {
     expect(says({})).toEqual({
       mood: "wave",
       text: "Log what you buy, and I'll show where your money goes.",
-    }));
-});
-
-describe("on History", () => {
-  const says = (expenses: Expense[], filtering = false, found = 0) =>
-    historySays(expenses, TODAY, filtering, found);
-
-  it("helps when nothing is found", () =>
-    expect(says([spent(12, 5)], true, 0)).toMatchObject({
-      mood: "think",
-      text: "I can't find that. Try fewer words, or tap Clear.",
-    }));
-  it("is glad when something is found", () =>
-    expect(says([spent(12, 5)], true, 1).mood).toBe("happy"));
-  it("asks about today", () =>
-    expect(says([spent(11, 5)])).toMatchObject({
-      mood: "wave",
-      text: "Nothing logged today yet. Did you buy anything?",
-    }));
-  it("names the biggest of the last 7 days", () =>
-    expect(
-      says([
-        spent(12, 5),
-        spent(6, 120, "Food", "Milk tea"),
-        spent(5, 900, "Personal", "Shoes"),
-        spent(13, 999, "Other", "Tomorrow"),
-      ]),
-    ).toEqual({
-      mood: "cool",
-      text: "Biggest in 7 days: Milk tea, ₱120.00. Tap any to fix it.",
-    }));
+    });
+    expect(says({ incomes: [] })).toBeNull();
+  });
 });
 
 describe("on Money", () => {
@@ -149,15 +101,10 @@ describe("on Money", () => {
       text: `Boarding: ${when}. Tap Paid once you've paid it.`,
     }),
   );
-  it("leaves a later bill for later", () =>
-    expect(says({ plan: bill("2026-01-14") })).toEqual({
-      mood: "happy",
-      text: "All in order. ₱200.00 is safe for your bills.",
-    }));
-  it("has no bills to praise when there are none", () =>
-    expect(says().text).toBe(
-      "All in order. Tap a wallet if it has a different amount.",
-    ));
+  it("says nothing while all is well", () => {
+    expect(says()).toBeNull();
+    expect(says({ plan: bill("2026-01-14") })).toBeNull();
+  });
   it("asks for money, then for a day", () => {
     expect(says({ incomes: [] })).toMatchObject({ mood: "wave" });
     expect(says({ plan: null })).toMatchObject({
@@ -165,24 +112,15 @@ describe("on Money", () => {
       text: "Choose how long your money should last, below.",
     });
   });
-  it("asks about money that is still coming, then cheers for a goal", () => {
-    const goals = [
-      { id: "d", name: "Bag", target: 1000, saved: 1000 },
-      { id: "g", name: "Shoes", target: 1000, saved: 599 },
-    ];
+  it("asks about money that is still coming", () =>
     expect(
       says({
-        plan: plan({
-          waiting: [{ id: "w", name: "2nd give", amount: 1 }],
-          goals,
-        }),
-      }).text,
-    ).toBe("Did 2nd give come? Tap Arrived and I'll count it.");
-    expect(says({ plan: plan({ goals }) })).toEqual({
-      mood: "love",
-      text: "Shoes is 59% there. Keep going!",
-    });
-  });
+        plan: plan({ waiting: [{ id: "w", name: "2nd give", amount: 1 }] }),
+      }),
+    ).toEqual({
+      mood: "cool",
+      text: "Did 2nd give come? Tap Arrived and I'll count it.",
+    }));
   it("says how much is missing", () =>
     expect(says({ plan: plan({ savings: 150000 }) })).toMatchObject({
       mood: "worried",
