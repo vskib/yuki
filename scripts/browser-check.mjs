@@ -2330,16 +2330,17 @@ const scenarios = {
 
     const pill = page.locator("[data-pill]");
     const add = page.getByRole("button", { name: "Add expense" });
-    /** Their places once they have stopped changing size. */
+    /** Their places once they have stopped changing size. Asking for the animations also finds one that is about to start, which
+     *  two equal measurements would miss on a busy computer. */
     const settled = async () => {
-      let before;
-      for (let tries = 0; tries < 30; tries++) {
-        await page.waitForTimeout(200);
-        const now = [await pill.boundingBox(), await add.boundingBox()];
-        if (JSON.stringify(now) === JSON.stringify(before)) return now;
-        before = now;
-      }
-      assert.fail("the bar never stops changing size");
+      await page.waitForFunction(
+        () =>
+          !document
+            .querySelector("[data-bar]")
+            .getAnimations({ subtree: true })
+            .some((a) => a instanceof CSSTransition),
+      );
+      return [await pill.boundingBox(), await add.boundingBox()];
     };
     let [bar, plus] = await settled();
     assert.deepEqual(
@@ -2368,6 +2369,7 @@ const scenarios = {
     await small.waitFor({ state: "detached" });
     await scroll(60);
     await small.click();
+    await small.waitFor({ state: "detached" });
     [bar] = await settled();
     assert.equal(bar.height, 56);
     await scroll(80);
